@@ -1,0 +1,32 @@
+workspace:
+  name: AI-Workspace
+
+directories:
+  assets: Assets
+  projects: Projects
+  exports: Exports
+  scripts: Scripts
+  skills: Shared-Skills
+  config: Config
+  documentation: Documentation
+
+applications:
+  blender:
+    projects: Projects/Blender
+    exports: Exports/Blender
+    scripts: Scripts/Blender
+
+  gimp:
+    projects: Projects/GIMP
+    exports: Exports/GIMP
+    scripts: Scripts/GIMP
+
+  inkscape:
+    projects: Projects/Inkscape
+    exports: Exports/Inkscape
+    scripts: Scripts/Inkscape
+
+  scribus:
+    projects: Projects/Scribus
+    exports: Exports/Scribus
+    scripts: Scripts/Scribus
