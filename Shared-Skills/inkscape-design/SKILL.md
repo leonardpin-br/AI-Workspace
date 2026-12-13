@@ -1,5 +1,5 @@
 ---
-name: inkscape-design 
+name: inkscape-design
 description: Professional Inkscape vector graphic design and SVG editing through the Inkscape MCP server. Supports Windows 11 and Linux (Flatpak), multiple MCP-compatible AI clients, document inspection, object and layer management, paths, typography, vector illustration, SVG editing, compositing, exporting, and troubleshooting.
 ---
 
@@ -177,6 +177,57 @@ These documents provide additional information but do not replace the essential 
 
 The skill must remain independent of the physical workspace location.
 
+### 1.2 Mandatory Inkscape Project Destination
+
+Unless the user explicitly specifies another destination, all new Inkscape project documents MUST be saved under:
+
+`$AI_WORKSPACE/Projects/Inkscape/`
+
+For the current Rocky Linux workspace, this resolves to:
+
+`/home/john/AI-Workspace/Projects/Inkscape/`
+
+The project directory is the default destination for:
+
+- New SVG documents.
+- Imported or reconstructed Inkscape projects.
+- Working copies of existing SVG documents.
+- Native Inkscape project files.
+
+Rules:
+
+1. Resolve `AI_WORKSPACE` to its absolute path before creating a document.
+2. Append `Projects/Inkscape/` to the resolved workspace root.
+3. Verify that the destination directory exists.
+4. If it does not exist, create it only when filesystem tools are available and permitted.
+5. Construct the complete absolute output filename before calling an MCP save or document-creation operation.
+6. Never use the AI agent's current working directory as the default destination.
+7. Never save a new project directly in the workspace root.
+8. Never rely on an MCP server's implicit default save directory.
+9. Never use a filename-only destination when the MCP tool accepts an absolute path.
+
+Example:
+
+Workspace root:
+
+`/home/john/AI-Workspace`
+
+Requested filename:
+
+`inkscape-mcp-test.svg`
+
+Required destination:
+
+`/home/john/AI-Workspace/Projects/Inkscape/inkscape-mcp-test.svg`
+
+Before saving, check whether the destination already exists.
+
+Never overwrite an existing file without explicit authorization.
+
+If the MCP server cannot access the required destination, report the actual error. Do not silently save elsewhere.
+
+The final report must include the complete absolute path of every created file.
+
 ## 2. Operating System Detection and Inkscape Launching
 
 This skill uses a single set of instructions for Windows and Linux.
@@ -265,6 +316,19 @@ Do not interpret the absence of inkscape from PATH as evidence that Inkscape is 
 If Flatpak is unavailable or the application is not installed, report the actual problem.
 
 Do not automatically install, reinstall, or modify Flatpak applications.
+
+#### Existing Inkscape GUI Reuse
+
+When Inkscape is already running:
+
+- Prefer communicating with the existing application instance.
+- Do not launch another instance unnecessarily.
+- Do not assume that flatpak run org.inkscape.Inkscape will attach to the existing MCP session.
+- Do not assume that opening a file through Flatpak modifies the currently active document.
+- If a new SVG needs to be displayed, use an available supported method to open it in the existing application.
+- Verify that the document actually appears in the GUI.
+
+If the MCP server operates through an independent Inkscape process or command-line invocation, explicitly distinguish that process from the user's visible application.
 
 ### 2.3 Shell and Process Execution
 
@@ -395,7 +459,105 @@ If no safe alternative exists, explain the limitation and stop that part of the 
 
 Do not confuse a capability available in Inkscape itself with a capability exposed through MCP.
 
-## 4. Initial Document Inspection
+## 4. GUI-First Document Operations
+
+### 4.1 Primary Objective
+
+When the user is working with the graphical Inkscape application, prioritize operations on the document open in the visible Inkscape window.
+
+The preferred workflow is:
+
+1. Identify whether Inkscape is currently running.
+2. Determine whether the MCP server can communicate with the running Inkscape GUI instance.
+3. Determine whether the MCP tools can identify currently open documents.
+4. Identify the intended active document.
+5. Perform document operations through the connected GUI instance whenever supported.
+6. Verify that changes are reflected in the visible Inkscape document.
+7. Save the document to the required project destination.
+
+The visible Inkscape document should be treated as the primary working environment when the necessary integration capabilities exist.
+
+### 4.2 Distinguish GUI Operations from File Operations
+
+Do not confuse the following operations:
+
+```text
+Creating an SVG file on disk.
+Loading an SVG file into Inkscape.
+Creating a new document in the running Inkscape application.
+Modifying the currently active document.
+Saving changes to the active document.
+Exporting a document through a command-line process.
+```
+
+These operations are not interchangeable.
+
+A successful file creation operation does not prove that the document was opened in the GUI.
+
+A successful SVG modification does not prove that the visible Inkscape document was updated.
+
+A successful MCP response does not prove that the user can see the result in the graphical application.
+
+### 4.3 GUI Capability Discovery
+
+During initial MCP tool discovery, identify whether the available tools support:
+
+```text
+Listing currently open Inkscape documents.
+Identifying the active document.
+Creating a document in the running Inkscape instance.
+Loading a document into the running GUI.
+Modifying objects in the active document.
+Saving the active document.
+Identifying the current document filename.
+```
+
+These are capabilities to investigate, not assumed MCP operations.
+
+Never invent tool names or arguments.
+
+If the MCP server does not expose a capability, do not claim that it does.
+
+### 4.4 Preferred Operation Strategy
+
+When the MCP server supports direct interaction with the running GUI:
+
+```text
+Prefer direct GUI-connected document operations.
+Reuse the intended open document.
+Avoid creating unnecessary parallel SVG files.
+Preserve existing unsaved changes.
+Avoid launching additional Inkscape instances.
+Save the resulting document to the mandatory project destination.
+```
+
+When the MCP server only supports file-based operations:
+
+```text
+Clearly identify the operation as file-based.
+Do not claim that the active GUI document was modified.
+If opening the resulting SVG in the GUI is possible and appropriate, use the Flatpak application.
+Prefer opening the result in the existing Inkscape application rather than unnecessarily launching another instance.
+Do not close or replace documents containing unsaved changes.
+```
+
+### 4.5 GUI Verification
+
+When GUI integration is available, verify that:
+
+```text
+The intended document is open in Inkscape.
+The intended modifications are visible in the document.
+The page dimensions are correct.
+The expected objects exist.
+The document has been saved to the correct destination.
+```
+
+If direct visual verification is unavailable, report that limitation.
+
+Never describe a file-based operation as a successful GUI integration test.
+
+## 5. Initial Document Inspection
 
 Before editing:
 
@@ -427,7 +589,7 @@ An SVG path is not necessarily a simple geometric shape.
 
 Establish a baseline of the document before making modifications.
 
-### 4.1 SVG Document Structure
+### 5.1 SVG Document Structure
 
 Understand the following document components:
 
@@ -457,7 +619,7 @@ Do not remove SVG namespaces, Inkscape-specific metadata, or references merely b
 
 Do not rewrite the entire SVG document when a localized modification is sufficient.
 
-### 4.2 Object Identity Protection
+### 5.2 Object Identity Protection
 
 An SVG document can contain many objects with similar names, IDs, and properties.
 
@@ -485,7 +647,7 @@ If identity remains uncertain, stop and ask for guidance.
 
 Never repeatedly search for, recreate, rename, or repair the same object to resolve an uncertain state.
 
-## 5. Planning and Execution
+## 6. Planning and Execution
 
 For complex design tasks, create a short execution plan before editing.
 
@@ -522,7 +684,7 @@ Unlikely to damage existing content.
 
 Do not perform unrelated cleanup or redesign without authorization.
 
-### 5.1 Object Creation Strategy
+### 6.1 Object Creation Strategy
 
 When creating new objects:
 
@@ -540,7 +702,7 @@ Before creating an object, check whether the requested element already exists.
 
 Never recreate an object simply because its original creation call is no longer visible in conversation history.
 
-### 5.2 SVG IDs and References
+### 6.2 SVG IDs and References
 
 SVG IDs are important because other document elements can reference them.
 
@@ -568,7 +730,7 @@ Do not break existing references unnecessarily.
 
 If a reference cannot be resolved safely, stop the relevant modification and report the problem.
 
-## 6. Object and Layer Management
+## 7. Object and Layer Management
 
 Treat SVG objects and Inkscape layers as persistent document objects.
 
@@ -606,7 +768,7 @@ Never automatically recreate or replace an object because an operation returned 
 
 Never assume a failed operation left the document unchanged.
 
-### 6.1 Object Identity Protection
+### 7.1 Object Identity Protection
 
 Treat object identity as persistent.
 
@@ -625,7 +787,7 @@ If identity remains uncertain, stop and ask for guidance.
 
 Never repeatedly search for, recreate, rename, or repair the same object in an attempt to resolve an uncertain state.
 
-### 6.2 No Automatic Object Recreation
+### 7.2 No Automatic Object Recreation
 
 A missing object does not automatically mean that the object must be recreated.
 
@@ -644,7 +806,7 @@ If the result cannot be established reliably, stop.
 
 Never create duplicate objects simply because a previous tool call returned an unexpected result.
 
-## 7. Vector Graphic Design Standards
+## 8. Vector Graphic Design Standards
 
 Apply professional vector design principles:
 
@@ -677,7 +839,7 @@ Exported pixel dimensions.
 
 Do not confuse SVG user units with physical print dimensions.
 
-### 7.1 Typography
+### 8.1 Typography
 
 When working with text:
 
@@ -702,7 +864,7 @@ Avoid unnecessary duplicate visible text.
 Verify the converted result.
 ```
 
-### 7.2 Paths and Nodes
+### 8.2 Paths and Nodes
 
 When editing paths:
 
@@ -719,7 +881,7 @@ Do not replace a complex path with a simplified approximation unless requested.
 
 Do not assume that an object is a path merely because it looks like one.
 
-### 7.3 Colors, Fills, and Strokes
+### 8.3 Colors, Fills, and Strokes
 
 When editing appearance:
 
@@ -734,7 +896,7 @@ Verify gradients and patterns.
 
 Do not flatten vector objects into raster images merely to apply a visual effect unless necessary and authorized.
 
-### 7.4 Clipping and Masking
+### 8.4 Clipping and Masking
 
 Treat clipping paths and masks as document dependencies.
 
@@ -750,7 +912,7 @@ Preserve the original objects where practical.
 
 Do not delete clipping paths or masks simply because their contents are not directly visible.
 
-## 8. Error Handling and Retry Protection
+## 9. Error Handling and Retry Protection
 
 This section is mandatory.
 
@@ -758,7 +920,7 @@ Its purpose is to prevent infinite retry, repair, object-recreation, and inspect
 
 Document integrity is more important than completing an operation.
 
-### 8.1 Operation Tracking
+### 9.1 Operation Tracking
 
 Maintain a compact execution log for complex tasks.
 
@@ -780,7 +942,7 @@ An operation identifier represents one logical modification, not an individual M
 
 Do not treat a different tool call as a new operation if it is merely repeating the same intended modification.
 
-### 8.2 Strict Retry Limits
+### 9.2 Strict Retry Limits
 
 Apply these limits:
 
@@ -798,7 +960,7 @@ If the second attempt fails, stop that operation and report the error.
 
 Do not continue dependent operations when doing so could damage the document.
 
-### 8.3 No Infinite Repair Loops
+### 9.3 No Infinite Repair Loops
 
 Never enter a repeated sequence of:
 
@@ -818,7 +980,7 @@ If the same problem persists after the allowed attempts, stop.
 
 Do not generate additional MCP calls simply to demonstrate that the problem still exists.
 
-### 8.4 Unchanged-State Protection
+### 9.4 Unchanged-State Protection
 
 Before retrying a failed operation, determine whether the document state has changed.
 
@@ -833,7 +995,7 @@ Stop and report the problem unless a genuinely different, safe strategy exists w
 
 A repeated error is not a reason to repeat an operation.
 
-### 8.5 Object Repair Prohibition
+### 9.5 Object Repair Prohibition
 
 Never initiate automatic object repair merely because:
 
@@ -851,7 +1013,7 @@ Inspect the document state once if necessary.
 
 If the object's identity cannot be established reliably, stop.
 
-### 8.6 Application Protection
+### 9.6 Application Protection
 
 ```text
 Never restart Inkscape automatically.
@@ -862,7 +1024,7 @@ Never automatically reinstall Inkscape, Flatpak, or the MCP server.
 Never replace an entire SVG document to fix a localized problem.
 ```
 
-## 9. MCP and Version Compatibility
+## 10. MCP and Version Compatibility
 
 When MCP operations fail:
 
@@ -885,7 +1047,7 @@ Do not repeatedly test the same unavailable MCP tool.
 
 If the MCP server is unavailable, report that condition rather than attempting unrelated document operations.
 
-### 9.1 MCP Server and Application Version Independence
+### 10.1 MCP Server and Application Version Independence
 
 The following are separate components:
 
@@ -903,7 +1065,7 @@ Likewise, a functioning MCP server does not guarantee that every operation is co
 
 Do not assume that a particular operation is supported merely because it is supported by another version.
 
-## 10. Conversation Compaction and Context Preservation
+## 11. Conversation Compaction and Context Preservation
 
 This section is particularly important when using Goose and other AI clients with automatic conversation compaction.
 
@@ -911,7 +1073,7 @@ Conversation compaction must never cause an operation to be repeated unnecessari
 
 The actual Inkscape document state is more authoritative than conversation history.
 
-### 10.1 Execution-State Summary
+### 11.1 Execution-State Summary
 
 For complex projects, maintain a compact execution-state summary.
 
@@ -937,7 +1099,7 @@ Do not continuously rewrite or expand it without a meaningful change in project 
 
 Do not duplicate the complete conversation history in the summary.
 
-### 10.2 Persistent Execution-State File
+### 11.2 Persistent Execution-State File
 
 When filesystem access is available and the task is sufficiently complex, use a persistent execution-state file.
 
@@ -1008,7 +1170,7 @@ Do not rewrite the complete file after every MCP call.
 
 If the execution-state file cannot be updated, continue only when the execution state remains unambiguous and sufficiently preserved elsewhere.
 
-### 10.3 Resuming After Compaction
+### 11.3 Resuming After Compaction
 
 Before continuing after compaction:
 
@@ -1027,7 +1189,7 @@ Never restart a completed workflow after compaction.
 
 Never recreate objects to compensate for missing conversation history.
 
-### 10.4 Compaction Loop Protection
+### 11.4 Compaction Loop Protection
 
 If conversation compaction occurs repeatedly:
 
@@ -1046,7 +1208,7 @@ If the execution state cannot be reconstructed safely, stop and request user gui
 
 Do not attempt to solve repeated conversation-compaction problems by repeatedly modifying the Inkscape document.
 
-### 10.5 Logical Operation Continuity
+### 11.5 Logical Operation Continuity
 
 A logical operation remains the same operation across:
 
@@ -1066,7 +1228,7 @@ A new AI agent session must respect the existing execution-state file when avail
 
 Never reset retry counters merely because the AI client started a new session.
 
-## 11. Verification
+## 12. Verification
 
 Verification must be based on actual tool results.
 
@@ -1094,7 +1256,7 @@ Result independently verified.
 
 Never claim successful completion based solely on an intended operation.
 
-### 11.1 SVG Integrity
+### 12.1 SVG Integrity
 
 When possible, verify:
 
@@ -1115,7 +1277,7 @@ If visual inspection is unavailable, explicitly state that limitation.
 
 Avoid repeatedly verifying the same unchanged property.
 
-## 12. Saving and Exporting
+## 13. Saving and Exporting
 
 Prefer native SVG format for editable Inkscape projects.
 
@@ -1136,7 +1298,7 @@ Never claim that a file exists unless its existence has been confirmed.
 
 Never overwrite an existing project without authorization.
 
-### 12.1 Native Document Format
+### 13.1 Native Document Format
 
 Use:
 
@@ -1150,7 +1312,7 @@ Preserve Inkscape-specific metadata when practical.
 
 Do not convert an Inkscape SVG into plain SVG unless explicitly requested.
 
-### 12.2 Export Considerations
+### 13.2 Export Considerations
 
 When exporting:
 
@@ -1184,7 +1346,7 @@ For Inkscape installation files and other operating-system-specific resources, u
 
 Do not assume that Windows and Linux filesystem paths are interchangeable.
 
-## 13. Communication
+## 14. Communication
 
 Be concise and factual.
 
@@ -1207,7 +1369,7 @@ Do not claim that visual quality was verified when only SVG metadata or object p
 
 If an operation cannot be completed safely, explain why and identify the remaining work.
 
-## 14. Fundamental Operating Principles
+## 15. Fundamental Operating Principles
 
 ```text
 Document integrity is more important than task completion.
