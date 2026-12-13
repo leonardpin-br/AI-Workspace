@@ -459,103 +459,175 @@ If no safe alternative exists, explain the limitation and stop that part of the 
 
 Do not confuse a capability available in Inkscape itself with a capability exposed through MCP.
 
-## 4. GUI-First Document Operations
+## 4. Live Inkscape Document Operations
 
-### 4.1 Primary Objective
+### 4.1 Primary Editing Principle
 
-When the user is working with the graphical Inkscape application, prioritize operations on the document open in the visible Inkscape window.
+When a running Inkscape GUI instance is accessible through the MCP server, treat its live document as the primary editing environment.
+
+Prefer direct modifications to the existing document over creating separate SVG files and subsequently importing or opening them.
 
 The preferred workflow is:
 
-1. Identify whether Inkscape is currently running.
-2. Determine whether the MCP server can communicate with the running Inkscape GUI instance.
-3. Determine whether the MCP tools can identify currently open documents.
-4. Identify the intended active document.
-5. Perform document operations through the connected GUI instance whenever supported.
-6. Verify that changes are reflected in the visible Inkscape document.
-7. Save the document to the required project destination.
+1. Identify the target document.
+2. Connect to the live Inkscape bridge.
+3. Inspect the live document.
+4. Identify the target objects.
+5. Perform the requested modifications directly in the live document.
+6. Verify the resulting live document state.
+7. Save the document.
+8. Verify the saved SVG file.
 
-The visible Inkscape document should be treated as the primary working environment when the necessary integration capabilities exist.
+Do not create a replacement document when the user explicitly requests modifications to an existing open document.
 
-### 4.2 Distinguish GUI Operations from File Operations
+### 4.2 Live Bridge Discovery
 
-Do not confuse the following operations:
+During MCP discovery, investigate the availability and argument schemas of these capabilities, when exposed:
 
-```text
-Creating an SVG file on disk.
-Loading an SVG file into Inkscape.
-Creating a new document in the running Inkscape application.
-Modifying the currently active document.
-Saving changes to the active document.
-Exporting a document through a command-line process.
-```
+- `ping`
+- `get_document_xml`
+- `get_selection`
+- `set_selection`
+- `insert_svg`
+- `delete_selected`
+- `apply_action`
+- `list_actions`
+- `open_file`
+- `save_snapshot`
+- `edit_xml`
+- `path_edit`
+- `inspect_selection`
+- `inspect_layers`
+- `inspect_defs`
+- `inspect_view`
+- `inspect_pages`
+- `inspect_element`
 
-These operations are not interchangeable.
+This list describes capabilities to investigate. It is not a guarantee that every operation is available.
 
-A successful file creation operation does not prove that the document was opened in the GUI.
+Use the actual discovered schemas and descriptions.
 
-A successful SVG modification does not prove that the visible Inkscape document was updated.
+### 4.3 Target Document Identification
 
-A successful MCP response does not prove that the user can see the result in the graphical application.
+Before modifying a document:
 
-### 4.3 GUI Capability Discovery
+1. Determine the available Inkscape windows and open documents, if supported.
+2. Identify the intended document using its absolute filename.
+3. Confirm that the live document corresponds to the requested file.
+4. Inspect the document's current state.
+5. Establish whether there are unsaved changes, if supported.
 
-During initial MCP tool discovery, identify whether the available tools support:
+Do not assume that the active document is the intended target.
 
-```text
-Listing currently open Inkscape documents.
-Identifying the active document.
-Creating a document in the running Inkscape instance.
-Loading a document into the running GUI.
-Modifying objects in the active document.
-Saving the active document.
-Identifying the current document filename.
-```
+If multiple windows or documents make the target ambiguous, use document-specific operations when available.
 
-These are capabilities to investigate, not assumed MCP operations.
+If the intended document cannot be identified reliably, stop and ask the user.
 
-Never invent tool names or arguments.
+Never modify another document as a workaround for an ambiguous target.
 
-If the MCP server does not expose a capability, do not claim that it does.
+### 4.4 Preferred Live Editing Methods
 
-### 4.4 Preferred Operation Strategy
+Use the least invasive available operation.
 
-When the MCP server supports direct interaction with the running GUI:
+Preference order:
 
-```text
-Prefer direct GUI-connected document operations.
-Reuse the intended open document.
-Avoid creating unnecessary parallel SVG files.
-Preserve existing unsaved changes.
-Avoid launching additional Inkscape instances.
-Save the resulting document to the mandatory project destination.
-```
+1. Direct object-level MCP operations against the live document.
+2. Live document XML editing when the target and modification are precisely identified.
+3. Live selection followed by an appropriate Inkscape action.
+4. Insertion of SVG elements into the live document.
+5. File-based modification followed by explicit GUI loading, only when direct editing is unavailable.
 
-When the MCP server only supports file-based operations:
+Do not use file-based editing when an equivalent safe live-document operation is available.
 
-```text
-Clearly identify the operation as file-based.
-Do not claim that the active GUI document was modified.
-If opening the resulting SVG in the GUI is possible and appropriate, use the Flatpak application.
-Prefer opening the result in the existing Inkscape application rather than unnecessarily launching another instance.
-Do not close or replace documents containing unsaved changes.
-```
+Avoid replacing the complete document XML for localized changes.
 
-### 4.5 GUI Verification
+Preserve Inkscape metadata, namespaces, layers, definitions, object IDs, and references.
 
-When GUI integration is available, verify that:
+### 4.5 Object-Specific Modifications
 
-```text
-The intended document is open in Inkscape.
-The intended modifications are visible in the document.
-The page dimensions are correct.
-The expected objects exist.
-The document has been saved to the correct destination.
-```
+For every requested modification to an existing object:
 
-If direct visual verification is unavailable, report that limitation.
+1. Retrieve the current live document XML or equivalent object inspection data.
+2. Identify the object by ID whenever possible.
+3. Confirm its element type and relevant properties.
+4. Check its parent group or layer.
+5. Apply only the requested change.
+6. Reinspect the object.
+7. Confirm that unrelated objects remain unchanged.
 
-Never describe a file-based operation as a successful GUI integration test.
+Example:
+
+If the user requests changing the blue circle to red:
+
+- Identify the blue circle.
+- Confirm its SVG ID and current fill.
+- Change only its fill to the requested red value.
+- Preserve its geometry, position, radius, stroke, opacity, and other attributes.
+- Verify that other circles, text, and unrelated objects remain unchanged.
+
+Never apply a global color replacement when the user requests a change to a particular object or subset of objects.
+
+### 4.6 Saving Live Documents
+
+Distinguish between:
+
+- Saving the current document.
+- Saving the current document under another filename.
+- Saving a copy.
+- Creating a new document.
+- Saving an independently modified SVG file.
+
+When modifying an existing document, prefer the appropriate save operation for that document.
+
+Do not use Save As merely to save an ordinary modification unless the user requests a new file or a separate copy.
+
+Before saving:
+
+- Confirm the target document.
+- Confirm the intended destination.
+- Check whether overwriting is authorized.
+- Preserve existing unsaved user changes.
+
+For new projects, use the mandatory Inkscape project directory defined in Section 1.2.
+
+### 4.7 Live Document Verification
+
+After editing, verify the live document independently of the save operation.
+
+Where supported:
+
+- Retrieve the updated document XML.
+- Inspect the modified object.
+- Confirm the expected property values.
+- Confirm unrelated objects remain unchanged.
+- Inspect the visible Inkscape view.
+- Capture a snapshot if supported.
+
+After saving:
+
+- Verify that the expected file exists.
+- Inspect its SVG contents.
+- Confirm that the saved file reflects the live document changes.
+
+Do not treat a successful MCP response as proof that a modification occurred.
+
+Do not treat file existence or file size alone as proof that the correct document was saved.
+
+### 4.8 GUI Integration Reporting
+
+Clearly distinguish these states:
+
+- MCP server connected.
+- Live Inkscape bridge responsive.
+- Intended document identified.
+- Live document modified.
+- Modified document visible in the GUI.
+- Changes saved to disk.
+- Saved file independently verified.
+
+Only report a state as successful when the available evidence supports it.
+
+If a particular verification capability is unavailable, explicitly report that limitation.
 
 ## 5. Initial Document Inspection
 
