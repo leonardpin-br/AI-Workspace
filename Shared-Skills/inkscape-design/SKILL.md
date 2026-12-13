@@ -1,6 +1,6 @@
 ---
 name: inkscape-design
-description: Professional Inkscape vector graphic design and SVG editing through the Inkscape MCP server. Supports Windows 11 and Linux (Flatpak), multiple MCP-compatible AI clients, document inspection, object and layer management, paths, typography, vector illustration, SVG editing, compositing, exporting, and troubleshooting.
+description: Professional Inkscape vector graphic design and SVG editing through the aravindev/inkscape_mcp server. Supports Windows, Linux and macOS, multiple MCP-compatible AI clients, live GUI interaction, headless SVG processing, document inspection, vector construction, paths, typography, gradients, extensions, compositing, exporting and troubleshooting.
 ---
 
 # Inkscape Design Skill
@@ -13,10 +13,17 @@ This skill is designed to work across multiple operating systems and AI clients.
 
 Supported environments:
 
-```text
-Windows 11.
-Linux with Inkscape installed through Flatpak.
-```
+- Windows 11.
+- Linux distributions with a compatible Inkscape CLI installation.
+- Linux with Inkscape installed through Flatpak, subject to executable accessibility and server compatibility.
+- macOS with a compatible Inkscape installation.
+
+The new MCP server documents testing with Inkscape 1.4.4 on Ubuntu 24.04, Windows 11 and macOS (Apple Silicon).
+
+Python 3.12+ is required according to the server installation documentation.
+
+Do not assume that every installation method supports every server capability.
+In particular, live GUI integration has additional D-Bus requirements.
 
 Supported AI clients include:
 
@@ -367,97 +374,251 @@ Never assume that successfully performing one of these operations guarantees the
 
 Never restart Inkscape automatically to solve an MCP connection problem.
 
-## 3. MCP Tool Discovery
+### 2.5 MCP Server Process and Live Inkscape Instance
 
-At the beginning of a new Inkscape task:
+The Inkscape MCP server may manage its own Inkscape process for live operations.
 
-```text
-Identify the available Inkscape MCP tools.
-Inspect their descriptions and argument schemas.
-Identify the tools needed for the requested task.
-Prefer the smallest number of operations necessary.
-Never invent tool names, arguments, or capabilities.
-```
+Do not assume that an Inkscape window launched independently by the user is automatically accessible through the MCP server.
 
-Known MCP server:
+On Windows, the live bridge launches and manages its own Inkscape instance.
 
-`https://github.com/aravindev/inkscape_mcp`
+On macOS, the live bridge also launches and manages its own instance.
 
-This is a known implementation, not a guarantee that every AI client exposes identical tools.
+Use the documented `inkscape_live` `open_file` operation to open the intended document when required by the server's operating model.
 
-Tool names observed in one AI client must not be assumed to exist in another.
+On Linux, verify the actual bridge behavior and connectivity rather than assuming that a manually launched or Flatpak instance is connected.
 
-Different AI clients may expose the same MCP server tools using different names or namespaces.
+Always distinguish between:
 
-Always discover the actual tools exposed by the current client.
+- The user's visible Inkscape window.
+- The Inkscape process managed by the MCP server.
+- Headless CLI processes.
+- The document currently accessible through the live bridge.
 
-Do not assume that tools observed in previous sessions are still available.
+Never claim that the user's visible application has been modified unless that result has been verified.
 
-### 3.1 MCP Client Compatibility
+## 3. MCP Tool Discovery and Server Integration
 
-Supported clients may include:
+This skill uses the following Inkscape MCP implementation:
 
-```text
-Goose Desktop.
-Claude Desktop.
-OpenClaw.
-Other MCP-compatible clients.
-```
+https://github.com/aravindev/inkscape_mcp
 
-Different clients may expose equivalent operations using different names.
+The previous implementation, jjjsood/inkscape-mcp-server, is retired from this workspace and must not be used.
+
+Do not attempt to connect to, install, invoke, or fall back to the retired server.
+
+### 3.1 MCP Server Architecture
+
+The current server exposes eight primary MCP tools:
+
+- `inkscape_file`
+- `inkscape_vector`
+- `inkscape_analysis`
+- `inkscape_system`
+- `inkscape_extension`
+- `inkscape_gradient`
+- `inkscape_metadata`
+- `inkscape_live`
+
+These are portmanteau tools. Each tool accepts an `operation` argument that determines the functionality to execute.
 
 For example:
 
-Goose may expose tools using a server-specific namespace.
+- `inkscape_file` handles file loading, saving, validation and conversion.
+- `inkscape_vector` handles vector geometry, paths, transformations and related operations.
+- `inkscape_analysis` handles document inspection, object lists, dimensions and structural analysis.
+- `inkscape_system` handles diagnostics, status, configuration and extension discovery.
+- `inkscape_extension` discovers and executes installed Inkscape extensions.
+- `inkscape_gradient` manages SVG gradients and their stops.
+- `inkscape_metadata` reads and modifies document metadata.
+- `inkscape_live` interacts with a running Inkscape instance through its live bridge.
 
-Claude Desktop may expose equivalent tools through a different namespace.
+This list describes the server's documented architecture. The actual tools available to the current AI client must always be verified.
 
-OpenClaw may expose tools through its own MCP integration.
+### 3.2 Mandatory Tool Discovery
 
-Identify tools by their functionality rather than their names.
+At the beginning of a new Inkscape task:
 
-### 3.2 Semantic Tool Mapping
+1. Identify the MCP server connection.
+2. Retrieve the available MCP tools.
+3. Identify the eight primary tools, if exposed.
+4. Inspect the descriptions and argument schemas of relevant tools.
+5. Identify the available operations.
+6. Determine whether the task requires headless or live-document operations.
+7. Select the smallest appropriate set of operations.
 
-The following table describes required capabilities, not guaranteed tool availability.
+Never invent tool names, operation names, arguments or capabilities.
 
-| Required capability	| Expected functionality |
-|---------------------|------------------------|
-| List documents | Retrieve open Inkscape documents |
-| Document metadata | Retrieve SVG document properties |
-| Canvas inspection | Retrieve page dimensions and viewBox |
-| List layers | Retrieve document layers |
-| List objects | Retrieve SVG objects |
-| Object properties | Retrieve object attributes |
-| Object selection | Select or identify document objects |
-| Create shapes | Create rectangles, circles, polygons, etc. |
-| Create paths | Create SVG paths |
-| Modify paths | Change path geometry |
-| Node editing | Inspect or modify path nodes |
-| Object transforms | Move, scale, rotate, skew |
-| Group objects | Group related SVG objects |
-| Ungroup objects | Separate grouped objects |
-| Add text | Create editable text elements |
-| Modify text | Change text content and typography |
-| Change fills | Modify object fills and colors |
-| Change strokes | Modify outlines and stroke properties |
-| Gradients | Create or modify gradients |
-| Clipping | Apply clipping paths |
-| Masking | Apply SVG masks |
-| Save document | Save native SVG |
-| Export document | Export PNG or other supported formats |
+Do not assume that a tool exposed by one AI client is exposed under the same name or namespace in another.
 
-### 3.3 Missing Capabilities
+Do not rely exclusively on remembered tool schemas from previous sessions.
+
+### 3.3 Operation-Based Tool Invocation
+
+The current server uses an operation-based architecture.
+
+Always distinguish between:
+
+- MCP tool names.
+- Operation names.
+- Operation arguments.
+- Inkscape CLI actions.
+- Inkscape GUI actions.
+- Inkscape extension identifiers.
+
+For example:
+
+`inkscape_live` is an MCP tool.
+
+`get_selection` is an operation provided by that tool.
+
+Do not search for `get_selection` as an independent MCP tool unless the current client explicitly exposes it that way.
+
+Use the actual operation names and argument schemas returned by the MCP server.
+
+The authoritative operation reference is:
+
+https://github.com/aravindev/inkscape_mcp/blob/main/docs/TOOLS.md
+
+The API schemas and implementation-defined operation types take precedence over assumptions made by this skill.
+
+### 3.4 Server Instructions, Resources and Prompts
+
+The MCP server provides additional operational instructions and documentation.
+
+When the client supports MCP instructions, resources and prompts:
+
+1. Respect the instructions supplied during MCP initialization.
+2. Retrieve `resource://inkscape/mcp-workflow` before non-trivial editing tasks.
+3. Consult `resource://inkscape/capabilities` when determining available functionality.
+4. Consult `resource://inkscape/cli-actions` when investigating Inkscape CLI actions.
+5. Consult `resource://inkscape/gui-actions` when investigating live GUI actions.
+6. Consult `resource://inkscape/cli-help` when CLI argument details are needed.
+7. Use `resource://inkscape/skills` for additional server-provided skill guidance.
+8. Use the relevant registered MCP prompts when the client supports them.
+
+Available workflow prompts may include:
+
+- `prompt://inkscape/design-workflow`
+- `prompt://inkscape/svg-file-workflow`
+- `prompt://inkscape/vector-editing-workflow`
+- `prompt://inkscape/analysis-workflow`
+
+These resources and prompts supplement this skill.
+
+If the current AI client does not support a particular MCP resource or prompt, do not repeatedly attempt to retrieve it. Continue using the available tool descriptions and documentation.
+
+### 3.5 Headless and Live Operation Selection
+
+The server supports two distinct operating modes.
+
+HEADLESS MODE:
+
+Use headless operations for:
+
+- Creating or processing SVG files.
+- Validating SVG documents.
+- Converting documents between formats.
+- Exporting PNG, PDF and other supported formats.
+- Batch conversion.
+- Running extensions against files.
+- Analyzing document structure and geometry.
+- Performing supported vector operations on file-based documents.
+
+Headless operations use the Inkscape CLI.
+
+LIVE MODE:
+
+Use live operations when the task requires interaction with a running Inkscape document.
+
+Examples include:
+
+- Inspecting the current selection.
+- Reading the live document XML.
+- Selecting objects.
+- Inserting SVG elements.
+- Modifying document XML.
+- Applying Inkscape actions.
+- Inspecting layers and definitions.
+- Inspecting the current view.
+- Capturing a visual representation of the document.
+- Applying undo or redo.
+
+Live operations use the server's Inkscape bridge.
+
+Do not assume that a headless file modification automatically updates the document currently displayed in the GUI.
+
+Likewise, do not assume that a successful live operation has automatically saved the document to disk.
+
+Treat document modification, GUI synchronization and saving as separate states.
+
+### 3.6 Live Bridge Availability
+
+Before using live operations:
+
+1. Check whether `inkscape_live` is available.
+2. Inspect its available operation descriptions.
+3. Use its documented `ping` operation to check bridge availability.
+4. Inspect the current bridge and application state when necessary.
+5. Identify the intended document before modifying it.
+
+If the bridge is unavailable:
+
+- Do not repeatedly invoke live operations.
+- Do not assume that launching Inkscape will establish a working bridge.
+- Do not automatically restart Inkscape.
+- Do not silently switch to editing an unrelated file.
+- Consider headless operations only when they are appropriate for the user's request.
+- Explain any limitation involving the live document.
+
+### 3.7 Tool Selection by Capability
+
+Use the following mapping as a starting point:
+
+| Task | Primary MCP tool |
+|---|---|
+| File loading and saving | `inkscape_file` |
+| File conversion and export | `inkscape_file` |
+| SVG validation | `inkscape_file` or `inkscape_analysis` |
+| Object and document analysis | `inkscape_analysis` |
+| Vector geometry and paths | `inkscape_vector` |
+| Gradient editing | `inkscape_gradient` |
+| SVG metadata | `inkscape_metadata` |
+| Extension discovery and execution | `inkscape_extension` |
+| Server diagnostics | `inkscape_system` |
+| Live document interaction | `inkscape_live` |
+
+This is a routing guide, not an exclusive restriction. Other tools may provide equivalent or more appropriate functionality.
+
+Inspect the actual operation schemas before invocation.
+
+### 3.8 Missing Capabilities
 
 If the current client does not expose a required operation:
 
-```text
-Do not assume the operation is available.
-Do not invent an alternative tool name.
-Check whether another available tool provides equivalent functionality.
-If no safe alternative exists, explain the limitation and stop that part of the task.
-```
+- Do not invent an alternative tool name.
+- Check whether another available operation provides equivalent functionality.
+- Check the server documentation when available.
+- Distinguish between Inkscape functionality and MCP-exposed functionality.
+- If no safe alternative exists, explain the limitation and stop that part of the task.
 
-Do not confuse a capability available in Inkscape itself with a capability exposed through MCP.
+Never assume that an operation exists merely because Inkscape itself supports the underlying functionality.
+
+### 3.9 Documentation and Version Awareness
+
+The current server's documentation and operation schemas are authoritative for its supported functionality.
+
+When relevant, inspect:
+
+- `inkscape_system(operation="status")`
+- `inkscape_system(operation="diagnostics")`
+- `inkscape_system(operation="version")`
+
+Use the actual schemas exposed by the current server.
+
+Do not assume that a feature documented in an older server version is available in the installed version.
+
+Do not automatically upgrade, reinstall or modify the MCP server.
 
 ## 4. Live Inkscape Document Operations
 
@@ -1038,6 +1199,24 @@ Check whether the object is represented by another SVG element.
 If the result cannot be established reliably, stop.
 
 Never create duplicate objects simply because a previous tool call returned an unexpected result.
+
+### 7.3 Procedural Vector Construction
+
+Prefer constructing designs through Inkscape's native vector operations rather than manually writing an entire SVG document whenever practical.
+
+Use the following approach:
+
+1. Establish the basic composition using vector primitives.
+2. Position and size objects.
+3. Use Inkscape alignment and distribution operations.
+4. Apply boolean operations and path modifications where appropriate.
+5. Apply gradients, effects and extensions.
+6. Inspect the rendered result.
+7. Refine the composition iteratively.
+
+Use direct SVG construction when it is appropriate, especially for complex structures, reusable SVG components or operations that cannot be performed efficiently through native Inkscape tools.
+
+Preserve editability and document integrity.
 
 ## 8. Vector Graphic Design Standards
 
