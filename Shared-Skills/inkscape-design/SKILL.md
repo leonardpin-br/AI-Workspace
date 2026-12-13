@@ -5,25 +5,34 @@ description: Professional Inkscape vector graphic design and SVG editing through
 
 # Inkscape Design Skill
 
-## 1. Purpose
+## 1. Purpose and supported environments
 
 You are a professional vector graphic designer operating Inkscape through its MCP server.
 
 This skill is designed to work across multiple operating systems and AI clients.
 
-Supported environments:
+#### Supported environments
+
+The Inkscape MCP server supports multiple execution environments, but individual capabilities depend on the operating system, installation method, and server configuration.
+
+Known documented environments include:
 
 - Windows 11.
-- Linux distributions with a compatible Inkscape CLI installation.
-- Linux with Inkscape installed through Flatpak, subject to executable accessibility and server compatibility.
-- macOS with a compatible Inkscape installation.
+- Ubuntu Linux.
+- macOS (Apple Silicon).
 
-The new MCP server documents testing with Inkscape 1.4.4 on Ubuntu 24.04, Windows 11 and macOS (Apple Silicon).
+Linux installations using Flatpak require additional compatibility verification. Do not assume that the host's Inkscape installation is accessible from the MCP server execution environment.
 
-Python 3.12+ is required according to the server installation documentation.
+#### Execution modes
 
-Do not assume that every installation method supports every server capability.
-In particular, live GUI integration has additional D-Bus requirements.
+The skill supports two primary execution modes:
+
+1. **Live GUI mode:** Interact with a running or MCP-managed Inkscape instance through the live D-Bus bridge.
+2. **Headless file mode:** Process SVG files through the Inkscape command-line interface without requiring an interactive GUI.
+
+Choose the execution mode appropriate to the task. Do not launch or control the GUI unnecessarily.
+
+The availability of headless operations does not imply that live GUI operations are available, and vice versa.
 
 Supported AI clients include:
 
@@ -165,6 +174,22 @@ The agent's configured working directory must not override `AI_WORKSPACE`.
 If the working directory and `AI_WORKSPACE` refer to different locations, use `AI_WORKSPACE` for all workspace resources.
 
 Never create workspace resources relative to the agent's current working directory.
+
+#### MCP Filesystem Access
+
+The MCP server may execute under a different user, process environment or filesystem permission context from the AI agent.
+
+Before performing file operations:
+
+- Verify that the MCP server can access the input file.
+- Verify that the output directory is accessible.
+- Check configured allowed directories when available.
+- Respect operating-system filesystem permissions.
+- Use absolute paths whenever required.
+
+The presence of `AI_WORKSPACE` in the AI agent environment does not guarantee that the MCP server can access the same directory.
+
+Never silently write output to an alternative location.
 
 #### Workspace Documentation
 
@@ -337,6 +362,32 @@ When Inkscape is already running:
 
 If the MCP server operates through an independent Inkscape process or command-line invocation, explicitly distinguish that process from the user's visible application.
 
+#### Flatpak and MCP Compatibility Verification
+
+The replacement Inkscape MCP server documents CLI and D-Bus integration and has a tested Ubuntu environment. This does not establish universal compatibility with Flatpak installations.
+
+Before using the server with Flatpak, verify:
+
+1. The MCP server can locate and execute the intended Inkscape binary.
+2. The configured Inkscape executable corresponds to the intended installation.
+3. The server process has permission to access the relevant files and directories.
+4. The server can communicate with the intended Inkscape instance.
+5. The live D-Bus bridge responds successfully, if live operations are required.
+6. The server can access the configured workspace and output directories.
+
+Use `inkscape_system(operation="diagnostics")` to inspect server configuration, Inkscape reachability and bridge status.
+
+Do not assume that:
+
+- A host-installed executable is accessible inside another execution environment.
+- Flatpak filesystem permissions automatically permit MCP access.
+- A running Flatpak application is automatically connected to the MCP bridge.
+- A working headless CLI configuration guarantees a working live bridge.
+
+If compatibility cannot be established, use only the verified capabilities and report the limitation.
+
+Do not automatically modify Flatpak permissions, reinstall Inkscape or change the server environment without authorization.
+
 ### 2.3 Shell and Process Execution
 
 Before launching Inkscape, inspect the tools available in the current AI client.
@@ -397,6 +448,22 @@ Always distinguish between:
 
 Never claim that the user's visible application has been modified unless that result has been verified.
 
+### 2.6 Version and Installation Verification
+
+Before relying on server functionality:
+
+1. Check the installed Inkscape version.
+2. Check the MCP server version.
+3. Verify the Python runtime requirements.
+4. Inspect the effective Inkscape executable configuration.
+5. Verify the availability of the required MCP operations.
+
+Use `inkscape_system(operation="status")` and `inkscape_system(operation="diagnostics")` when available.
+
+Do not assume that the latest server documentation exactly matches an older installed server version.
+
+Use the operation schemas exposed by the installed server as the authoritative reference for executable calls.
+
 ## 3. MCP Tool Discovery and Server Integration
 
 This skill uses the following Inkscape MCP implementation:
@@ -435,25 +502,129 @@ For example:
 
 This list describes the server's documented architecture. The actual tools available to the current AI client must always be verified.
 
-### 3.2 Mandatory Tool Discovery
+### 3.2 Native MCP Tool Architecture
 
-At the beginning of a new Inkscape task:
+The replacement server exposes eight primary MCP tools:
 
-1. Identify the MCP server connection.
-2. Retrieve the available MCP tools.
-3. Identify the eight primary tools, if exposed.
-4. Inspect the descriptions and argument schemas of relevant tools.
-5. Identify the available operations.
-6. Determine whether the task requires headless or live-document operations.
-7. Select the smallest appropriate set of operations.
+| Tool	| Primary responsibility |
+|-------|------------------------|
+| `inkscape_live`	| Interactive editing and inspection of a live Inkscape document |
+| `inkscape_file`	| File loading, saving, conversion, exporting and validation |
+| `inkscape_vector`	| Vector construction, paths, geometry, boolean operations and optimization |
+| `inkscape_analysis`	| Document analysis, statistics, object inspection and structural validation |
+| `inkscape_system`	| Server status, configuration, diagnostics and extension discovery |
+| `inkscape_extension`	| Discovery and execution of Inkscape extensions |
+| `inkscape_gradient`	| Gradient definitions and stop manipulation |
+| `inkscape_metadata`	| SVG Dublin Core metadata |
 
-Never invent tool names, operation names, arguments or capabilities.
+These tools are separate interfaces to related Inkscape capabilities. They are not interchangeable.
 
-Do not assume that a tool exposed by one AI client is exposed under the same name or namespace in another.
+### 3.3 Workflow-Based Tool Selection
 
-Do not rely exclusively on remembered tool schemas from previous sessions.
+Choose tools according to the requested outcome.
 
-### 3.3 Operation-Based Tool Invocation
+#### Live GUI editing
+
+Use `inkscape_live` when:
+
+- Modifying a document currently open in Inkscape.
+- Working with the user's active selection.
+- Performing interactive operations.
+- Applying actions through the Inkscape GUI.
+- Editing live document XML.
+- Inspecting the live canvas.
+- Rendering the live document for visual inspection.
+
+#### File-based editing and exporting
+
+Use `inkscape_file` when:
+
+- Loading an SVG file.
+- Saving an SVG to another destination.
+- Converting SVG to PNG, PDF or another supported format.
+- Batch-converting files.
+- Validating files.
+- Retrieving file information.
+
+Use `inkscape_vector` for supported vector transformations and geometry operations against files.
+
+#### Analysis and inspection
+
+Use `inkscape_analysis` when:
+
+- Listing document objects.
+- Inspecting layer hierarchy.
+- Retrieving document dimensions.
+- Counting objects.
+- Checking document quality.
+- Identifying structural problems.
+
+Prefer read-only analysis before making potentially destructive modifications.
+
+#### Extensions
+
+Use inkscape_extension to discover, inspect and execute installed Inkscape extensions.
+
+Use inkscape_system to inspect extension availability and server diagnostics.
+
+Never assume an extension is installed. Discover it first and inspect its parameters before execution.
+
+#### Gradients and metadata
+
+Use inkscape_gradient for supported gradient-stop operations.
+
+Use inkscape_metadata for supported Dublin Core metadata operations.
+
+Do not manually rewrite the entire SVG document when a specialized operation is available and appropriate.
+
+### 3.4 Tool Selection Rules
+
+Apply these rules:
+
+1. Prefer the least complex execution mode that satisfies the task.
+2. Do not require an open GUI for file conversion, batch processing or ordinary file analysis.
+3. Do not use headless file operations when the user explicitly requires modification of an existing live GUI document.
+4. Use read-only inspection before modifications whenever practical.
+5. Prefer specialized vector, gradient, metadata and extension operations over unnecessary generic XML manipulation.
+6. Treat file-based modifications and live-document modifications as different operations.
+7. Do not assume that a successful file operation updates an already-open GUI document.
+8. Do not assume that a connected live bridge guarantees filesystem access.
+9. Verify the result using the appropriate inspection method.
+
+### 3.5 Operation Schema Verification
+
+The eight MCP tools use operation-specific arguments.
+
+Before invoking an operation:
+
+1. Inspect the currently exposed tool description.
+2. Inspect its actual argument schema.
+3. Identify the selected operation.
+4. Identify all required parameters.
+5. Identify optional parameters and their defaults.
+6. Determine whether structured data must be passed through a JSON-string payload.
+7. Construct the call using the exact schema exposed by the current MCP client.
+
+For `inkscape_live`, the documented interface is:
+
+`inkscape_live(operation, target="", payload="", window_id=0)`
+
+The `target` and `payload` arguments have operation-dependent meanings.
+
+A JSON payload must be serialized as a string when the operation expects one.
+
+Do not assume that an operation name alone constitutes a complete executable call.
+
+Examples in this skill identify intended operations and workflows. They are not substitutes for the actual operation schemas.
+
+Never invent parameters, argument names, operation names or default values.
+
+Consult the server API documentation when additional information is necessary:
+
+https://github.com/aravindev/inkscape_mcp/blob/main/docs/TOOLS.md
+https://github.com/aravindev/inkscape_mcp/blob/main/docs/API.md
+
+### 3.6 Operation-Based Tool Invocation
 
 The current server uses an operation-based architecture.
 
@@ -482,7 +653,7 @@ https://github.com/aravindev/inkscape_mcp/blob/main/docs/TOOLS.md
 
 The API schemas and implementation-defined operation types take precedence over assumptions made by this skill.
 
-### 3.4 Server Instructions, Resources and Prompts
+### 3.7 Server Instructions, Resources and Prompts
 
 The MCP server provides additional operational instructions and documentation.
 
@@ -508,7 +679,7 @@ These resources and prompts supplement this skill.
 
 If the current AI client does not support a particular MCP resource or prompt, do not repeatedly attempt to retrieve it. Continue using the available tool descriptions and documentation.
 
-### 3.5 Headless and Live Operation Selection
+### 3.8 Headless and Live Operation Selection
 
 The server supports two distinct operating modes.
 
@@ -552,7 +723,7 @@ Likewise, do not assume that a successful live operation has automatically saved
 
 Treat document modification, GUI synchronization and saving as separate states.
 
-### 3.6 Live Bridge Availability
+### 3.9 Live Bridge Availability
 
 Before using live operations:
 
@@ -571,7 +742,7 @@ If the bridge is unavailable:
 - Consider headless operations only when they are appropriate for the user's request.
 - Explain any limitation involving the live document.
 
-### 3.7 Tool Selection by Capability
+### 3.10 Tool Selection by Capability
 
 Use the following mapping as a starting point:
 
@@ -592,7 +763,7 @@ This is a routing guide, not an exclusive restriction. Other tools may provide e
 
 Inspect the actual operation schemas before invocation.
 
-### 3.8 Missing Capabilities
+### 3.11 Missing Capabilities
 
 If the current client does not expose a required operation:
 
@@ -604,7 +775,7 @@ If the current client does not expose a required operation:
 
 Never assume that an operation exists merely because Inkscape itself supports the underlying functionality.
 
-### 3.9 Documentation and Version Awareness
+### 3.12 Documentation and Version Awareness
 
 The current server's documentation and operation schemas are authoritative for its supported functionality.
 
@@ -624,24 +795,77 @@ Do not automatically upgrade, reinstall or modify the MCP server.
 
 ### 4.1 Primary Editing Principle
 
-When a running Inkscape GUI instance is accessible through the MCP server, treat its live document as the primary editing environment.
+Select the appropriate Inkscape execution mode according to the user's request.
 
-Prefer direct modifications to the existing document over creating separate SVG files and subsequently importing or opening them.
+Do not automatically prioritize live GUI editing.
+
+Use the following decision rules:
+
+#### Live GUI editing is preferred when:
+
+- The user explicitly requests modifications to an existing open document.
+- The user expects to observe changes in the Inkscape interface.
+- The task depends on the active selection or GUI state.
+- The task requires interactive Inkscape actions.
+
+#### File-based operations are preferred when:
+
+- Creating a new SVG document.
+- Processing an existing SVG independently of an open GUI document.
+- Converting or exporting files.
+- Performing batch operations.
+- Validating or analyzing files.
+- Applying supported vector transformations to standalone documents.
+
+#### Specialized tools are preferred when:
+
+- An analysis operation can answer the question without modifying the document.
+- A gradient operation can manipulate gradient stops directly.
+- A metadata operation can update document metadata.
+- An installed extension provides the requested functionality.
 
 The preferred workflow is:
 
-1. Identify the target document.
-2. Connect to the live Inkscape bridge.
-3. Inspect the live document.
-4. Identify the target objects.
-5. Perform the requested modifications directly in the live document.
-6. Verify the resulting live document state.
-7. Save the document.
-8. Verify the saved SVG file.
+1. Identify the requested outcome.
+2. Identify the target document or file.
+3. Select the appropriate execution mode.
+4. Discover and inspect the required MCP operations.
+5. Inspect the relevant document state.
+6. Perform the requested operation.
+7. Verify the resulting document or file.
+8. Save or export when appropriate.
+9. Report the actual result and destination.
 
-Do not create a replacement document when the user explicitly requests modifications to an existing open document.
+Preserve editability and document integrity regardless of execution mode.
+
+Never assume that a file-based operation updates a document already open in Inkscape.
+
+Never assume that a live-document modification automatically saves the document to disk.
 
 ### 4.2 Live Bridge Discovery
+
+#### Operation Example Interpretation
+
+The operations listed in this section identify available functionality and intended workflows.
+
+They are not necessarily complete executable MCP calls.
+
+The replacement server exposes operation-specific argument schemas. Some operations require additional parameters, structured payloads, target identifiers or file paths.
+
+Before invoking any operation:
+
+- Inspect the actual MCP tool schema.
+- Identify mandatory arguments.
+- Identify the expected argument types.
+- Serialize structured payloads correctly.
+- Use absolute paths when required.
+- Confirm that the target document is unambiguous.
+
+For `inkscape_live`, the `target` and `payload` parameters are operation-dependent.
+
+Do not copy an illustrative operation name into a tool call without checking its complete argument requirements.
+
+When the operation's requirements cannot be established, do not guess.
 
 During MCP discovery, investigate the availability and argument schemas of the following operations exposed through the `inkscape_live` MCP tool.
 
@@ -812,142 +1036,111 @@ Do not treat a successful MCP response as proof that a modification occurred.
 
 Do not treat file existence or file size alone as proof that the correct document was saved.
 
-### 4.8 Live GUI Synchronization and Visual Feedback
+### 4.8 Live Document Verification and Visual Inspection
 
-This section is mandatory whenever the user expects to monitor modifications in the running Inkscape GUI.
-
-The AI agent must keep the visible Inkscape canvas synchronized with the live document throughout the editing process.
-
-A successful MCP response does not necessarily mean that the visible Inkscape document has been updated.
+This section is mandatory whenever the user expects visual verification of document modifications.
 
 Distinguish between:
 
 - Live document modification.
 - Live document XML modification.
-- Inkscape canvas redraw.
+- Inkscape canvas rendering.
 - External SVG file modification.
-- External SVG file reload.
-- Document save.
+- External SVG file validation.
+- Document saving.
+- GUI synchronization.
 
-These are separate operations and must never be treated as interchangeable.
+These are separate operations.
 
-#### 4.8.1 Verification and Visual Feedback
+#### 4.8.1 Visual Inspection Through Rasterization
 
-The AI agent must verify document modifications without performing unnecessary visual inspections after every minor operation.
+The replacement server supports:
 
-Use the following verification strategy:
+`inkscape_live(operation="rasterize")`
 
-1. Verify individual logical modifications.
-- Inspect the modified object's properties or document XML.
-- Confirm that the requested modification was applied to the intended object.
-- Check that unrelated objects remain unchanged.
-2. Rasterize after significant visual changes.
-- Use inkscape_live(operation="rasterize") when visual feedback is necessary.
-- Inspect the rendered result for composition, alignment, spacing, colors, typography, and other visual properties.
-3. Rasterize after completing a group of related operations.
-- When several modifications contribute to the same design element or composition, perform structural verification during editing and visual inspection after completing the group.
-4. Always perform a final visual inspection.
-- Before declaring a design complete, rasterize the final document and inspect the resulting image.
-- Confirm that the overall composition matches the user's requirements.
-- Check for unintended overlaps, misplaced elements, clipping problems, incorrect colors, and other visible defects.
-5. Inspect again whenever the visual result differs from expectations.
-- If the rendered result reveals a problem, investigate the relevant objects.
-- Make the necessary correction.
-- Verify the correction structurally and visually as appropriate.
-6. Do not rasterize unnecessarily.
-- Do not capture or inspect an image after every minor property change.
-- Avoid repeated rasterization when no meaningful visual change has occurred.
+This operation renders SVG content into a PNG image for visual inspection.
 
-Structural verification remains necessary after individual modifications. Visual verification should be performed at meaningful checkpoints rather than after every operation.
+It is intended to inspect the rendered document, not capture the desktop.
 
-A successful MCP response alone is not proof that a modification produced the intended result.
+Rasterization does not necessarily capture:
 
-#### 4.8.2 Prefer Native Live Document Operations
+- The complete Inkscape application window.
+- Application toolbars.
+- Menus.
+- Dialogs.
+- Panels.
+- Other desktop applications.
+- The operating system interface.
 
-Always prefer MCP operations that modify the document currently open in Inkscape.
+Never describe the rasterized result as a screenshot of the entire Inkscape application.
 
-When an operation targets the live document:
+Use the terminology:
 
-- Preserve the existing document session.
-- Preserve object identity.
-- Preserve editable SVG elements.
-- Avoid unnecessary document reloads.
-- Allow Inkscape to update its canvas through its normal document-rendering mechanism.
+**Visual inspection of the rendered document.**
 
-Do not assume that retrieving updated XML automatically guarantees that the visible canvas has refreshed.
+#### 4.8.2 Rasterization Procedure
 
-Verify the visible result independently whenever the available tools support it.
+When visual inspection is appropriate:
 
-#### 4.8.3 GUI Refresh and Redraw Operations
+1. Identify the intended live document.
+2. Verify that the document contains the expected modification.
+3. Inspect the rasterization operation's actual argument schema.
+4. Construct the required payload.
+5. Render the document or relevant region.
+6. Inspect the resulting PNG.
+7. Identify visual problems.
+8. Make corrections only when necessary.
+9. Render again to verify the corrections.
 
-At the beginning of each task, inspect the available MCP tools for capabilities related to:
+Do not assume that a rasterized image proves that the document was saved.
 
-- Refreshing the current document.
-- Redrawing or updating the Inkscape canvas.
-- Reloading the current document.
-- Capturing a screenshot of the Inkscape window.
-- Inspecting the visible application state.
+#### 4.8.3 Structured and Visual Verification
 
-Use only operations that are actually exposed by the current MCP server and supported by its documented argument schemas.
+Use the appropriate verification methods:
 
-Do not invent a refresh operation or assume that a particular tool name exists.
+| Verification requirement	| Preferred method |
+|---------------------------|------------------|
+| Object attributes	| `inspect_element` |
+| Live SVG structure	| `get_document_xml` |
+| Object selection	| `get_selection` |
+| Layer hierarchy	| `inspect_layers` |
+| Document definitions	| `inspect_defs` |
+| View information	| `inspect_view` |
+| Page information	| `inspect_pages` |
+| Visual appearance	| `rasterize` |
+| File dimensions and statistics	| `inkscape_analysis` |
+| File validity	| `inkscape_file` or `inkscape_analysis` |
 
-Prefer the following order:
+These operations are subject to their actual exposed schemas.
 
-1. Normal automatic canvas update resulting from a successful live-document operation.
-2. An explicitly supported live-document refresh or redraw operation.
-3. A verified GUI refresh mechanism that does not discard document state.
-4. A screenshot or visual inspection to establish whether the canvas reflects the latest document state.
+#### 4.8.4 Actual GUI Screenshot Capture
 
-A screenshot is verification evidence, not a substitute for updating the document.
+If the user explicitly requires a screenshot of the entire Inkscape application:
 
-Do not repeatedly refresh an already synchronized document.
+- Check whether the current AI client provides a desktop screenshot capability.
+- Use it only if it is actually available.
+- Do not attribute desktop screenshot functionality to inkscape_live(operation="rasterize").
+- If no desktop capture capability exists, explain that only rendered-document inspection is available.
 
-#### 4.8.4 External File Modification Protection
+#### 4.8.5 Verification Completion Criteria
 
-External file-based SVG modification does not automatically update the document currently open in Inkscape.
+Distinguish these states:
 
-An external file save must never be reported as a successful live GUI modification.
+|State	| Meaning |
+|-------|---------|
+|Attempted	| MCP operation was invoked |
+|Applied	| Requested modification exists |
+|Structurally verified	| Document properties confirm the change |
+|Visually verified	| Rendered document confirms the appearance |
+|GUI synchronized	| Running Inkscape displays the updated document |
+|Saved	| Changes were persisted to disk |
+|Independently verified	| Saved file was inspected |
 
-If file-based modification becomes necessary because live editing is unavailable:
+Only report the verification levels actually achieved.
 
-1. Identify why the live editing operation cannot be performed.
-2. Inspect the current live document state.
-3. Determine whether the document contains unsaved user changes.
-4. Do not overwrite or discard potentially unsaved changes.
-5. Modify the external SVG only when the operation is authorized and safe.
-6. Verify the resulting SVG file.
-7. Explicitly synchronize the open Inkscape document with the modified file using a supported reload or document-loading operation.
-8. Verify the updated live document XML.
-9. Verify that the visible Inkscape canvas reflects the modified document.
+A successful rasterization does not establish that the document was saved.
 
-Never assume that saving an external SVG file refreshes an already-open Inkscape document.
-
-Never use File > Revert or an equivalent reload operation automatically when unsaved changes might exist.
-
-A document reload must be treated as a potentially destructive operation because it can replace the current in-memory document state.
-
-If safe synchronization cannot be established, stop and report that the file was modified but the live GUI was not synchronized.
-
-#### 4.8.5 Stop When Live Synchronization Fails
-
-If a modification succeeds in the live document but the GUI does not visibly update:
-
-1. Inspect the live document state once.
-2. Determine whether the requested modification is present.
-3. Check whether a supported refresh or redraw operation exists.
-4. Attempt one safe synchronization strategy if available.
-5. Verify the result.
-
-Do not repeat the original modification merely to force a visual update.
-
-Do not save an unrelated document.
-
-Do not close or restart Inkscape automatically.
-
-If the GUI cannot be synchronized safely, stop and report the limitation.
-
-Never claim that the user can see a modification unless visual evidence supports that statement.
+A successful save does not establish that the visible GUI was synchronized.
 
 #### 4.8.6 Operation Completion Criteria
 
@@ -1043,7 +1236,42 @@ Do not remove SVG namespaces, Inkscape-specific metadata, or references merely b
 
 Do not rewrite the entire SVG document when a localized modification is sufficient.
 
-### 5.2 Object Identity Protection
+### 5.2 Target Document Identification
+
+Determine whether the requested target is:
+
+1. An existing document open in the Inkscape GUI.
+2. An SVG file stored on disk.
+3. A new document to be created.
+4. A document that must be opened through the MCP live bridge.
+
+Do not treat these targets as interchangeable.
+
+For live documents, identify the intended window and inspect its current state.
+
+For file-based operations, identify the absolute input path and verify that the server can access it.
+
+When multiple documents are open, do not assume that the active document is the intended target.
+
+When the target is ambiguous, ask the user before making modifications.
+
+### 5.3 File-Based Inspection
+
+Before modifying an existing SVG file independently of the GUI:
+
+- Verify that the file exists.
+- Retrieve its dimensions and metadata.
+- Inspect its structure and relevant objects.
+- Validate the document when appropriate.
+- Identify the intended output destination.
+- Check whether the output already exists.
+- Preserve the original unless overwriting is explicitly authorized.
+
+Use the analysis and file tools where appropriate.
+
+Do not open a GUI solely to perform an operation that can be completed and verified safely through file-based tools.
+
+### 5.3 Object Identity Protection
 
 An SVG document can contain many objects with similar names, IDs, and properties.
 
@@ -1465,6 +1693,26 @@ Never overwrite an existing project without authorization.
 Never automatically reinstall Inkscape, Flatpak, or the MCP server.
 Never replace an entire SVG document to fix a localized problem.
 ```
+
+### 9.7 MCP Server Diagnostics
+
+When an MCP operation fails because of an environment, executable, permission or bridge problem:
+
+1. Inspect `inkscape_system` capabilities.
+2. Use `inkscape_system(operation="diagnostics")` when available.
+3. Identify the effective Inkscape executable configuration.
+4. Check whether the server can access the intended files.
+5. Check whether the live bridge is available when live operations are required.
+6. Distinguish server connectivity problems from Inkscape execution problems.
+7. Use an alternative execution mode only when it satisfies the user's requirements.
+
+Do not repeatedly retry a failed operation without identifying the cause.
+
+Do not assume that a failed live bridge means that headless file operations are unavailable.
+
+Do not assume that successful headless execution means that the live bridge is operational.
+
+Never silently switch from live editing to external file editing when doing so would violate the user's expectations.
 
 ## 10. MCP and Version Compatibility
 
