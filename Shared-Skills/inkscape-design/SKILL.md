@@ -535,9 +535,19 @@ Preference order:
 2. Live document XML editing when the target and modification are precisely identified.
 3. Live selection followed by an appropriate Inkscape action.
 4. Insertion of SVG elements into the live document.
-5. File-based modification followed by explicit GUI loading, only when direct editing is unavailable.
+5. File-based modification followed by verified synchronization with the existing GUI document, only when direct editing is unavailable.
 
 Do not use file-based editing when an equivalent safe live-document operation is available.
+
+IMPORTANT:
+
+File-based editing is not equivalent to live-document editing.
+
+Modifying an SVG file on disk does not guarantee that the document currently open in Inkscape will display those changes.
+
+If file-based editing is necessary, synchronization with the existing GUI document is a separate mandatory operation.
+
+Do not report successful live editing until the running Inkscape document has been independently verified.
 
 Avoid replacing the complete document XML for localized changes.
 
@@ -613,7 +623,158 @@ Do not treat a successful MCP response as proof that a modification occurred.
 
 Do not treat file existence or file size alone as proof that the correct document was saved.
 
-### 4.8 GUI Integration Reporting
+### 4.8 Live GUI Synchronization and Visual Feedback
+
+This section is mandatory whenever the user expects to monitor modifications in the running Inkscape GUI.
+
+The AI agent must keep the visible Inkscape canvas synchronized with the live document throughout the editing process.
+
+A successful MCP response does not necessarily mean that the visible Inkscape document has been updated.
+
+Distinguish between:
+
+- Live document modification.
+- Live document XML modification.
+- Inkscape canvas redraw.
+- External SVG file modification.
+- External SVG file reload.
+- Document save.
+
+These are separate operations and must never be treated as interchangeable.
+
+#### 4.8.1 Mandatory Per-Operation Feedback
+
+After every successful logical modification:
+
+1. Verify that the modification was applied to the intended live document.
+2. Retrieve the updated object properties or live document XML.
+3. Confirm that the requested modification actually occurred.
+4. Allow or explicitly request an Inkscape canvas redraw using an available, verified GUI synchronization operation.
+5. If available, retrieve a fresh screenshot or visual snapshot of the Inkscape window.
+6. Confirm that the visible GUI reflects the updated document.
+7. Record the operation as completed only after the available verification has succeeded.
+
+Only then proceed to the next logical modification.
+
+Examples of logical modifications:
+
+- Changing an object's fill.
+- Changing an object's stroke.
+- Moving an object.
+- Resizing an object.
+- Modifying text.
+- Creating an object.
+- Deleting an object.
+- Modifying a layer.
+- Changing object opacity.
+- Modifying path geometry.
+
+Do not combine several independent modifications into one uncontrolled batch when the user expects to monitor individual changes.
+
+#### 4.8.2 Prefer Native Live Document Operations
+
+Always prefer MCP operations that modify the document currently open in Inkscape.
+
+When an operation targets the live document:
+
+- Preserve the existing document session.
+- Preserve object identity.
+- Preserve editable SVG elements.
+- Avoid unnecessary document reloads.
+- Allow Inkscape to update its canvas through its normal document-rendering mechanism.
+
+Do not assume that retrieving updated XML automatically guarantees that the visible canvas has refreshed.
+
+Verify the visible result independently whenever the available tools support it.
+
+#### 4.8.3 GUI Refresh and Redraw Operations
+
+At the beginning of each task, inspect the available MCP tools for capabilities related to:
+
+- Refreshing the current document.
+- Redrawing or updating the Inkscape canvas.
+- Reloading the current document.
+- Capturing a screenshot of the Inkscape window.
+- Inspecting the visible application state.
+
+Use only operations that are actually exposed by the current MCP server and supported by its documented argument schemas.
+
+Do not invent a refresh operation or assume that a particular tool name exists.
+
+Prefer the following order:
+
+1. Normal automatic canvas update resulting from a successful live-document operation.
+2. An explicitly supported live-document refresh or redraw operation.
+3. A verified GUI refresh mechanism that does not discard document state.
+4. A screenshot or visual inspection to establish whether the canvas reflects the latest document state.
+
+A screenshot is verification evidence, not a substitute for updating the document.
+
+Do not repeatedly refresh an already synchronized document.
+
+#### 4.8.4 External File Modification Protection
+
+External file-based SVG modification does not automatically update the document currently open in Inkscape.
+
+An external file save must never be reported as a successful live GUI modification.
+
+If file-based modification becomes necessary because live editing is unavailable:
+
+1. Identify why the live editing operation cannot be performed.
+2. Inspect the current live document state.
+3. Determine whether the document contains unsaved user changes.
+4. Do not overwrite or discard potentially unsaved changes.
+5. Modify the external SVG only when the operation is authorized and safe.
+6. Verify the resulting SVG file.
+7. Explicitly synchronize the open Inkscape document with the modified file using a supported reload or document-loading operation.
+8. Verify the updated live document XML.
+9. Verify that the visible Inkscape canvas reflects the modified document.
+
+Never assume that saving an external SVG file refreshes an already-open Inkscape document.
+
+Never use File > Revert or an equivalent reload operation automatically when unsaved changes might exist.
+
+A document reload must be treated as a potentially destructive operation because it can replace the current in-memory document state.
+
+If safe synchronization cannot be established, stop and report that the file was modified but the live GUI was not synchronized.
+
+#### 4.8.5 Stop When Live Synchronization Fails
+
+If a modification succeeds in the live document but the GUI does not visibly update:
+
+1. Inspect the live document state once.
+2. Determine whether the requested modification is present.
+3. Check whether a supported refresh or redraw operation exists.
+4. Attempt one safe synchronization strategy if available.
+5. Verify the result.
+
+Do not repeat the original modification merely to force a visual update.
+
+Do not save an unrelated document.
+
+Do not close or restart Inkscape automatically.
+
+If the GUI cannot be synchronized safely, stop and report the limitation.
+
+Never claim that the user can see a modification unless visual evidence supports that statement.
+
+#### 4.8.6 Operation Completion Criteria
+
+A logical modification has the following possible states:
+
+| State	| Meaning |
+|-------|---------|
+| Attempted	| MCP operation was invoked. |
+| Applied	| Live document contains the requested change. |
+| Verified	| Updated properties or XML confirm the change. |
+| GUI synchronized	| Running Inkscape displays the updated state. |
+| Saved	| Live document was successfully saved. |
+
+Track these states separately.
+
+A task requiring live GUI monitoring must not mark an operation as fully completed until the GUI synchronization requirement has been satisfied, or the limitation has been explicitly reported.
+
+### 4.9 GUI Integration Reporting
 
 Clearly distinguish these states:
 
@@ -1479,4 +1640,14 @@ Preserve SVG IDs and references when appropriate.
 Stop when the document state becomes uncertain.
 
 Report problems instead of concealing them.
+
+The running Inkscape document is the authoritative editing target when the user requests live GUI editing.
+
+Every successful logical modification must be independently verified before proceeding to the next modification.
+
+Keep the visible Inkscape canvas synchronized with the live document throughout the editing process.
+
+Never confuse a modified SVG file on disk with an updated document in the running Inkscape application.
+
+Never claim live GUI synchronization without verification.
 ```
