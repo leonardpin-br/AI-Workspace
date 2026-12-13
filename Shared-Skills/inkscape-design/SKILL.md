@@ -643,30 +643,58 @@ Do not create a replacement document when the user explicitly requests modificat
 
 ### 4.2 Live Bridge Discovery
 
-During MCP discovery, investigate the availability and argument schemas of these capabilities, when exposed:
+During MCP discovery, investigate the availability and argument schemas of the following operations exposed through the `inkscape_live` MCP tool.
 
-- `ping`
-- `get_document_xml`
-- `get_selection`
-- `set_selection`
-- `insert_svg`
-- `delete_selected`
-- `apply_action`
-- `list_actions`
-- `open_file`
-- `save_snapshot`
-- `edit_xml`
-- `path_edit`
-- `inspect_selection`
-- `inspect_layers`
-- `inspect_defs`
-- `inspect_view`
-- `inspect_pages`
-- `inspect_element`
+**Important:** These are operations of the `inkscape_live` tool, not independent MCP tools.
 
-This list describes capabilities to investigate. It is not a guarantee that every operation is available.
+Use the following mapping:
 
-Use the actual discovered schemas and descriptions.
+| Operation	| Correct MCP invocation |
+|-----------|------------------------|
+| `ping`	| `inkscape_live(operation="ping")` |
+| `get_document_xml`	| `inkscape_live(operation="get_document_xml")` |
+| `get_selection`	| `inkscape_live(operation="get_selection")` |
+| `set_selection`	| `inkscape_live(operation="set_selection")` |
+| `insert_svg`	| `inkscape_live(operation="insert_svg")` |
+| `delete_selected`	| `inkscape_live(operation="delete_selected")` |
+| `apply_action`	| `inkscape_live(operation="apply_action")` |
+| `list_actions`	| `inkscape_live(operation="list_actions")` |
+| `open_file`	| `inkscape_live(operation="open_file")` |
+| `save_snapshot`	| `inkscape_live(operation="save_snapshot")` |
+| `edit_xml`	| `inkscape_live(operation="edit_xml")` |
+| `path_edit`	| `inkscape_live(operation="path_edit")` |
+| `path_offset`	| `inkscape_live(operation="path_offset")` |
+| `inspect_selection`	| `inkscape_live(operation="inspect_selection")` |
+| `inspect_layers`	| `inkscape_live(operation="inspect_layers")` |
+| `inspect_defs`	| `inkscape_live(operation="inspect_defs")` |
+| `inspect_view`	| `inkscape_live(operation="inspect_view")` |
+| `inspect_pages`	| `inkscape_live(operation="inspect_pages")` |
+| `inspect_element`	| `inkscape_live(operation="inspect_element")` |
+| `execute_inkex`	| `inkscape_live(operation="execute_inkex")` |
+| `rasterize`	| `inkscape_live(operation="rasterize")` |
+
+This list describes capabilities to investigate. It is not a guarantee that every operation is available in every installation or MCP client.
+
+Discovery requirements:
+
+1. Identify the actual inkscape_live MCP tool exposed by the current client.
+2. Inspect its complete argument schema.
+3. Identify the supported operations and their required arguments.
+4. Use the actual discovered schemas when invoking operations.
+5. Do not treat individual operation names as independent MCP tools.
+6. Do not invent arguments or assume that an operation supports optional parameters without checking its schema.
+
+The replacement server also provides other primary MCP tools, including:
+
+- `inkscape_file`
+- `inkscape_vector`
+- `inkscape_analysis`
+- `inkscape_system`
+- `inkscape_extension`
+- `inkscape_gradient`
+- `inkscape_metadata`
+
+Discover and use these tools when their functionality is more appropriate than live-document operations.
 
 ### 4.3 Target Document Identification
 
@@ -803,34 +831,36 @@ Distinguish between:
 
 These are separate operations and must never be treated as interchangeable.
 
-#### 4.8.1 Mandatory Per-Operation Feedback
+#### 4.8.1 Verification and Visual Feedback
 
-After every successful logical modification:
+The AI agent must verify document modifications without performing unnecessary visual inspections after every minor operation.
 
-1. Verify that the modification was applied to the intended live document.
-2. Retrieve the updated object properties or live document XML.
-3. Confirm that the requested modification actually occurred.
-4. Allow or explicitly request an Inkscape canvas redraw using an available, verified GUI synchronization operation.
-5. If available, retrieve a fresh screenshot or visual snapshot of the Inkscape window.
-6. Confirm that the visible GUI reflects the updated document.
-7. Record the operation as completed only after the available verification has succeeded.
+Use the following verification strategy:
 
-Only then proceed to the next logical modification.
+1. Verify individual logical modifications.
+- Inspect the modified object's properties or document XML.
+- Confirm that the requested modification was applied to the intended object.
+- Check that unrelated objects remain unchanged.
+2. Rasterize after significant visual changes.
+- Use inkscape_live(operation="rasterize") when visual feedback is necessary.
+- Inspect the rendered result for composition, alignment, spacing, colors, typography, and other visual properties.
+3. Rasterize after completing a group of related operations.
+- When several modifications contribute to the same design element or composition, perform structural verification during editing and visual inspection after completing the group.
+4. Always perform a final visual inspection.
+- Before declaring a design complete, rasterize the final document and inspect the resulting image.
+- Confirm that the overall composition matches the user's requirements.
+- Check for unintended overlaps, misplaced elements, clipping problems, incorrect colors, and other visible defects.
+5. Inspect again whenever the visual result differs from expectations.
+- If the rendered result reveals a problem, investigate the relevant objects.
+- Make the necessary correction.
+- Verify the correction structurally and visually as appropriate.
+6. Do not rasterize unnecessarily.
+- Do not capture or inspect an image after every minor property change.
+- Avoid repeated rasterization when no meaningful visual change has occurred.
 
-Examples of logical modifications:
+Structural verification remains necessary after individual modifications. Visual verification should be performed at meaningful checkpoints rather than after every operation.
 
-- Changing an object's fill.
-- Changing an object's stroke.
-- Moving an object.
-- Resizing an object.
-- Modifying text.
-- Creating an object.
-- Deleting an object.
-- Modifying a layer.
-- Changing object opacity.
-- Modifying path geometry.
-
-Do not combine several independent modifications into one uncontrolled batch when the user expects to monitor individual changes.
+A successful MCP response alone is not proof that a modification produced the intended result.
 
 #### 4.8.2 Prefer Native Live Document Operations
 
