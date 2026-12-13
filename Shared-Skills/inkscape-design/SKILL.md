@@ -381,7 +381,7 @@ Never invent tool names, arguments, or capabilities.
 
 Known MCP server:
 
-`https://github.com/jjjsood/inkscape-mcp-server`
+`https://github.com/aravindev/inkscape_mcp`
 
 This is a known implementation, not a guarantee that every AI client exposes identical tools.
 
