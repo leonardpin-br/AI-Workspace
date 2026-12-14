@@ -1,0 +1,1 @@
+& "C:\Program Files\Scribus 1.7.4\scribus.exe" --console -py "C:\Users\leonardo\AppData\Roaming\uv\tools\scribus-mcp\Lib\site-packages\scribus_mcp\bridge\scribus_mcp_bridge.spy"
