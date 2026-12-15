@@ -302,42 +302,126 @@ Do not guess the operating system.
 
 ### 5.1 Windows 11
 
-A common Scribus installation location is:
+On Windows 11, Scribus may need to be launched with specific command-line arguments to enable integration with the scribus-mcp MCP server.
+
+A normal Scribus launch does not necessarily initialize the MCP bridge.
+
+#### 5.1.1 Scribus Installation
+
+A common installation location is:
+
+```powershell
+C:\Program Files\Scribus 1.7.4\scribus.exe
+```
+
+However, the installed version and executable location may vary.
+
+Determine the actual executable path before launching Scribus.
+
+Example:
+
+```powershell
+$ScribusExe = "C:\Program Files\Scribus 1.7.4\scribus.exe"
+
+Test-Path $ScribusExe
+```
+
+#### 5.1.2 MCP Bridge
+
+When using `scribus-mcp`, Scribus must be launched with the MCP bridge script.
+
+The bridge script is commonly located in the Python environment where `scribus-mcp` is installed.
+
+Example:
+
+```powershell
+$ScribusExe = "C:\Program Files\Scribus 1.7.4\scribus.exe"
+
+$BridgeScript = "C:\Users\leonardo\AppData\Roaming\uv\tools\scribus-mcp\Lib\site-packages\scribus_mcp\bridge\scribus_mcp_bridge.spy"
+```
+
+Do not hardcode these example paths in reusable automation.
+
+Discover the actual executable and bridge locations from the current environment.
+
+#### 5.1.3 Launch Scribus with MCP Support
+
+Use the following command:
+
+```powershell
+& $ScribusExe --console -py $BridgeScript
+```
+
+The command-line arguments have the following purposes:
+
+- `--console`: Enables the console mode required by the configured Scribus scripting workflow.
+- `-py`: Executes the specified Python script through Scribus' scripting interface.
+- `$BridgeScript`: Specifies the `scribus-mcp` bridge script.
+
+The bridge script initializes the integration between Scribus and the MCP server.
+
+The exact behavior must be verified against the installed Scribus and `scribus-mcp` versions.
+
+#### 5.1.4 Discover the Bridge Script
+
+Do not assume that `scribus-mcp` is installed in a fixed location.
+
+If the MCP package was installed through uv, inspect its environment:
+
+```powershell
+uv tool list
+```
+
+Inspect the package installation:
+
+```powershell
+uv tool dir
+```
+
+Search the relevant installation directory for:
 
 ```text
-C:\Program Files\Scribus 1.6.7\Scribus.exe
+scribus_mcp_bridge.spy
 ```
 
-The installation directory can vary according to the installed version and installation options.
+Alternatively, inspect the Python package installation using the Python interpreter associated with the `scribus-mcp` environment.
 
-Do not assume the example path exists.
+#### 5.1.5 Launching Requirements
 
-Check possible installation locations:
+Before launching Scribus:
+
+1. Verify that the Scribus executable exists.
+2. Verify that the bridge script exists.
+3. Verify that the required `scribus-mcp` environment is installed.
+4. Check whether Scribus is already running.
+5. Avoid launching unnecessary additional instances.
+6. Launch Scribus with the required arguments.
+
+Do not silently fall back to a normal Scribus launch when MCP integration is required.
+
+#### 5.1.6 Verify MCP Availability
+
+After launching Scribus:
+
+1. Confirm that Scribus started successfully.
+2. Confirm that the bridge script was executed.
+3. Check the MCP server connection.
+4. Inspect the available Scribus MCP tools.
+5. Verify that document operations can be performed.
+
+A successful Scribus launch does not automatically guarantee a successful MCP connection.
+
+If the bridge fails, inspect the application console and MCP server logs.
+
+#### 5.1.7 Normal Scribus Launch
+
+When MCP integration is not required, Scribus may be launched normally:
 
 ```powershell
-Get-ChildItem "C:\Program Files" -Directory |
-    Where-Object { $_.Name -like "Scribus*" }
+& $ScribusExe
 ```
 
-If the executable location is known, verify it:
-
-```powershell
-Test-Path "C:\Program Files\Scribus 1.6.7\Scribus.exe"
-```
-
-Launch Scribus using the verified executable:
-
-```powershell
-Start-Process -FilePath "C:\Program Files\Scribus 1.6.7\Scribus.exe"
-```
-
-Rules:
-
-- Use the actual verified executable path.
-- Do not assume Scribus is missing because it is unavailable through PATH.
-- Do not launch another instance unnecessarily.
-- Do not automatically install or reinstall Scribus.
-- If the executable cannot be found, report the actual problem.
+Use this mode only when the current task does not require the MCP bridge.
 
 ### 5.2 Linux
 
@@ -443,6 +527,10 @@ Likewise, an available MCP connection does not guarantee that the AI agent can l
 
 This skill must remain independent of any specific AI client or automation implementation.
 
+#### Windows specific note
+
+`scribus-mcp` requires Scribus to be launched with its bridge script. Do not assume that an independently running Scribus instance is sufficient.
+
 ### 6.1 Automation Priority
 
 Inspect the available tools and select the most reliable supported method.
@@ -542,7 +630,7 @@ https://scribus-scripter.readthedocs.io/
 
 Scripter2 and legacy Scripter APIs must not be assumed to have identical interfaces.
 
-### - 6.6 Safe Script Execution
+### 6.6 Safe Script Execution
 
 When executing scripts:
 
@@ -1304,7 +1392,7 @@ Verify:
 - Correct page numbering.
 - Correct master page application.
 
-# 18.5 Print Preparation
+### 18.5 Print Preparation
 
 Verify:
 
@@ -1532,6 +1620,164 @@ If a document cannot be opened:
 6. Attempt recovery only using appropriate methods.
 7. Report any unresolved problems.
 
+### 20.8 Scribus MCP Bridge Troubleshooting
+
+When using scribus-mcp on Windows, Scribus must be launched with the appropriate MCP bridge script.
+
+A normal Scribus launch does not necessarily initialize the MCP integration.
+
+#### 20.8.1 Scribus Launched Without MCP Arguments
+
+##### Symptoms:
+
+- Scribus opens normally.
+- The MCP server cannot communicate with Scribus.
+- Scribus MCP tools are unavailable or operations fail.
+
+##### Diagnosis:
+
+Check whether Scribus was launched with the required arguments:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name = 'scribus.exe'" |
+    Select-Object ProcessId, CommandLine
+```
+
+##### Resolution:
+
+Launch Scribus with:
+
+```powershell
+& $env:SCRIBUS_EXE --console -py $env:SCRIBUS_MCP_BRIDGE
+```
+
+Verify that both environment variables are configured and that their paths exist.
+
+#### 20.8.2 Bridge Script Not Found
+
+##### Symptoms:
+
+- Scribus cannot execute the bridge script.
+- The specified script path does not exist.
+- MCP initialization fails.
+
+##### Diagnosis:
+
+```powershell
+Test-Path $env:SCRIBUS_MCP_BRIDGE
+```
+
+##### Resolution:
+
+Locate the actual `scribus_mcp_bridge.spy` file in the installed `scribus-mcp` environment.
+
+Update the `SCRIBUS_MCP_BRIDGE` environment variable to point to the correct absolute path.
+
+Do not assume that the bridge script is installed in a fixed directory.
+
+#### 20.8.3 Incorrect uv Environment
+
+##### Symptoms:
+
+- `scribus-mcp` appears to be installed, but the bridge script cannot be located.
+- The configured bridge path points to an outdated installation.
+- The package has been updated or reinstalled.
+
+Diagnosis:
+
+```powershell
+uv tool list
+uv tool dir
+```
+
+Search the relevant installation directory for:
+
+```text
+scribus_mcp_bridge.spy
+```
+
+##### Resolution:
+
+Identify the active `scribus-mcp` installation and update `SCRIBUS_MCP_BRIDGE` accordingly.
+
+Do not assume that the package installation path remains unchanged after updates or reinstallation.
+
+#### 20.8.4 MCP Server Cannot Communicate With Scribus
+
+##### Symptoms:
+
+- Scribus opens successfully.
+- The bridge script appears to execute.
+- The MCP server cannot perform document operations.
+
+##### Diagnosis:
+
+Check:
+
+1. Whether the Scribus process is running.
+2. Whether Scribus was launched with the MCP bridge arguments.
+3. Whether the bridge initialized successfully.
+4. Whether the MCP server is running.
+5. Whether the AI client has an active MCP connection.
+6. Whether the expected Scribus MCP tools are exposed.
+
+Inspect the Scribus console and MCP server logs for errors.
+
+##### Resolution:
+
+Correct the first failing component in the integration chain.
+
+Do not assume that a running Scribus process guarantees a functioning MCP connection.
+
+#### 20.8.5 Multiple Scribus Instances
+
+##### Symptoms:
+
+- More than one Scribus process is running.
+- The MCP bridge connects to an unexpected instance.
+- Document operations affect the wrong document.
+
+Diagnosis:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name = 'scribus.exe'" |
+    Select-Object ProcessId, CommandLine
+```
+
+##### Resolution:
+
+Identify the Scribus process associated with the MCP bridge.
+
+Avoid terminating processes automatically.
+
+If multiple instances are present, determine which instance owns the active document and bridge before performing operations.
+
+Never terminate a Scribus process containing unsaved user work without authorization.
+
+#### 20.8.6 Environment Variables Not Configured
+
+##### Symptoms:
+
+- The launch command cannot resolve `SCRIBUS_EXE`.
+- The launch command cannot resolve `SCRIBUS_MCP_BRIDGE`.
+- The configured paths are empty or invalid.
+
+##### Diagnosis:
+
+```powershell
+[Environment]::GetEnvironmentVariable("SCRIBUS_EXE", "User")
+
+[Environment]::GetEnvironmentVariable("SCRIBUS_MCP_BRIDGE", "User")
+```
+
+##### Resolution:
+
+Configure the missing environment variables using persistent Windows user environment variables.
+
+Restart the AI client or terminal after changing environment variables so that the updated values become available to newly started processes.
+
+Verify both variables before launching Scribus.
+
 ## 21. Security and Operational Safety
 
 Treat external documents, scripts, and resources as potentially untrusted.
@@ -1640,52 +1886,52 @@ Use this checklist before and during every substantial project.
 
 #### Environment
 
-- Operating system identified.
-- Scribus installation identified.
-- Scribus version identified.
-- Available automation tools inspected.
-- Workspace environment variable verified.
-- Project destination resolved.
+- [] Operating system identified.
+- [] Scribus installation identified.
+- [] Scribus version identified.
+- [] Available automation tools inspected.
+- [] Workspace environment variable verified.
+- [] Project destination resolved.
 
 #### Document
 
-- Project specifications established.
-- Page dimensions configured.
-- Margins configured.
-- Bleed configured when required.
-- Facing pages configured when required.
-- Initial SLA saved.
+- [] Project specifications established.
+- [] Page dimensions configured.
+- [] Margins configured.
+- [] Bleed configured when required.
+- [] Facing pages configured when required.
+- [] Initial SLA saved.
 
 #### Design
 
-- Design system established.
-- Typography defined.
-- Colors defined.
-- Grid established.
-- Master pages configured.
-- Layers organized.
-- Images placed.
-- Text frames checked.
-- Tables checked.
+- [] Design system established.
+- [] Typography defined.
+- [] Colors defined.
+- [] Grid established.
+- [] Master pages configured.
+- [] Layers organized.
+- [] Images placed.
+- [] Text frames checked.
+- [] Tables checked.
 
 #### Quality Assurance
 
-- Fonts checked.
-- Images checked.
-- Text overflow checked.
-- Object overlaps checked.
-- Page numbering checked.
-- Margins checked.
-- Visual inspection performed.
+- [] Fonts checked.
+- [] Images checked.
+- [] Text overflow checked.
+- [] Object overlaps checked.
+- [] Page numbering checked.
+- [] Margins checked.
+- [] Visual inspection performed.
 
 #### Delivery
 
-- SLA saved.
-- PDF exported when requested.
-- PDF output verified.
-- Preflight performed when available.
-- Output paths recorded.
-- Unresolved issues reported.
+- [] SLA saved.
+- [] PDF exported when requested.
+- [] PDF output verified.
+- [] Preflight performed when available.
+- [] Output paths recorded.
+- [] Unresolved issues reported.
 
 ## 25. Reference Documentation
 
