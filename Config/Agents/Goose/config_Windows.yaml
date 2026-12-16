@@ -109,17 +109,19 @@ extensions:
     timeout: 300
     bundled: true
   blender:
-    enabled: false
+    enabled: true
     type: stdio
     name: Blender
     description: Control Blender scenes, objects, materials, lighting and rendering.
-    cmd: uvx
+    cmd: C:/Users/leonardo/.local/bin/uvx.exe
     args:
-    - blender-mcp
-    envs: {}
+    - mcp-for-blender
+    envs:
+      DISABLE_TELEMETRY: 'true'
+      BLENDER_MCP_SAFE_MODE: '1'
     env_keys: []
     timeout: 300
-    cwd: null
+    cwd: C:/Users/leonardo/AI-Workspace
     bundled: null
   gimp:
     enabled: true
@@ -155,7 +157,7 @@ extensions:
     cwd: null
     bundled: null
   scribus:
-    enabled: false
+    enabled: true
     type: stdio
     name: Scribus
     description: Connects to Scribus
@@ -186,7 +188,7 @@ extensions:
     cwd: null
     bundled: null
 OPENROUTER_HOST: https://openrouter.ai
-active_provider: openrouter
+active_provider: groq
 providers:
   openrouter:
     enabled: true
