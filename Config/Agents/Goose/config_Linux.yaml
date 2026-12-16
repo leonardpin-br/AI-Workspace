@@ -166,6 +166,23 @@ extensions:
     timeout: 300
     cwd: null
     bundled: null
+  scribus:
+    enabled: true
+    type: stdio
+    name: Scribus
+    description: Connects to Scribus 1.7.4
+    cmd: /home/john/.pyenv/versions/3.13.15/bin/uvx
+    args:
+      - --with
+      - "mcp<2"
+      - scribus-mcp
+    envs:
+      SCRIBUS_BIN: /home/john/Applications/scribus-1.7.4-linux-x86_64.AppImage
+      QT_QPA_PLATFORM: xcb
+    env_keys: []
+    timeout: 300
+    cwd: /home/john
+    bundled: null
 providers:
   local:
     enabled: false

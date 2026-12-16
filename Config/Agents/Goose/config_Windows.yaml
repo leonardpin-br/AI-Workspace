@@ -170,28 +170,6 @@ extensions:
     timeout: 300
     cwd: null
     bundled: null
-    available_tools:
-    - create_document
-    - open_document
-    - save_document
-    - save_document_as
-    - get_document_info
-    - get_scribus_version
-    - get_page_count
-    - add_page
-    - goto_page
-    - create_text_frame
-    - create_image_frame
-    - list_page_objects
-    - create_rectangle
-    - create_ellipse
-    - set_text
-    - get_text
-    - set_font
-    - set_font_size
-    - set_text_alignment
-    - load_image
-    - export_pdf
   freeimagegallery:
     enabled: true
     type: stdio
