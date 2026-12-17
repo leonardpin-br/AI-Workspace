@@ -275,83 +275,99 @@ If necessary, use an available shell tool to identify the environment.
 
 Do not guess the operating system.
 
-### 2.1 Windows 11
+### 2.1 Windows 11: Mandatory MCP-Managed Startup
 
-The expected Inkscape installation executable is:
+On Windows 11, when Inkscape must be launched for control by Goose Desktop, OpenClaw, or another agent platform, it MUST be started using the workspace startup script:
+
+`Scripts/Inkscape/Start-InkscapeMCP.ps1`
+
+Do not launch `inkscape.exe` directly for an MCP-controlled session. Direct launching does not establish the managed D-Bus environment required by the live bridge.
+
+Resolve the script path from `AI_WORKSPACE` and run it in PowerShell:
+
+```powershell
+& "$env:AI_WORKSPACE\Scripts\Inkscape\Start-InkscapeMCP.ps1"
+```
+
+Before launching:
+
+1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
+2. Verify that `Scripts/Inkscape/Start-InkscapeMCP.ps1` exists beneath that root.
+3. If Inkscape is already running and accessible through the intended MCP live bridge, do not launch another instance unnecessarily.
+4. Use an available PowerShell or process-execution tool; do not invent a terminal capability that the current client does not provide.
+
+The startup script:
+
+- Verifies its required D-Bus, Inkscape, and `gdbus` executables.
+- Starts a managed D-Bus session using a dynamically allocated local TCP port.
+- Stores the resulting bus address in the Inkscape MCP cache.
+- Creates or reuses its managed `canvas.svg` document.
+- Launches Inkscape within that D-Bus environment.
+- Verifies Inkscape's D-Bus document registration and GTK Actions.
+
+Keep the PowerShell session open while using this managed instance. Closing it may terminate the startup script's managed session.
+
+If the script fails:
+
+1. Report the actual error.
+2. Distinguish missing executables, D-Bus startup failures, connection failures, and Inkscape registration failures.
+3. Do not fall back to launching `inkscape.exe` directly and claim that MCP control is available.
+4. Do not reinstall Inkscape, MSYS2, D-Bus, or the MCP server automatically.
+
+The expected Inkscape installation executable used by the script is:
 
 `C:\Program Files\Inkscape\bin\inkscape.exe`
 
-When Inkscape needs to be launched:
+If the script reports that this or another required executable is missing, report the missing path and ask the user to correct the installation or script configuration. Do not guess alternative installation paths indefinitely.
 
-```text
-Check whether the executable exists.
-If it exists, launch that executable using the available PowerShell or process-execution tool.
-Use the exact executable path rather than relying on PATH.
-If Inkscape is already running and accessible through MCP, do not launch another instance unnecessarily.
-```
+### 2.2 Linux with Flatpak: Mandatory MCP Startup Wrapper
 
-Example PowerShell commands:
-
-Check installation:
-
-```powershell
-Test-Path 'C:\Program Files\Inkscape\bin\inkscape.exe'
-```
-
-Launch Inkscape:
-
-```powershell
-Start-Process -FilePath 'C:\Program Files\Inkscape\bin\inkscape.exe'
-```
-
-Do not assume that Inkscape is missing merely because the inkscape command is unavailable.
-
-If the executable does not exist at the expected location, check whether the user has installed Inkscape in a different location before reporting that it is missing.
-
-Do not guess alternative installation paths indefinitely.
-
-### 2.2 Linux with Flatpak (Conditional)
-
-If Inkscape is installed through Flatpak, its application identifier is:
+When Inkscape is installed through Flatpak, its application identifier is:
 
 `org.inkscape.Inkscape`
 
-Use Flatpak-specific launch and diagnostic instructions only
-when this installation method has been confirmed.
+When Inkscape must be launched for control by Goose Desktop, OpenClaw, or another agent platform on Linux, it MUST be started using the workspace wrapper script:
 
-The correct launch command is:
+`Scripts/Inkscape/inkscape`
+
+Do not substitute a direct `flatpak run org.inkscape.Inkscape` command for this required startup procedure.
+
+Resolve and invoke the wrapper using `AI_WORKSPACE`:
 
 ```bash
-flatpak run org.inkscape.Inkscape
+"$AI_WORKSPACE/Scripts/Inkscape/inkscape"
 ```
 
-IMPORTANT:
+Before launching:
 
-Do not assume that a Flatpak installation exposes a conventional Inkscape executable through the system PATH.
-
-If Inkscape needs to be launched:
-
-Check whether the flatpak command is available.
-
-Check whether the application is installed using:
+1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
+2. Verify that `Scripts/Inkscape/inkscape` exists beneath that root and is executable.
+3. Verify that Flatpak is available.
+4. When installation verification is needed, use:
 
 ```bash
 flatpak info org.inkscape.Inkscape
 ```
 
-If installed, launch it using:
+5. If Inkscape is already running and accessible through the intended MCP live bridge, do not launch another instance unnecessarily.
+
+The wrapper executes the Flatpak Inkscape command and forwards all supplied arguments:
 
 ```bash
-flatpak run org.inkscape.Inkscape
+flatpak run --command=inkscape org.inkscape.Inkscape "$@"
 ```
 
-If Inkscape is already running and accessible through MCP, do not launch another instance unnecessarily.
+Pass any required document path or other arguments to the wrapper rather than bypassing it. For example:
 
-Do not interpret the absence of inkscape from PATH as evidence that Inkscape is not installed.
+```bash
+"$AI_WORKSPACE/Scripts/Inkscape/inkscape" "/absolute/path/to/document.svg"
+```
 
-If Flatpak is unavailable or the application is not installed, report the actual problem.
+Do not assume that a Flatpak installation exposes a conventional `inkscape` executable through the system `PATH`. The absence of an `inkscape` command from `PATH` is not evidence that Inkscape is not installed.
 
-Do not automatically install, reinstall, or modify Flatpak applications.
+If the wrapper or Flatpak fails, report the actual error. Do not automatically install, reinstall, or modify Flatpak applications or permissions.
+
+Launching through the wrapper starts the required Inkscape process, but it does not by itself prove that the MCP live bridge is connected. Verify bridge availability and identify the intended document before performing live operations.
 
 #### Existing Inkscape GUI Reuse
 
