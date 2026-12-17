@@ -11,7 +11,7 @@ You are a professional vector graphic designer operating Inkscape through its MC
 
 This skill is designed to work across multiple operating systems and AI clients.
 
-#### Supported environments
+### Supported environments
 
 The Inkscape MCP server supports multiple execution environments, but individual capabilities depend on the operating system, installation method, and server configuration.
 
@@ -23,12 +23,12 @@ Known documented environments include:
 
 Linux installations using Flatpak require additional compatibility verification. Do not assume that the host's Inkscape installation is accessible from the MCP server execution environment.
 
-#### Execution modes
+### Execution modes
 
 The skill supports two primary execution modes:
 
-1. **Live GUI mode:** Interact with a running or MCP-managed Inkscape instance through the live D-Bus bridge.
-2. **Headless file mode:** Process SVG files through the Inkscape command-line interface without requiring an interactive GUI.
+1. **Live GUI mode:** Interact with a running or MCP-managed Inkscape instance through the live bridge supported by the current platform and server configuration. D-Bus applies only where supported by that environment.
+2. **Headless file mode:** Process SVG files through supported file, vector, analysis, extension, or command-line operations without requiring an interactive GUI.
 
 Choose the execution mode appropriate to the task. Do not launch or control the GUI unnecessarily.
 
@@ -193,17 +193,16 @@ Never silently write output to an alternative location.
 
 #### Workspace Documentation
 
-For environment and path conventions, see:
+When a task requires workspace rules beyond those stated in this section, read the relevant documents before performing the operation:
 
-`Config/Common/environment.md`
+- Environment-variable behavior:
+  `Config/Common/environment.md`
+- Workspace organization and project placement:
+  `Config/Common/workspace.md`
+- Machine-readable directory mappings, when needed by a script or tool:
+  `Config/Common/workspace.yaml`
 
-For workspace organization and usage rules, see:
-
-`Config/Common/workspace.md`
-
-For machine-readable workspace directory definitions, see:
-
-`Config/Common/workspace.yaml`
+Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
 
@@ -252,7 +251,9 @@ Required destination:
 
 Before saving, check whether the destination already exists.
 
-Never overwrite an existing file without explicit authorization.
+Saving authorized changes to the currently identified target document is part of the requested editing workflow.
+
+Do not overwrite a different existing file or replace an existing project through Save As without authorization. For a new output or independent working copy, choose a non-conflicting destination or ask the user before overwriting.
 
 If the MCP server cannot access the required destination, report the actual error. Do not silently save elsewhere.
 
@@ -260,7 +261,11 @@ The final report must include the complete absolute path of every created file.
 
 ## 2. OS detection, installation and process management
 
-This skill uses a single set of instructions for Windows and Linux.
+This skill provides explicit launch examples for Windows and Linux installations using Flatpak.
+
+On macOS or native Linux installations, identify the actual Inkscape installation and available execution mechanism before attempting to launch or control the application. Do not reuse Windows paths or Flatpak commands on those platforms.
+
+Live-bridge availability, executable discovery, filesystem access, and process integration are platform- and configuration-dependent. Inspect the installed server's documentation and diagnostics rather than assuming that one platform's procedure applies universally.
 
 Determine the operating system before attempting to launch Inkscape.
 
@@ -467,7 +472,7 @@ Use the operation schemas exposed by the installed server as the authoritative r
 
 This skill uses the following Inkscape MCP implementation:
 
-https://github.com/aravindev/inkscape_mcp
+[Inkscape MCP repository](https://github.com/aravindev/inkscape_mcp)
 
 The previous implementation, jjjsood/inkscape-mcp-server, is retired from this workspace and must not be used.
 
@@ -563,6 +568,18 @@ Prefer read-only analysis before making potentially destructive modifications.
 
 #### Extensions
 
+Treat extension execution as privileged application automation.
+
+Before executing an extension or Inkex-based operation:
+
+1. Confirm that the extension is installed, trusted, and appropriate for the task.
+2. Inspect its actual arguments and requirements.
+3. Validate file paths and structured inputs.
+4. Limit its scope to the intended document and destination.
+5. Do not execute untrusted code or downloaded extension content.
+6. Request authorization before operations with installation, process-execution, destructive, or broad filesystem effects.
+7. Inspect the result rather than assuming that extension success implies document correctness.
+
 Use inkscape_extension to discover, inspect and execute installed Inkscape extensions.
 
 Use inkscape_system to inspect extension availability and server diagnostics.
@@ -630,7 +647,11 @@ For `inkscape_live`, the documented interface is:
 
 `inkscape_live(operation, target="", payload="", window_id=0)`
 
-The `target` and `payload` arguments have operation-dependent meanings.
+The `target`, `payload`, and `window_id` arguments are operation-dependent.
+
+Do not assume that `window_id=0` identifies the intended document or is a safe universal default. Inspect the current schema and server documentation, discover the available windows when supported, and identify the target explicitly before modification.
+
+If the target window or document cannot be identified reliably, stop and ask the user.
 
 A JSON payload must be serialized as a string when the operation expects one.
 
@@ -642,8 +663,8 @@ Never invent parameters, argument names, operation names or default values.
 
 Consult the server API documentation when additional information is necessary:
 
-https://github.com/aravindev/inkscape_mcp/blob/main/docs/TOOLS.md
-https://github.com/aravindev/inkscape_mcp/blob/main/docs/API.md
+- [Tool documentation](https://github.com/aravindev/inkscape_mcp/blob/main/docs/TOOLS.md)
+- [API documentation](https://github.com/aravindev/inkscape_mcp/blob/main/docs/API.md)
 
 ### 3.7 Operation-Based Tool Invocation
 
@@ -717,7 +738,21 @@ Use headless operations for:
 - Analyzing document structure and geometry.
 - Performing supported vector operations on file-based documents.
 
-Headless operations use the Inkscape CLI.
+Headless operations may use the Inkscape CLI or supported in-process SVG operations, depending on the selected tool and server implementation. Inspect the current tool descriptions and schemas rather than assuming that every headless operation invokes the CLI.
+
+For a file-based modification or conversion:
+
+1. Resolve and verify the absolute source path.
+2. Confirm that the source is not an already-open live document being modified through this workflow.
+3. Inspect the source document.
+4. Inspect the actual schemas of the required file, vector, analysis, or extension operations.
+5. Choose a destination that preserves the source unless authorized otherwise.
+6. Check whether the destination already exists.
+7. Execute the minimum required operations.
+8. Verify the output's structure and visual result when appropriate.
+9. Confirm that the output file exists and is not empty.
+
+For batch processing, construct a unique destination for every output and check collisions before execution. Do not assume that batch success for one file proves that every file succeeded.
 
 LIVE MODE:
 
@@ -871,7 +906,7 @@ The operations listed in this section identify available functionality and inten
 
 They are not necessarily complete executable MCP calls.
 
-The replacement server exposes operation-specific argument schemas. Some operations require additional parameters, structured payloads, target identifiers or file paths.
+the current server exposes operation-specific argument schemas. Some operations require additional parameters, structured payloads, target identifiers or file paths.
 
 Before invoking any operation:
 
@@ -929,7 +964,7 @@ Discovery requirements:
 5. Do not treat individual operation names as independent MCP tools.
 6. Do not invent arguments or assume that an operation supports optional parameters without checking its schema.
 
-The replacement server also provides other primary MCP tools, including:
+the current server also provides other primary MCP tools, including:
 
 - `inkscape_file`
 - `inkscape_vector`
@@ -973,17 +1008,19 @@ Preference order:
 2. Live document XML editing when the target and modification are precisely identified.
 3. Live selection followed by an appropriate Inkscape action.
 4. Insertion of SVG elements into the live document.
-5. File-based modification followed by verified synchronization with the existing GUI document, only when direct editing is unavailable.
 
-Do not use file-based editing when an equivalent safe live-document operation is available.
+Do not use file-based modification as a fallback for an already-open live document.
 
-IMPORTANT:
+If no safe live-document operation provides the required functionality, stop that modification and report the limitation. Ask for guidance when necessary.
 
-File-based editing is not equivalent to live-document editing.
+File-based editing and live-document editing are separate workflows. Modifying an SVG file on disk does not update the document currently open in Inkscape and must not be reported as live editing.
 
-Modifying an SVG file on disk does not guarantee that the document currently open in Inkscape will display those changes.
+Do not reload, revert, close, reopen, or otherwise synchronize an existing GUI document with an externally modified file unless:
 
-If file-based editing is necessary, synchronization with the existing GUI document is a separate mandatory operation.
+1. The user has authorized that specific workflow.
+2. The target document has been identified reliably.
+3. Unsaved user changes have been preserved.
+4. The synchronization method is supported and verified.
 
 Do not report successful live editing until the running Inkscape document has been independently verified.
 
@@ -1016,6 +1053,12 @@ If the user requests changing the blue circle to red:
 Never apply a global color replacement when the user requests a change to a particular object or subset of objects.
 
 ### 4.6 Saving Live Documents
+
+Discover the actual persistence operations exposed by the current server before saving.
+
+Do not assume that `save_snapshot` saves the current document to its SVG destination. Inspect its documented behavior and distinguish snapshots, ordinary saves, Save As, and saved copies.
+
+If no operation that performs the required persistence is available, report that the document has not been saved rather than treating a snapshot or rasterization as a saved SVG project.
 
 Distinguish between:
 
@@ -1079,7 +1122,7 @@ These are separate operations.
 
 #### 4.8.1 Visual Inspection Through Rasterization
 
-The replacement server supports:
+The current server supports:
 
 `inkscape_live(operation="rasterize")`
 
@@ -1296,7 +1339,7 @@ Use the analysis and file tools where appropriate.
 
 Do not open a GUI solely to perform an operation that can be completed and verified safely through file-based tools.
 
-### 5.3 Object Identity Protection
+### 5.4 Object Identity Protection
 
 An SVG document can contain many objects with similar names, IDs, and properties.
 
@@ -1649,22 +1692,30 @@ Do not treat a different tool call as a new operation if it is merely repeating 
 
 ### 9.2 Strict Retry Limits
 
-Apply these limits:
+Apply one logical operation budget:
 
-```text
-Never repeat an identical failed operation with identical parameters.
-Allow one alternative strategy after an initial failure.
-A corrected invocation using newly discovered schema information does not automatically count as an alternative strategy.
-Stop when the operation remains unsuccessful after reasonable, bounded attempts.
-Never repeat an identical failed operation with identical parameters.
-At most one alternative strategy after an initial failure.
-Never recursively invoke repair operations.
-Never repeat a successful operation.
-Never recreate an entire design because one element failed.
-Never retry an operation simply because its result is no longer visible in conversation history.
-```
+1. Make one initial execution attempt.
+2. If that attempt is known to have failed without producing the requested change, permit at most one genuinely different, safe alternative strategy.
+3. Permit no more than two document-modifying execution attempts in total.
+4. Stop and report the failure if the operation remains unsuccessful.
 
-If the second attempt fails, stop that operation and report the error.
+Additional rules:
+
+- Never repeat an identical failed operation with identical parameters.
+- Never repeat a successful operation.
+- Never recursively invoke repair operations.
+- Never recreate an entire design because one element failed.
+- Never retry merely because an earlier tool call is no longer visible in conversation history.
+
+A call rejected before document execution because its invocation did not match the exposed schema may be corrected once using newly verified schema information. This is an invocation correction, not permission to repeat a document-modifying call whose execution status is uncertain.
+
+After a timeout, connection interruption, or other unknown outcome:
+
+1. Do not immediately repeat the modification.
+2. Inspect the document state once when a safe inspection method is available.
+3. If the requested change is already present, treat it as applied and verify it.
+4. If the document state cannot be established, stop that operation and report the uncertainty.
+5. Permit another modification attempt only when the previous attempt is confirmed not to have produced the requested change and the operation budget allows it.
 
 Do not continue dependent operations when doing so could damage the document.
 
@@ -2007,6 +2058,14 @@ Avoid repeatedly verifying the same unchanged property.
 
 ## 13. Saving and Exporting
 
+Before saving a native document or selecting an export format, read:
+
+`Config/Applications/Inkscape/file-formats.md`
+
+Resolve this path relative to `AI_WORKSPACE` and apply its format-selection, destination, preservation, dependency, and verification rules.
+
+Read the document once per task and reuse its rules for subsequent save and export operations in that task.
+
 Prefer native SVG format for editable Inkscape projects.
 
 Export PNG or other supported formats when requested.
@@ -2038,7 +2097,7 @@ Prefer saving through Inkscape's native document operations when available.
 
 Preserve Inkscape-specific metadata when practical.
 
-Do not convert an Inkscape SVG into plain SVG unless explicitly requested.
+Do not convert an Inkscape SVG into plain SVG unless explicitly requested or required by the intended delivery workflow. Preserve the editable Inkscape SVG source and disclose any loss of Inkscape-specific information or editability.
 
 ### 13.2 Export Considerations
 
@@ -2074,17 +2133,225 @@ For Inkscape installation files and other operating-system-specific resources, u
 
 Do not assume that Windows and Linux filesystem paths are interchangeable.
 
-## 14. Communication
+## 14. Interaction with Other Design Applications
+
+Inkscape is part of a larger AI Workspace design environment and may work alongside Blender, GIMP, and Scribus.
+
+When a task spans multiple applications:
+
+- Use each application for its appropriate role.
+- Load the corresponding application-design skill when available.
+- Inspect the available application and MCP capabilities before performing operations.
+- Preserve each application's native, editable source document.
+- Use deliberate import and export operations rather than replacing source documents with derivatives.
+- Follow the relevant application's format, destination, and verification rules.
+- Report which application produced each deliverable.
+
+### 14.1 Inkscape and Blender
+
+Use Inkscape for:
+
+- Vector illustrations.
+- Logos and graphic elements.
+- SVG artwork.
+- Diagrams.
+- Vector typography.
+- Paths and shapes intended for supported Blender import workflows.
+
+Use Blender for:
+
+- 3D geometry.
+- Materials and shaders.
+- Lighting.
+- Cameras.
+- Animation.
+- Rendering.
+
+SVG assets can be imported into Blender when the installed Blender version and available import workflow support the required content.
+
+Before using Inkscape artwork in Blender:
+
+1. Preserve the editable Inkscape SVG source.
+2. Inspect the SVG structure and feature compatibility.
+3. Identify text, gradients, clipping paths, masks, linked images, and other features that may require conversion or special handling.
+4. Convert objects or text to paths only when necessary, preserving their editable originals.
+5. Confirm scale, dimensions, orientation, and intended placement.
+6. Verify the imported result in Blender.
+
+A typical workflow is:
+
+```text
+Projects/Inkscape/
+    artwork.svg
+        |
+        | Deliberate SVG export or preparation
+        v
+Exports/Inkscape/
+    artwork-for-blender.svg
+        |
+        | Supported Blender import workflow
+        v
+Projects/Blender/
+    scene.blend
+```
+
+Do not assume that every Inkscape SVG feature is supported by Blender's SVG import workflow.
+
+### 14.2 Inkscape and GIMP
+
+Use Inkscape for:
+
+- Editable vector artwork.
+- Logos.
+- Icons.
+- Diagrams.
+- Vector typography.
+- Resolution-independent shapes and illustrations.
+
+Use GIMP for:
+
+- Raster image editing.
+- Photographic retouching.
+- Pixel-level compositing.
+- Texture preparation.
+- Raster post-processing.
+
+When transferring Inkscape artwork to GIMP:
+
+1. Preserve the editable Inkscape SVG source.
+2. Select the required export area deliberately.
+3. Confirm pixel dimensions, resolution, and transparency requirements.
+4. Export an appropriate raster derivative, commonly PNG.
+5. Store the derivative in `Exports/Inkscape/` unless the user specifies another destination or the shared workflow establishes another handoff location.
+6. Preserve the editable GIMP project as XCF when editing continues in GIMP.
+7. Verify the exported image before using it.
+
+A typical workflow is:
+
+```text
+Projects/Inkscape/
+    illustration.svg
+        |
+        | PNG export at required dimensions
+        v
+Exports/Inkscape/
+    illustration.png
+        |
+        | Raster editing and compositing
+        v
+Projects/GIMP/
+    illustration-composite.xcf
+        |
+        | Final raster delivery
+        v
+Exports/GIMP/
+```
+
+Do not treat the exported PNG as a replacement for either the editable SVG source or the editable XCF project.
+
+When raster artwork must be used in Inkscape, preserve the original image and decide deliberately whether it should be linked or embedded. Do not assume that placing a raster image in an SVG converts it into editable vector artwork.
+
+### 14.3 Inkscape and Scribus
+
+Use Inkscape for:
+
+- Vector illustrations.
+- Logos.
+- Diagrams.
+- Icons.
+- Decorative graphics.
+- Vector artwork intended for page layouts.
+
+Use Scribus for:
+
+- Multi-page documents.
+- Page layout.
+- Publication typography.
+- Brochures and catalogs.
+- Technical publications.
+- Print production.
+- PDF delivery.
+
+When supplying Inkscape artwork to Scribus:
+
+1. Preserve the editable Inkscape SVG source.
+2. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
+3. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies.
+4. Preserve editable text when practical.
+5. Convert text to paths only when requested or necessary for visual portability, preserving the original editable text in the source.
+6. Confirm dimensions, export area, resolution, and color requirements as relevant.
+7. Verify the exported asset before placing it in Scribus.
+8. Inspect the placed asset in the Scribus layout when suitable tools are available.
+
+A typical workflow is:
+
+```text
+Projects/Inkscape/
+    diagram.svg
+        |
+        | Supported publication-asset export
+        v
+Exports/Inkscape/
+    diagram-publication.svg
+        |
+        | Placement in page layout
+        v
+Projects/Scribus/
+    publication.sla
+        |
+        | Final publication export
+        v
+Exports/Scribus/
+```
+
+Do not assume that every Inkscape feature will render identically after import into Scribus or publication export.
+
+### 14.4 Shared Asset and Destination Management
+
+Use `Assets/` for genuinely reusable resources shared between projects and applications:
+
+- `Assets/Images/` for reusable raster images.
+- `Assets/Fonts/` for shared font resources.
+- `Assets/Reference/` for references and inspiration.
+- `Assets/Textures/` for reusable texture resources.
+
+Unless the user specifies another destination or the established workflow requires another arrangement:
+
+- Keep editable Inkscape documents in `Projects/Inkscape/`.
+- Keep Inkscape-generated exchange assets and deliverables in `Exports/Inkscape/`.
+- Keep each other application's native projects in its corresponding `Projects/` directory.
+- Keep each other application's final exports in its corresponding `Exports/` directory.
+
+Avoid unnecessary duplicate copies of shared assets.
+
+Preserve original source files and respect licensing and usage rights.
+
+Resolve all workspace-relative paths using `AI_WORKSPACE`.
+
+### 14.5 Cross-Application Verification
+
+For cross-application work, distinguish between:
+
+- Successful export from the source application.
+- Successful import into the target application.
+- Successful visual rendering in the target application.
+- Successful final delivery.
+
+One of these results does not prove the others.
+
+Verify each handoff using the available tools. Report format conversions, lost editability, unsupported features, external dependencies, and other relevant limitations.
+
+## 15. Communication
 
 Report information relevant to the completed task.
 
 For substantial design projects, include:
+
 - What was created or modified.
 - Important operations performed.
 - Output file locations.
 - Verification results.
 - Errors or limitations.
 
-Include page dimensions, layers and object structure
-when relevant to the requested work.
+Include page dimensions, layers and object structure when relevant to the requested work.
 
