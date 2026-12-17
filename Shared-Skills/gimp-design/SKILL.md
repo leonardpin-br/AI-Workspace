@@ -154,17 +154,16 @@ Never create workspace resources relative to the agent's current working directo
 
 #### Workspace Documentation
 
-For environment and path conventions, see:
+When a task requires workspace rules beyond those stated in this section, read the relevant documents before performing the operation:
 
-`Config/Common/environment.md`
+- Environment-variable behavior:
+  `Config/Common/environment.md`
+- Workspace organization and project placement:
+  `Config/Common/workspace.md`
+- Machine-readable directory mappings, when needed by a script or tool:
+  `Config/Common/workspace.yaml`
 
-For workspace organization and usage rules, see:
-
-`Config/Common/workspace.md`
-
-For machine-readable workspace directory definitions, see:
-
-`Config/Common/workspace.yaml`
+Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
 
@@ -763,13 +762,12 @@ Avoid repeatedly verifying the same unchanged property.
 
 ## 12. Saving and Exporting
 
-Before choosing project or output formats, read:
+Before saving a project or exporting a deliverable, read:
 
 `Config/Applications/GIMP/file-formats.md`
 
-Resolve this path relative to `AI_WORKSPACE`.
-
-Apply its format and destination rules together with the rules in this section.
+Resolve this path relative to `AI_WORKSPACE` and apply its format,
+destination, and preservation rules.
 
 Prefer native XCF format for editable GIMP projects.
 
@@ -798,7 +796,39 @@ For GIMP installation files and other operating-system-specific resources, use t
 
 Do not assume that Windows and Linux filesystem paths are interchangeable.
 
-## 13. Communication
+## 13. Interaction with Other Design Applications
+
+When a task spans multiple applications, use each application for its appropriate role and load its corresponding design skill when available.
+
+### Blender
+
+Use Blender for 3D modeling, materials, lighting, and rendering.
+Use GIMP for texture preparation, raster editing, compositing, retouching, and render post-processing.
+
+Preserve the native Blender project and the editable GIMP project.
+Exchange rendered or exported assets through the appropriate `Exports/` directories unless the workflow requires another arrangement.
+
+### Inkscape
+
+Use Inkscape for editable vector artwork, logos, diagrams, and SVG graphics.
+
+Use GIMP when raster editing, pixel-level compositing, or photographic processing is required.
+
+Preserve the original SVG when creating a raster derivative.
+
+### Scribus
+
+Use Scribus for multi-page layout, typography, publications, and print production. Use GIMP to prepare raster images for those layouts.
+
+Keep editable GIMP projects in `Projects/GIMP/` and provide publication-ready images through `Exports/GIMP/` unless the user specifies another destination.
+
+### Shared Assets
+
+Use `Assets/` for genuinely reusable resources.
+
+Avoid unnecessary duplicates and preserve each application's native, editable source files.
+
+## 14. Communication
 
 Be concise and factual.
 
@@ -820,7 +850,7 @@ Do not claim that visual quality was verified when only metadata was inspected.
 
 If an operation cannot be completed safely, explain why and identify the remaining work.
 
-## 14. Fundamental Operating Principles
+## 15. Fundamental Operating Principles
 
 ```text
 Document integrity is more important than task completion.
