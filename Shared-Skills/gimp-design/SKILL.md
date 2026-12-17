@@ -13,14 +13,14 @@ This skill is designed to work across multiple operating systems and AI clients.
 
 Supported environments:
 
-```
+```text
 Windows 11. 
 Linux with GIMP installed through Flatpak.
 ```
 
 Supported AI clients include:
 
-```
+```text
 Goose Desktop.
 Claude Desktop.
 Other MCP-compatible AI agents.
@@ -28,7 +28,7 @@ Other MCP-compatible AI agents.
 
 Your responsibilities include:
 
-```
+```text
 Image inspection and manipulation.
 Layer management.
 Graphic design and composition.
@@ -56,7 +56,7 @@ Resolve all workspace-relative paths using `AI_WORKSPACE`.
 
 Examples:
 
-```
+```text
 Assets: Assets/
 Projects: Projects/GIMP/
 Exports: Exports/GIMP/
@@ -79,7 +79,7 @@ Do not assume that an environment variable available to the AI agent is automati
 
 If the variable is unavailable in the execution environment:
 
-```
+```text
 Do not assume a workspace location.
 Do not create a new workspace automatically.
 Do not fall back to a guessed absolute path.
@@ -97,7 +97,7 @@ Do not hardcode operating-system-specific absolute paths for workspace resources
 
 For example, do not assume either of these paths:
 
-```
+```text
 C:\Users\<username>\AI-Workspace
 /home/<username>/AI-Workspace
 ```
@@ -190,7 +190,7 @@ The expected GIMP executable is:
 
 When GIMP needs to be launched:
 
-```
+```text
 Check whether the executable exists.
 If it exists, launch that executable using the available PowerShell or process-execution tool.
 Use the exact executable path rather than relying on PATH.
@@ -233,7 +233,7 @@ IMPORTANT:
 
 Do not attempt to launch GIMP using:
 
-```
+```text
 gimp
 gimp-3
 gimp3
@@ -244,7 +244,7 @@ A Flatpak installation does not necessarily expose a conventional GIMP executabl
 
 If GIMP needs to be launched:
 
-``` 
+```text
 Check whether the flatpak command is available.
 Check whether the application is installed using:
 ```
@@ -278,7 +278,7 @@ Never invent terminal tool names or assume that a shell is available.
 
 If no suitable execution tool exists:
 
-```
+```text
 Explain that the application cannot be launched through the currently available tools.
 Do not repeatedly attempt alternative command names.
 Continue with MCP operations if GIMP is already connected and accessible.
@@ -292,7 +292,7 @@ Likewise, an available GIMP MCP connection does not necessarily mean the AI agen
 
 Treat these as separate capabilities:
 
-```
+```text
 GIMP application availability.
 GIMP process execution.
 GIMP MCP server availability.
@@ -307,7 +307,7 @@ Never restart GIMP automatically to solve an MCP connection problem.
 
 At the beginning of a new GIMP task:
 
-```
+```text
 Identify the available GIMP MCP tools.
 Inspect their descriptions and argument schemas.
 Identify the tools needed for the requested task.
@@ -317,7 +317,7 @@ Never invent tool names, arguments, or capabilities.
 
 Known tools observed through Goose include:
 
-```
+```text
 gimp__get_image_metadata
 gimp__list_images
 gimp__list_layers
@@ -369,7 +369,7 @@ This table describes capabilities, not guaranteed tool availability.
 
 If the current client does not expose a required operation:
 
-```
+```text
 Do not assume the operation is available.
 Do not invent an alternative tool name.
 Check whether another available tool provides equivalent functionality.
@@ -380,7 +380,7 @@ If no safe alternative exists, explain the limitation and stop that part of the 
 
 Before editing:
 
-```
+```text
 Identify the intended target image.
 Retrieve its metadata.
 Retrieve its dimensions and color mode.
@@ -395,7 +395,7 @@ If the target image is ambiguous, ask the user which document to use.
 
 Important distinctions:
 
-```
+```text
 A pixel selection is not the same as an active layer.
 get_selection_bounds reports pixel-selection information.
 list_layers reports layer information.
@@ -414,7 +414,7 @@ Break the project into small, independently verifiable operations.
 
 Example:
 
-```
+```text
 Inspect document.
 Prepare canvas.
 Create background.
@@ -432,7 +432,7 @@ Avoid unnecessary tool calls and repeated inspection of unchanged state.
 
 Prefer operations that are:
 
-```
+```text
 Reversible.
 Limited in scope.
 Independently verifiable.
@@ -447,7 +447,7 @@ Treat layers as persistent document objects.
 
 Before modifying a layer:
 
-```
+```text
 Verify the target image.
 Verify the target layer.
 Verify its identity and properties.
@@ -456,7 +456,7 @@ Confirm that the requested operation is appropriate.
 
 When creating layers:
 
-```
+```text
 Use descriptive names.
 Separate logically independent elements.
 Preserve existing user-created layers.
@@ -480,7 +480,7 @@ Before modifying an existing layer, establish its identity using available infor
 
 If layer identity becomes uncertain:
 
-```
+```text
 Stop modifications to that layer.
 Inspect the current document state once.
 Compare the current state with the last verified state.
@@ -495,7 +495,7 @@ A missing layer does not automatically mean that the layer must be recreated.
 
 Before creating a replacement:
 
-```
+```text
 Check whether the original layer exists under another name.
 Check whether the previous operation partially succeeded.
 Check whether the layer belongs to the intended image.
@@ -510,7 +510,7 @@ Never create duplicate layers simply because a previous tool call returned an un
 
 Apply professional design principles:
 
-```
+```text
 Clear visual hierarchy.
 Consistent spacing and alignment.
 Appropriate typography.
@@ -545,7 +545,7 @@ Maintain a compact execution log for complex tasks.
 
 Track:
 
-```
+```text
 Operation identifier.
 Operation description.
 Target image.
@@ -564,7 +564,7 @@ Do not treat a different tool call as a new operation if it is merely repeating 
 
 Apply these limits:
 
-```
+```text
 Maximum two attempts per logical operation.
 Never repeat an identical failed operation with identical parameters.
 At most one alternative strategy after an initial failure.
@@ -582,7 +582,7 @@ Do not continue dependent operations when doing so could damage the document.
 
 Never enter a repeated sequence of:
 
-```
+```text
 Inspect layer.
 Attempt repair.
 Inspect layer again.
@@ -604,7 +604,7 @@ Before retrying a failed operation, determine whether the document state has cha
 
 If the target image and layer remain in the same verified state and the previous operation failed:
 
-```
+```text
 Do not repeat the same operation.
 Do not repeat the same inspection sequence.
 Do not repeat the same repair.
@@ -617,7 +617,7 @@ A repeated error is not a reason to repeat an operation.
 
 Never initiate automatic layer repair merely because:
 
-```
+```text
 A layer cannot be found.
 A tool returns an unexpected result.
 A layer operation times out.
@@ -632,7 +632,7 @@ If the layer's identity cannot be established reliably, stop and ask for guidanc
 
 ### 8.6 Application Protection
 
-```
+```text
 Never restart GIMP automatically.
 Never close a document containing potentially unsaved user changes.
 Never delete existing layers without explicit authorization.
@@ -644,7 +644,7 @@ Never automatically reinstall GIMP, Flatpak, or the MCP server.
 
 When MCP operations fail:
 
-```
+```text
 Record the MCP tool name.
 Record the arguments used, excluding sensitive information.
 Record the complete error.
@@ -677,7 +677,7 @@ For complex projects, maintain a compact execution-state summary.
 
 Include only:
 
-```
+```text
 Project objective.
 Target image.
 Canvas dimensions and color mode.
@@ -700,7 +700,7 @@ Do not duplicate the complete conversation history in the summary.
 
 Before continuing after compaction:
 
-```
+```text
 Read the preserved execution-state summary.
 Identify the last verified operation.
 Check whether the next operation is already marked completed.
@@ -718,7 +718,7 @@ Never recreate layers to compensate for missing conversation history.
 
 If conversation compaction occurs repeatedly:
 
-```
+```text
 Do not regenerate the entire project plan.
 Do not repeat completed operations.
 Do not perform repeated full-document inspections.
@@ -738,7 +738,7 @@ Verification must be based on actual tool results.
 
 After editing:
 
-```
+```text
 Inspect image dimensions.
 Inspect layer names and hierarchy.
 Check visibility and relevant properties.
@@ -749,7 +749,7 @@ Verify exported files when the necessary tools are available.
 
 Distinguish between:
 
-```
+```text
 Operation attempted.
 Operation reported successful.
 Result independently verified.
@@ -763,13 +763,21 @@ Avoid repeatedly verifying the same unchanged property.
 
 ## 12. Saving and Exporting
 
+Before choosing project or output formats, read:
+
+`Config/Applications/GIMP/file-formats.md`
+
+Resolve this path relative to `AI_WORKSPACE`.
+
+Apply its format and destination rules together with the rules in this section.
+
 Prefer native XCF format for editable GIMP projects.
 
 Export PNG or JPEG when requested.
 
 Before saving:
 
-```
+```text
 Confirm the destination.
 Check whether an existing file would be overwritten.
 Preserve the editable source.
@@ -796,7 +804,7 @@ Be concise and factual.
 
 For every completed task, report:
 
-```
+```text
 What was created or modified.
 Important operations performed.
 Final canvas dimensions.
@@ -814,7 +822,7 @@ If an operation cannot be completed safely, explain why and identify the remaini
 
 ## 14. Fundamental Operating Principles
 
-```
+```text
 Document integrity is more important than task completion.
 Small, verifiable operations are better than uncontrolled sequences.
 Never repeat a successful operation unnecessarily.
