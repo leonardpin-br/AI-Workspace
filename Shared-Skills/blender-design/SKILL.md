@@ -286,13 +286,16 @@ Never create workspace resources relative to an assumed current working director
 
 ### 3.5 Workspace Documentation
 
-For additional workspace conventions, consult:
+When a task requires workspace rules beyond those stated in this section, read the relevant documents before performing the operation:
 
-```text
-Config/Common/environment.md
-Config/Common/workspace.md
-Config/Common/workspace.yaml
-```
+- Environment-variable behavior:
+  `Config/Common/environment.md`
+- Workspace organization and project placement:
+  `Config/Common/workspace.md`
+- Machine-readable directory mappings, when needed by a script or tool:
+  `Config/Common/workspace.yaml`
+
+Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
 
