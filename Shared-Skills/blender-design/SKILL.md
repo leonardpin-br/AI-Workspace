@@ -301,6 +301,13 @@ These documents provide additional information but do not replace the essential 
 
 ## 4. Mandatory Project Destinations
 
+Before saving a native project or selecting an export format, read:
+
+`Config/Applications/Blender/file-formats.md`
+
+Resolve this path relative to `AI_WORKSPACE` and apply its format,
+destination, preservation, and verification rules.
+
 Unless the user explicitly specifies another destination, new Blender projects MUST be saved under:
 
 ```text
@@ -975,6 +982,12 @@ Do not change color management unnecessarily when continuing an existing project
 
 ### 14.5 Render Output
 
+For render-output format, destination, preservation, and verification rules, follow:
+
+`Config/Applications/Blender/file-formats.md`
+
+Read this document before selecting the render-output format if it has not already been read during the current task. Resolve the path relative to `AI_WORKSPACE`.
+
 Unless otherwise specified, use:
 
 ```text
@@ -1180,6 +1193,14 @@ Do not assume that a visually correct model is automatically suitable for manufa
 Verify the exported mesh independently when appropriate.
 
 ## 20. Import and Export
+
+Before importing or exporting, consult:
+
+`Config/Applications/Blender/file-formats.md`
+
+Read this document if it has not already been read during the current task. Resolve the path relative to `AI_WORKSPACE`.
+
+Apply its format-selection, destination, preservation, and verification rules. The document does not replace inspection of the importers, exporters, and capabilities available in the installed Blender version.
 
 Inspect the supported importers and exporters in the installed Blender version.
 
