@@ -240,8 +240,9 @@ Read the relevant shared document when the task reaches the corresponding activi
   `Config/Common/design-principles.md`
 - Before importing, linking, embedding, packing, copying, or sharing external assets, read:
   `Config/Common/asset-management.md`
-- Before writing reusable scripts, designing retry or recovery procedures, or performing background, repetitive, or batch automation, read:
+- Before planning or designing background, repetitive, or batch automation; before writing reusable scripts or designing retry or recovery procedures; and before performing such automation, read:
   `Config/Common/automation.md`
+  Apply its rules while producing the plan, not only during later implementation.
 - Before exporting assets for another design application, importing another application's output, or performing a multi-application workflow, read:
   `Config/Common/interoperability.md`
 
