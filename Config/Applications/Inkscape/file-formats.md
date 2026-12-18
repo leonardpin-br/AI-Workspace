@@ -127,7 +127,7 @@ Do not assume that fonts available on the authoring workstation will be availabl
 
 When editable text is required, report relevant font dependencies.
 
-When visual appearance must be preserved without depending on recipient fonts, convert text to paths only when requested or appropriate for the deliverable, and preserve the original editable text in the source document.
+When visual appearance must be preserved without depending on recipient fonts, convert text to paths only when requested or technically necessary for the delivery workflow, and preserve the original editable text in the source document.
 
 For linked images, determine whether links must remain portable or resources must be embedded. Verify that the chosen approach works in the intended delivery environment.
 

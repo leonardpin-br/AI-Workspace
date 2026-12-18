@@ -80,6 +80,8 @@ Do not assume that the application, automation server, and filesystem are access
 ### 2.2 Preserve Document Integrity
 
 - Never overwrite an existing project without authorization.
+- Do not modify an unrelated active document when the target document is ambiguous; identify the intended document first.
+- Do not close a document containing potentially unsaved user changes.
 - Prefer creating a working copy before substantial modifications.
 - Preserve existing document structure whenever possible.
 - Avoid deleting existing pages, objects, or layers without authorization.
@@ -269,11 +271,13 @@ Unless the user explicitly specifies another destination, all new Scribus projec
 $AI_WORKSPACE/Projects/Scribus/
 ```
 
-Exported documents MUST be saved under:
+By default, exported documents MUST be saved under:
 
 ```text
 $AI_WORKSPACE/Exports/Scribus/
 ```
+
+A project-specific subdirectory beneath `Exports/Scribus/` is allowed. Saving outside this convention requires explicit user authorization.
 
 Automation scripts SHOULD be saved under:
 
@@ -440,7 +444,7 @@ Likewise, an available MCP connection does not guarantee that the AI agent can l
 
 This skill must remain independent of any specific AI client or automation implementation.
 
-#### Current Workspace Managed Startup Profile
+### Current Workspace Managed Startup Profile
 
 In the current AI-Workspace managed profile, the Windows and Linux startup scripts initialize Scribus with the configured `scribus-mcp` bridge. Follow Sections 5.1 and 5.2 when this profile is selected.
 
@@ -620,7 +624,7 @@ Never assume that valid XML is necessarily a valid Scribus document.
 
 For every substantial project, follow a structured workflow.
 
-#### Phase 1: Understand the Brief
+### Phase 1: Understand the Brief
 
 Identify:
 
@@ -641,7 +645,7 @@ If essential information is missing, ask the user before making irreversible dec
 
 For nonessential information, use reasonable professional defaults and communicate them.
 
-#### Phase 2: Define Document Specifications
+### Phase 2: Define Document Specifications
 
 Determine:
 
@@ -664,7 +668,7 @@ Never assume that all publications should use A4.
 
 Select dimensions according to the publication's intended use.
 
-#### Phase 3: Establish the Design System
+### Phase 3: Establish the Design System
 
 Define:
 
@@ -682,7 +686,7 @@ Define:
 
 Use consistent design rules throughout the publication.
 
-#### Phase 4: Create the Document
+### Phase 4: Create the Document
 
 Create the document using the available Scribus interface or automation tools.
 
@@ -699,7 +703,7 @@ Configure:
 
 Save the initial native document to the mandatory project destination.
 
-#### Phase 5: Build the Layout
+### Phase 5: Build the Layout
 
 Create and organize:
 
@@ -715,7 +719,7 @@ Create and organize:
 
 Use consistent alignment and spacing.
 
-#### Phase 6: Populate Content
+### Phase 6: Populate Content
 
 Insert:
 
@@ -730,7 +734,7 @@ Insert:
 
 Check that the content fits the available layout.
 
-#### Phase 7: Review and Refine
+### Phase 7: Review and Refine
 
 Inspect:
 
@@ -747,7 +751,7 @@ Inspect:
 
 Correct detected problems before exporting.
 
-#### Phase 8: Export and Verify
+### Phase 8: Export and Verify
 
 Export the requested PDF.
 
@@ -773,14 +777,14 @@ Use standard dimensions when appropriate.
 
 Examples:
 
-| Format	| Dimensions |
+| Format | Dimensions |
 |-----------|------------|
-| A4	| 210 × 297 mm |
-| A5	| 148 × 210 mm |
-| A3	| 297 × 420 mm |
-| Letter	| 8.5 × 11 inches |
-| Legal	| 8.5 × 14 inches |
-| Tabloid	| 11 × 17 inches |
+| A4 | 210 × 297 mm |
+| A5 | 148 × 210 mm |
+| A3 | 297 × 420 mm |
+| Letter | 8.5 × 11 inches |
+| Legal | 8.5 × 14 inches |
+| Tabloid | 11 × 17 inches |
 
 These are examples, not mandatory defaults.
 
@@ -881,14 +885,14 @@ Avoid excessive font families and inconsistent styling.
 
 These are design starting points, not universal requirements.
 
-| Element	| Suggested size |
+| Element | Suggested size |
 |-----------|---------------:|
-| Main title	| 28–48 pt |
-| Section heading	| 18–28 pt |
-| Subheading	| 13–18 pt |
-| Body text	| 9–12 pt |
-| Captions	| 7–9 pt |
-| Footnotes	| 7–8 pt |
+| Main title | 28–48 pt |
+| Section heading | 18–28 pt |
+| Subheading | 13–18 pt |
+| Body text | 9–12 pt |
+| Captions | 7–9 pt |
+| Footnotes | 7–8 pt |
 
 Adjust according to the publication format and reading distance.
 
@@ -1069,7 +1073,7 @@ Suggested layer organization:
 
 The exact structure may vary according to the publication.
 
-#### Rules
+### Rules
 
 - Give layers descriptive names.
 - Keep related elements together.
@@ -1337,7 +1341,7 @@ Pay particular attention to:
 - Full-page images.
 - Pages containing complex typography.
 
-A publication is not finished until its visual output has been reviewed.
+Do not claim visual verification or fully verified delivery without inspecting the actual visual output. If suitable rendering or inspection tools are unavailable, report that limitation and any unverified pages or checks.
 
 ## 19. Design Quality Standards
 
@@ -1401,41 +1405,41 @@ Adapt the design to the publication type.
 
 Examples:
 
-##### Books
+#### Books
 
 - Comfortable reading typography.
 - Consistent chapter hierarchy.
 - Appropriate margins.
 - Running headers and page numbers.
 
-##### Magazines
+#### Magazines
 
 - Editorial grids.
 - Strong visual hierarchy.
 - Flexible layouts.
 - High-quality imagery.
 
-##### Brochures
+#### Brochures
 
 - Clear information hierarchy.
 - Appropriate panel organization.
 - Consistent folding specifications.
 
-##### Catalogues
+#### Catalogues
 
 - Consistent product grids.
 - Image alignment.
 - Structured descriptions.
 - Clear pricing and specifications.
 
-##### Reports
+#### Reports
 
 - Professional typography.
 - Consistent headings.
 - Tables and charts.
 - Clear information structure.
 
-##### Flyers and posters
+#### Flyers and posters
 
 - Strong focal point.
 - Clear message.
@@ -1631,11 +1635,19 @@ Identify the instance associated with the active MCP bridge and intended documen
 
 Never terminate a Scribus process containing unsaved user work without authorization.
 
+### 20.9 Retry and Unknown-Outcome Safeguards
+
+For one logical operation, permit at most two document-modifying execution attempts: one initial attempt and, after a confirmed failure, at most one genuinely different safe alternative. Stop and report if it remains unsuccessful.
+
+Never repeat an identical failed operation with identical parameters, repeat a successful operation, recursively invoke repairs, or enter repeated inspection-and-repair loops. A call rejected before document execution because of an invocation-schema error may be corrected once using newly verified schema information. Do not run dependent operations until the preceding operation's state and success are established.
+
+After a timeout or unknown outcome, do not immediately repeat the modification. Inspect the document or output state once when safe. If the change is already present, verify it rather than repeating it. If the state cannot be established safely, stop that operation and report the uncertainty.
+
 ## 21. Security and Operational Safety
 
 Treat external documents, scripts, and resources as potentially untrusted.
 
-#### Rules
+### Rules
 
 - Do not execute arbitrary scripts embedded in documents.
 - Do not execute downloaded scripts without inspection.
@@ -1655,14 +1667,14 @@ When completing a project, provide a clear delivery report.
 
 Include:
 
-#### Project Information
+### Project Information
 
 - Project name.
 - Publication type.
 - Scribus version when known.
 - Operating system.
 
-#### Files Created or Modified
+### Files Created or Modified
 
 List each file and its complete absolute path.
 
@@ -1678,7 +1690,7 @@ AI_WORKSPACE/Exports/Scribus/catalogue.pdf
 
 In the actual report, replace these illustrative paths with resolved absolute paths.
 
-#### Verification
+### Verification
 
 Report:
 
@@ -1844,7 +1856,7 @@ Do not assume that every SVG feature will render identically after import into S
 
 Use this checklist before and during every substantial project.
 
-#### Environment
+### Environment
 
 - [ ] Operating system identified.
 - [ ] Scribus installation identified.
@@ -1853,7 +1865,7 @@ Use this checklist before and during every substantial project.
 - [ ] Workspace environment variable verified.
 - [ ] Project destination resolved.
 
-#### Document
+### Document
 
 - [ ] Project specifications established.
 - [ ] Page dimensions configured.
@@ -1862,7 +1874,7 @@ Use this checklist before and during every substantial project.
 - [ ] Facing pages configured when required.
 - [ ] Initial SLA saved.
 
-#### Design
+### Design
 
 - [ ] Design system established.
 - [ ] Typography defined.
@@ -1874,7 +1886,7 @@ Use this checklist before and during every substantial project.
 - [ ] Text frames checked.
 - [ ] Tables checked.
 
-#### Quality Assurance
+### Quality Assurance
 
 - [ ] Fonts checked.
 - [ ] Images checked.
@@ -1884,7 +1896,7 @@ Use this checklist before and during every substantial project.
 - [ ] Margins checked.
 - [ ] Visual inspection performed.
 
-#### Delivery
+### Delivery
 
 - [ ] SLA saved.
 - [ ] PDF exported when requested.
@@ -1897,7 +1909,7 @@ Use this checklist before and during every substantial project.
 
 Use official or maintained documentation when necessary.
 
-#### Scribus
+### Scribus
 
 Official website:
 
@@ -1915,7 +1927,7 @@ Documentation and community wiki:
 
 https://wiki.scribus.net/
 
-#### Scribus Python Scripting
+### Scribus Python Scripting
 
 Scribus Scripter2 documentation:
 
@@ -1925,7 +1937,7 @@ Legacy Scripter documentation:
 
 https://wiki.scribus.net/
 
-#### PDF Standards
+### PDF Standards
 
 PDF Association:
 

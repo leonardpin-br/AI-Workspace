@@ -1496,6 +1496,16 @@ Before delivery:
 
 ## 23. Error Handling and Troubleshooting
 
+### 23.1 Core Failure Policy
+
+- Classify each outcome as **failure**, **partial application**, or **unknown** before deciding what to do next.
+- Allow at most **two document-modifying execution attempts per logical operation**, including at most **one genuinely different safe alternative**. Never repeat an identical failed attempt or an already successful operation, and never enter recursive repair or recreation loops.
+- If schema validation rejects a call **before execution**, correct the arguments **once** using the verified current schema. This correction is not an execution attempt.
+- After a timeout or other unknown outcome, inspect the current document state **once** using a safe read-only method. If the operation was applied, verify the result and do not execute it again. If its state cannot be established, stop and report the uncertainty and known state.
+- Stop dependent operations whenever continuing could damage the document or compound an uncertain modification.
+
+### 23.2 Troubleshooting Procedure
+
 When an operation fails:
 
 1. Read the actual error message.
@@ -1510,7 +1520,7 @@ When an operation fails:
 
 Do not repeatedly execute failed operations without changing the underlying conditions.
 
-### 23.1 Common Problem Categories
+### 23.3 Common Problem Categories
 
 #### Blender unavailable
 

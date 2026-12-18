@@ -33,4 +33,4 @@ Select the format according to the requested deliverable and its intended use. D
 - Check whether the destination already exists before saving or exporting.
 - Ask the user before overwriting an existing project or deliverable.
 - Resolve workspace-relative paths using `AI_WORKSPACE`.
-- Verify that saved or exported files exist before reporting successful completion.
+- Verify that saved or exported files exist and are not empty before reporting successful completion.

@@ -31,7 +31,7 @@ Contains editable working documents. Each design application has its own directo
 - `Scribus/`
 - `Shared/`: resources shared by multiple projects.
 
-Preserve original project files whenever possible.
+Preserve original project files. Replace or destructively modify them only when authorized by the user.
 
 ### `Exports/`
 

@@ -781,7 +781,7 @@ destination, and preservation rules.
 
 Prefer native XCF format for editable GIMP projects.
 
-Export PNG or JPEG when requested.
+Export the requested supported format according to `Config/Applications/GIMP/file-formats.md`.
 
 Before saving:
 

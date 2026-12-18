@@ -68,7 +68,7 @@ When practical, preserve linked resources and verify their availability when mov
 ## 5. Destination and Preservation Rules
 
 - Save editable Scribus projects under `Projects/Scribus/` unless the user specifies another destination.
-- Save exported deliverables under `Exports/Scribus/` unless the user specifies another destination or an established handoff requires another location.
+- Save exported deliverables under `Exports/Scribus/` by default. A project-specific subdirectory beneath it is allowed; any destination outside this convention requires explicit user authorization.
 - Preserve the native SLA document.
 - Do not overwrite original images, vector artwork, fonts, or other source assets.
 - Use descriptive filenames.

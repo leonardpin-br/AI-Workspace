@@ -60,14 +60,13 @@ Do not assume that a format supported by the source application is interpreted i
 
 ## 6. Destinations
 
-Unless the user specifies another destination or an established project workflow requires another arrangement:
+Unless the user explicitly authorizes another destination outside the established workspace convention:
 
 - Keep native projects in `Projects/<Application>/`.
 - Keep assets exported by an application in `Exports/<Application>/`.
 - Keep reusable shared resources in the appropriate `Assets/` directory.
-- Keep project-specific handoff files with the relevant project when that improves traceability.
 
-The producing application's export directory is the default location for its handoff exports.
+The producing application's `Exports/<Application>/` directory is the default location for its handoff exports. Project-specific subdirectories may be used beneath that directory.
 
 Do not silently save handoff files to another location.
 
@@ -87,7 +86,7 @@ Inspect features that may not transfer intact:
 - Page, layer, group, and object structure.
 - Scale, units, coordinate systems, and orientation.
 
-Use conversion, outlining, baking, flattening, or rasterization only when appropriate for the target workflow.
+Use conversion, outlining, baking, flattening, or rasterization only when explicitly requested or technically necessary for the delivery workflow.
 
 Preserve an editable source before destructive conversion.
 
