@@ -124,3 +124,15 @@ When an operation fails:
 5. Do not enter repeated repair, recreation, or inspection loops.
 6. Stop the affected operation when its state cannot be established safely.
 7. Report the failure, current known state, and remaining limitation.
+
+## 11. Web Search Policy
+
+For all internet searches and web research:
+
+1. Always use the Brave Search extension.
+2. Never use DuckDuckGo, Google, Bing, Tavily, SearXNG, or any other search provider.
+3. Never use another search provider as a fallback.
+4. If Brave Search is unavailable, report the error.
+5. Use Brave Search results for web research.
+6. Include source URLs in your answers.
+7. Do not claim to have searched the web if no Brave Search tool was actually called.
