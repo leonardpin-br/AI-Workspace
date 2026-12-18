@@ -202,6 +202,25 @@ When a task requires workspace rules beyond those stated in this section, read t
 - Machine-readable directory mappings, when needed by a script or tool:
   `Config/Common/workspace.yaml`
 
+#### Shared Design Documentation
+
+Read the relevant shared document when the task reaches the corresponding activity:
+
+- Before non-trivial visual design, composition, typography, branding, or visual-quality evaluation, read:
+  `Config/Common/design-principles.md`
+- Before importing, linking, embedding, packing, copying, or sharing external assets, read:
+  `Config/Common/asset-management.md`
+- Before writing reusable scripts, designing retry or recovery procedures, or performing background, repetitive, or batch automation, read:
+  `Config/Common/automation.md`
+- Before exporting assets for another design application, importing another application's output, or performing a multi-application workflow, read:
+  `Config/Common/interoperability.md`
+
+Resolve these paths relative to `AI_WORKSPACE`.
+
+Read only the documents relevant to the task. Read each relevant document once per task and reuse its rules for subsequent operations in that task.
+
+These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
+
 Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
@@ -2136,48 +2155,25 @@ Do not assume that Windows and Linux filesystem paths are interchangeable.
 
 ## 14. Interaction with Other Design Applications
 
-Inkscape is part of a larger AI Workspace design environment and may work alongside Blender, GIMP, and Scribus.
+Before performing a cross-application handoff, read and apply:
 
-When a task spans multiple applications:
+`Config/Common/interoperability.md`
 
-- Use each application for its appropriate role.
-- Load the corresponding application-design skill when available.
-- Inspect the available application and MCP capabilities before performing operations.
-- Preserve each application's native, editable source document.
-- Use deliberate import and export operations rather than replacing source documents with derivatives.
-- Follow the relevant application's format, destination, and verification rules.
-- Report which application produced each deliverable.
+Resolve this path relative to `AI_WORKSPACE`. Read it once per multi-application task.
+
+The following subsections retain Inkscape-specific compatibility guidance and workflows. The shared document defines common source-preservation, destination, asset-management, licensing, and verification policy.
 
 ### 14.1 Inkscape and Blender
-
-Use Inkscape for:
-
-- Vector illustrations.
-- Logos and graphic elements.
-- SVG artwork.
-- Diagrams.
-- Vector typography.
-- Paths and shapes intended for supported Blender import workflows.
-
-Use Blender for:
-
-- 3D geometry.
-- Materials and shaders.
-- Lighting.
-- Cameras.
-- Animation.
-- Rendering.
 
 SVG assets can be imported into Blender when the installed Blender version and available import workflow support the required content.
 
 Before using Inkscape artwork in Blender:
 
-1. Preserve the editable Inkscape SVG source.
-2. Inspect the SVG structure and feature compatibility.
-3. Identify text, gradients, clipping paths, masks, linked images, and other features that may require conversion or special handling.
-4. Convert objects or text to paths only when necessary, preserving their editable originals.
-5. Confirm scale, dimensions, orientation, and intended placement.
-6. Verify the imported result in Blender.
+1. Inspect the SVG structure and feature compatibility.
+2. Identify text, gradients, clipping paths, masks, linked images, and other features that may require conversion or special handling.
+3. Convert objects or text to paths only when necessary, preserving their editable originals.
+4. Confirm scale, dimensions, orientation, and intended placement.
+5. Verify the imported result in Blender.
 
 A typical workflow is:
 
@@ -2200,32 +2196,12 @@ Do not assume that every Inkscape SVG feature is supported by Blender's SVG impo
 
 ### 14.2 Inkscape and GIMP
 
-Use Inkscape for:
-
-- Editable vector artwork.
-- Logos.
-- Icons.
-- Diagrams.
-- Vector typography.
-- Resolution-independent shapes and illustrations.
-
-Use GIMP for:
-
-- Raster image editing.
-- Photographic retouching.
-- Pixel-level compositing.
-- Texture preparation.
-- Raster post-processing.
-
 When transferring Inkscape artwork to GIMP:
 
-1. Preserve the editable Inkscape SVG source.
-2. Select the required export area deliberately.
-3. Confirm pixel dimensions, resolution, and transparency requirements.
-4. Export an appropriate raster derivative, commonly PNG.
-5. Store the derivative in `Exports/Inkscape/` unless the user specifies another destination or the shared workflow establishes another handoff location.
-6. Preserve the editable GIMP project as XCF when editing continues in GIMP.
-7. Verify the exported image before using it.
+1. Select the required export area deliberately.
+2. Confirm pixel dimensions, resolution, and transparency requirements.
+3. Export an appropriate raster derivative, commonly PNG.
+4. Verify the exported image before using it.
 
 A typical workflow is:
 
@@ -2248,41 +2224,17 @@ Projects/GIMP/
 Exports/GIMP/
 ```
 
-Do not treat the exported PNG as a replacement for either the editable SVG source or the editable XCF project.
-
-When raster artwork must be used in Inkscape, preserve the original image and decide deliberately whether it should be linked or embedded. Do not assume that placing a raster image in an SVG converts it into editable vector artwork.
+When raster artwork must be used in Inkscape, decide deliberately whether it should be linked or embedded. Do not assume that placing a raster image in an SVG converts it into editable vector artwork.
 
 ### 14.3 Inkscape and Scribus
 
-Use Inkscape for:
-
-- Vector illustrations.
-- Logos.
-- Diagrams.
-- Icons.
-- Decorative graphics.
-- Vector artwork intended for page layouts.
-
-Use Scribus for:
-
-- Multi-page documents.
-- Page layout.
-- Publication typography.
-- Brochures and catalogs.
-- Technical publications.
-- Print production.
-- PDF delivery.
-
 When supplying Inkscape artwork to Scribus:
 
-1. Preserve the editable Inkscape SVG source.
-2. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
-3. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies.
-4. Preserve editable text when practical.
-5. Convert text to paths only when requested or necessary for visual portability, preserving the original editable text in the source.
-6. Confirm dimensions, export area, resolution, and color requirements as relevant.
-7. Verify the exported asset before placing it in Scribus.
-8. Inspect the placed asset in the Scribus layout when suitable tools are available.
+1. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
+2. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies.
+3. Preserve editable text when practical. Convert text to paths only when requested or necessary for visual portability, preserving the original editable text in the source.
+4. Confirm dimensions, export area, resolution, and color requirements as relevant.
+5. Verify the exported asset before placing it in Scribus, then inspect the placed asset in the Scribus layout when suitable tools are available.
 
 A typical workflow is:
 
@@ -2306,41 +2258,6 @@ Exports/Scribus/
 ```
 
 Do not assume that every Inkscape feature will render identically after import into Scribus or publication export.
-
-### 14.4 Shared Asset and Destination Management
-
-Use `Assets/` for genuinely reusable resources shared between projects and applications:
-
-- `Assets/Images/` for reusable raster images.
-- `Assets/Fonts/` for shared font resources.
-- `Assets/Reference/` for references and inspiration.
-- `Assets/Textures/` for reusable texture resources.
-
-Unless the user specifies another destination or the established workflow requires another arrangement:
-
-- Keep editable Inkscape documents in `Projects/Inkscape/`.
-- Keep Inkscape-generated exchange assets and deliverables in `Exports/Inkscape/`.
-- Keep each other application's native projects in its corresponding `Projects/` directory.
-- Keep each other application's final exports in its corresponding `Exports/` directory.
-
-Avoid unnecessary duplicate copies of shared assets.
-
-Preserve original source files and respect licensing and usage rights.
-
-Resolve all workspace-relative paths using `AI_WORKSPACE`.
-
-### 14.5 Cross-Application Verification
-
-For cross-application work, distinguish between:
-
-- Successful export from the source application.
-- Successful import into the target application.
-- Successful visual rendering in the target application.
-- Successful final delivery.
-
-One of these results does not prove the others.
-
-Verify each handoff using the available tools. Report format conversions, lost editability, unsupported features, external dependencies, and other relevant limitations.
 
 ## 15. Communication
 

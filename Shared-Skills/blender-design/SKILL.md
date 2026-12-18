@@ -295,6 +295,25 @@ When a task requires workspace rules beyond those stated in this section, read t
 - Machine-readable directory mappings, when needed by a script or tool:
   `Config/Common/workspace.yaml`
 
+#### Shared Design Documentation
+
+Read the relevant shared document when the task reaches the corresponding activity:
+
+- Before non-trivial visual design, composition, typography, branding, or visual-quality evaluation, read:
+  `Config/Common/design-principles.md`
+- Before importing, linking, embedding, packing, copying, or sharing external assets, read:
+  `Config/Common/asset-management.md`
+- Before writing reusable scripts, designing retry or recovery procedures, or performing background, repetitive, or batch automation, read:
+  `Config/Common/automation.md`
+- Before exporting assets for another design application, importing another application's output, or performing a multi-application workflow, read:
+  `Config/Common/interoperability.md`
+
+Resolve these paths relative to `AI_WORKSPACE`.
+
+Read only the documents relevant to the task. Read each relevant document once per task and reuse its rules for subsequent operations in that task.
+
+These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
+
 Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
@@ -841,17 +860,17 @@ Do not assume every texture is an sRGB image.
 
 ### 10.4 External Asset Management
 
-Before using external assets:
+Before importing, linking, packing, or sharing external assets, read and apply:
 
-1. Verify that the file exists.
-2. Verify that Blender can access it.
-3. Verify that the file format is supported.
-4. Check image dimensions and texture properties when relevant.
-5. Confirm that licensing and usage permissions are appropriate.
+`Config/Common/asset-management.md`
 
-Preserve relative or portable asset paths when practical.
+For Blender specifically:
 
-Use Blender's asset packing functionality when appropriate and authorized.
+- Verify that Blender can access the file.
+- Verify that the installed version supports the file format.
+- Check image dimensions and texture properties when relevant.
+- Preserve relative or portable asset paths when practical.
+- Use Blender's asset packing functionality only when appropriate and authorized.
 
 ## 11. UV Mapping
 
@@ -1543,31 +1562,17 @@ Do not repeatedly execute failed operations without changing the underlying cond
 
 ## 24. Interaction with Other Design Applications
 
-Blender is part of a larger AI Workspace design environment.
+Before performing a cross-application handoff, read and apply:
 
-It should work alongside:
+`Config/Common/interoperability.md`
 
-- GIMP.
-- Inkscape.
-- Scribus.
+Resolve this path relative to `AI_WORKSPACE`. Read it once per multi-application task.
+
+The following subsections retain Blender-specific handoff procedures and compatibility warnings. The shared document defines common application-role, source-preservation, destination, shared-asset, licensing, and verification policy.
 
 ### 24.1 Blender and GIMP
 
-Use GIMP for:
-
-- Image editing.
-- Texture preparation.
-- Raster compositing.
-- Image retouching.
-- Render post-processing.
-
-Use Blender for:
-
-- 3D geometry.
-- Materials.
-- Lighting.
-- Cameras.
-- Rendering.
+Render in Blender for raster post-processing in GIMP, or prepare textures in GIMP for use in Blender materials. Inspect texture mapping and color-space interpretation when bringing images back into Blender.
 
 A typical workflow:
 
@@ -1588,54 +1593,15 @@ Exports/GIMP/
 
 ### 24.2 Blender and Inkscape
 
-Use Inkscape for:
-
-- Vector illustrations.
-- Logos.
-- SVG graphics.
-- Diagrams.
-- Vector typography.
-- Graphic elements.
-
-Use Blender for:
-
-- 3D visualization.
-- Geometry.
-- Materials.
-- Lighting.
-- Animation.
-
-SVG assets can be imported into Blender when the installed version and import workflow support the required content.
+SVG assets can be imported into Blender when the installed version and import workflow support the required content. Inspect SVG feature support, scale, orientation, and curve-to-mesh conversion requirements before import.
 
 ### 24.3 Blender and Scribus
 
-Use Scribus for:
+Generate product renders, architectural images, technical illustrations, and visualization assets in Blender for placement in Scribus. Establish the required image dimensions, resolution, color requirements, and intended layout use before rendering.
 
-- Brochures.
-- Catalogs.
-- Technical publications.
-- Product documentation.
-- Layout and print production.
+### 24.4 Blender Handoff Compatibility
 
-Use Blender to generate:
-
-- Product renders.
-- Architectural images.
-- Technical illustrations.
-- 3D diagrams.
-- Visualization assets.
-
-### 24.4 Shared Asset Management
-
-Prefer shared assets stored under:
-
-```text
-Assets/
-```
-
-Avoid creating unnecessary duplicate copies of shared textures, images and fonts.
-
-Respect licensing and usage rights.
+Do not assume that interchange formats preserve Blender modifiers, Geometry Nodes, shader networks, rigs, constraints, or animation. Inspect the available importer or exporter and explain significant format limitations.
 
 ## 25. Professional Workflow
 

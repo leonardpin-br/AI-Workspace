@@ -230,6 +230,25 @@ When a task requires workspace rules beyond those stated in this section, read t
 - Machine-readable directory mappings, when needed by a script or tool:
   `Config/Common/workspace.yaml`
 
+#### Shared Design Documentation
+
+Read the relevant shared document when the task reaches the corresponding activity:
+
+- Before non-trivial visual design, composition, typography, branding, or visual-quality evaluation, read:
+  `Config/Common/design-principles.md`
+- Before importing, linking, embedding, packing, copying, or sharing external assets, read:
+  `Config/Common/asset-management.md`
+- Before writing reusable scripts, designing retry or recovery procedures, or performing background, repetitive, or batch automation, read:
+  `Config/Common/automation.md`
+- Before exporting assets for another design application, importing another application's output, or performing a multi-application workflow, read:
+  `Config/Common/interoperability.md`
+
+Resolve these paths relative to `AI_WORKSPACE`.
+
+Read only the documents relevant to the task. Read each relevant document once per task and reuse its rules for subsequent operations in that task.
+
+These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
+
 Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
@@ -1716,44 +1735,22 @@ Keep project assets organized and avoid unnecessary duplication.
 
 ## 24. Interaction with Other Design Applications
 
-Scribus is part of a larger AI Workspace design environment and may work alongside Blender, GIMP, and Inkscape.
+Before performing a cross-application handoff, read and apply:
 
-When a task spans multiple applications:
+`Config/Common/interoperability.md`
 
-- Use each application for its appropriate role.
-- Load the corresponding application-design skill when available.
-- Inspect the available application, import, export, and automation capabilities.
-- Preserve each application's native editable source document.
-- Use deliberate import and export operations rather than replacing source documents with derivatives.
-- Follow the relevant application's format, destination, preservation, and verification rules.
-- Report which application produced each deliverable.
+Resolve this path relative to `AI_WORKSPACE`. Read it once per multi-application task.
+
+The following subsections provide Scribus-specific handoff procedures and publication compatibility guidance. The shared document defines common source-preservation, destination, compatibility, and verification policy.
 
 ### 24.1 Scribus and Blender
 
-Use Blender for:
-
-- Product visualization.
-- Architectural visualization.
-- 3D illustrations.
-- Technical and explanatory renders.
-- Other rendered visualization assets.
-
-Use Scribus for:
-
-- Brochures and catalogues.
-- Product documentation.
-- Technical publications.
-- Reports and presentations.
-- Page layout, typography, and print production.
-
 When supplying Blender artwork to Scribus:
 
-1. Preserve the editable Blender project.
-2. Select an appropriate rendered-image format and color workflow.
-3. Confirm pixel dimensions, resolution, transparency, and intended placement.
-4. Export the rendered asset according to Blender's format and destination rules.
-5. Place the exported asset in a Scribus image frame.
-6. Verify its dimensions, cropping, effective resolution, and visual appearance.
+1. Select an appropriate rendered-image format and color workflow.
+2. Confirm pixel dimensions, resolution, transparency, and intended placement.
+3. Place the exported asset in a Scribus image frame.
+4. Verify its dimensions, cropping, effective resolution, and visual appearance in the publication.
 
 A typical workflow is:
 
@@ -1777,34 +1774,14 @@ Exports/Scribus/
     catalogue.pdf
 ```
 
-Do not treat a Blender render as a replacement for the editable `.blend` project.
-
 ### 24.2 Scribus and GIMP
-
-Use GIMP for:
-
-- Raster image editing.
-- Photographic retouching.
-- Pixel-level compositing.
-- Image cleanup and preparation.
-- Raster derivatives for publication.
-
-Use Scribus for:
-
-- Page layout and composition.
-- Publication typography.
-- Image-frame placement.
-- Multi-page documents.
-- PDF export and print production.
 
 When supplying GIMP artwork to Scribus:
 
-1. Preserve the editable GIMP XCF project.
-2. Export an appropriate raster derivative, commonly PNG, JPEG, or TIFF.
-3. Confirm pixel dimensions, resolution, transparency, color requirements, and intended physical size.
-4. Follow GIMP's export-destination and verification rules.
-5. Place the exported image in a Scribus image frame.
-6. Verify cropping, scaling, effective resolution, and visual appearance.
+1. Export an appropriate raster derivative, commonly PNG, JPEG, or TIFF.
+2. Confirm pixel dimensions, resolution, transparency, color requirements, and intended physical size.
+3. Place the exported image in a Scribus image frame.
+4. Verify cropping, scaling, effective resolution, and visual appearance in the publication.
 
 A typical workflow is:
 
@@ -1828,36 +1805,16 @@ Exports/Scribus/
     magazine.pdf
 ```
 
-Do not treat an exported raster image as a replacement for either the editable XCF source or the editable SLA publication.
-
 ### 24.3 Scribus and Inkscape
-
-Use Inkscape for:
-
-- Vector illustrations.
-- Logos and icons.
-- Diagrams and charts.
-- Vector typography.
-- Decorative vector artwork.
-
-Use Scribus for:
-
-- Page layout.
-- Multi-page publication design.
-- Publication typography.
-- Tables and structured editorial content.
-- Prepress and PDF delivery.
 
 When supplying Inkscape artwork to Scribus:
 
-1. Preserve the editable Inkscape SVG source.
-2. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
-3. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies.
-4. Preserve editable text when practical.
-5. Convert objects or text to paths only when requested or necessary for visual portability, preserving the editable originals.
-6. Confirm dimensions, export area, resolution, and color requirements as relevant.
-7. Verify the exported asset before placing it in Scribus.
-8. Inspect the placed asset in the Scribus layout when suitable tools are available.
+1. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
+2. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies for publication compatibility.
+3. Preserve editable text when practical.
+4. Convert objects or text to paths only when requested or necessary for visual portability, preserving the editable originals.
+5. Confirm dimensions, export area, resolution, and color requirements as relevant.
+6. Inspect the placed asset in the Scribus layout when suitable tools are available.
 
 A typical workflow is:
 
@@ -1882,39 +1839,6 @@ Exports/Scribus/
 ```
 
 Do not assume that every SVG feature will render identically after import into Scribus or publication export.
-
-### 24.4 Shared Asset and Destination Management
-
-Use `Assets/` for genuinely reusable resources shared between projects and applications:
-
-- `Assets/Images/` for reusable raster images.
-- `Assets/Fonts/` for shared font resources.
-- `Assets/Reference/` for references and inspiration.
-- `Assets/Textures/` for reusable texture resources.
-
-Unless the user specifies another destination or an established workflow requires another arrangement:
-
-- Keep editable Scribus documents in `Projects/Scribus/`.
-- Keep Scribus-generated deliverables in `Exports/Scribus/`.
-- Keep each other application's native projects in its corresponding `Projects/` directory.
-- Keep each other application's exports in its corresponding `Exports/` directory.
-
-Avoid unnecessary duplicate copies of shared assets. Preserve original source files and respect licensing and usage rights.
-
-Resolve all workspace-relative paths using `AI_WORKSPACE`.
-
-### 24.5 Cross-Application Verification
-
-For cross-application work, distinguish between:
-
-- Successful export from the source application.
-- Successful import or placement in Scribus.
-- Successful visual rendering in Scribus.
-- Successful final publication export.
-
-One result does not prove the others.
-
-Verify each handoff using available tools. Report format conversions, lost editability, unsupported features, missing dependencies, and other relevant limitations.
 
 ## 25. Operational Checklist
 

@@ -163,6 +163,25 @@ When a task requires workspace rules beyond those stated in this section, read t
 - Machine-readable directory mappings, when needed by a script or tool:
   `Config/Common/workspace.yaml`
 
+#### Shared Design Documentation
+
+Read the relevant shared document when the task reaches the corresponding activity:
+
+- Before non-trivial visual design, composition, typography, branding, or visual-quality evaluation, read:
+  `Config/Common/design-principles.md`
+- Before importing, linking, embedding, packing, copying, or sharing external assets, read:
+  `Config/Common/asset-management.md`
+- Before writing reusable scripts, designing retry or recovery procedures, or performing background, repetitive, or batch automation, read:
+  `Config/Common/automation.md`
+- Before exporting assets for another design application, importing another application's output, or performing a multi-application workflow, read:
+  `Config/Common/interoperability.md`
+
+Resolve these paths relative to `AI_WORKSPACE`.
+
+Read only the documents relevant to the task. Read each relevant document once per task and reuse its rules for subsequent operations in that task.
+
+These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
+
 Resolve these paths relative to `AI_WORKSPACE`.
 
 These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
@@ -507,18 +526,9 @@ Never create duplicate layers simply because a previous tool call returned an un
 
 ## 7. Graphic Design Standards
 
-Apply professional design principles:
+For non-trivial visual design or visual-quality evaluation, follow the shared design-document reading trigger in Section 1.1.
 
-```text
-Clear visual hierarchy.
-Consistent spacing and alignment.
-Appropriate typography.
-Strong contrast.
-Coherent color palettes.
-Balanced composition.
-Appropriate negative space.
-Consistent visual language.
-```
+Apply those principles through GIMP's raster composition, layers, masks, typography, retouching, and image-preparation workflows.
 
 Use editable elements and separate layers whenever practical.
 
@@ -798,35 +808,13 @@ Do not assume that Windows and Linux filesystem paths are interchangeable.
 
 ## 13. Interaction with Other Design Applications
 
-When a task spans multiple applications, use each application for its appropriate role and load its corresponding design skill when available.
+Before performing a cross-application handoff, read and apply:
 
-### Blender
+`Config/Common/interoperability.md`
 
-Use Blender for 3D modeling, materials, lighting, and rendering.
-Use GIMP for texture preparation, raster editing, compositing, retouching, and render post-processing.
+Resolve this path relative to `AI_WORKSPACE`. Read it once per multi-application task.
 
-Preserve the native Blender project and the editable GIMP project.
-Exchange rendered or exported assets through the appropriate `Exports/` directories unless the workflow requires another arrangement.
-
-### Inkscape
-
-Use Inkscape for editable vector artwork, logos, diagrams, and SVG graphics.
-
-Use GIMP when raster editing, pixel-level compositing, or photographic processing is required.
-
-Preserve the original SVG when creating a raster derivative.
-
-### Scribus
-
-Use Scribus for multi-page layout, typography, publications, and print production. Use GIMP to prepare raster images for those layouts.
-
-Keep editable GIMP projects in `Projects/GIMP/` and provide publication-ready images through `Exports/GIMP/` unless the user specifies another destination.
-
-### Shared Assets
-
-Use `Assets/` for genuinely reusable resources.
-
-Avoid unnecessary duplicates and preserve each application's native, editable source files.
+The shared document defines application roles, handoff planning, native-source preservation, destinations, compatibility checks, and verification policy. Apply those rules to GIMP handoffs without replacing the image, layer, saving, and export safeguards in this skill.
 
 ## 14. Communication
 
