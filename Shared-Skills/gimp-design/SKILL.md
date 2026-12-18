@@ -14,7 +14,7 @@ This skill is designed to work across multiple operating systems and AI clients.
 Supported environments:
 
 ```text
-Windows 11. 
+Windows 11.
 Linux with GIMP installed through Flatpak.
 ```
 
@@ -753,7 +753,7 @@ Inspect layer names and hierarchy.
 Check visibility and relevant properties.
 Verify important text and graphic elements when possible.
 Check that the document was saved.
-Verify exported files when the necessary tools are available. 
+Verify exported files when the necessary tools are available.
 ```
 
 Distinguish between:
