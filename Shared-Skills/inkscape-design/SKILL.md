@@ -945,29 +945,29 @@ During MCP discovery, investigate the availability and argument schemas of the f
 
 Use the following mapping:
 
-| Operation	| Correct MCP invocation |
+| Operation | Correct MCP invocation |
 |-----------|------------------------|
-| `ping`	| `inkscape_live(operation="ping")` |
-| `get_document_xml`	| `inkscape_live(operation="get_document_xml")` |
-| `get_selection`	| `inkscape_live(operation="get_selection")` |
-| `set_selection`	| `inkscape_live(operation="set_selection")` |
-| `insert_svg`	| `inkscape_live(operation="insert_svg")` |
-| `delete_selected`	| `inkscape_live(operation="delete_selected")` |
-| `apply_action`	| `inkscape_live(operation="apply_action")` |
-| `list_actions`	| `inkscape_live(operation="list_actions")` |
-| `open_file`	| `inkscape_live(operation="open_file")` |
-| `save_snapshot`	| `inkscape_live(operation="save_snapshot")` |
-| `edit_xml`	| `inkscape_live(operation="edit_xml")` |
-| `path_edit`	| `inkscape_live(operation="path_edit")` |
-| `path_offset`	| `inkscape_live(operation="path_offset")` |
-| `inspect_selection`	| `inkscape_live(operation="inspect_selection")` |
-| `inspect_layers`	| `inkscape_live(operation="inspect_layers")` |
-| `inspect_defs`	| `inkscape_live(operation="inspect_defs")` |
-| `inspect_view`	| `inkscape_live(operation="inspect_view")` |
-| `inspect_pages`	| `inkscape_live(operation="inspect_pages")` |
-| `inspect_element`	| `inkscape_live(operation="inspect_element")` |
-| `execute_inkex`	| `inkscape_live(operation="execute_inkex")` |
-| `rasterize`	| `inkscape_live(operation="rasterize")` |
+| `ping` | `inkscape_live(operation="ping")` |
+| `get_document_xml` | `inkscape_live(operation="get_document_xml")` |
+| `get_selection` | `inkscape_live(operation="get_selection")` |
+| `set_selection` | `inkscape_live(operation="set_selection")` |
+| `insert_svg` | `inkscape_live(operation="insert_svg")` |
+| `delete_selected` | `inkscape_live(operation="delete_selected")` |
+| `apply_action` | `inkscape_live(operation="apply_action")` |
+| `list_actions` | `inkscape_live(operation="list_actions")` |
+| `open_file` | `inkscape_live(operation="open_file")` |
+| `save_snapshot` | `inkscape_live(operation="save_snapshot")` |
+| `edit_xml` | `inkscape_live(operation="edit_xml")` |
+| `path_edit` | `inkscape_live(operation="path_edit")` |
+| `path_offset` | `inkscape_live(operation="path_offset")` |
+| `inspect_selection` | `inkscape_live(operation="inspect_selection")` |
+| `inspect_layers` | `inkscape_live(operation="inspect_layers")` |
+| `inspect_defs` | `inkscape_live(operation="inspect_defs")` |
+| `inspect_view` | `inkscape_live(operation="inspect_view")` |
+| `inspect_pages` | `inkscape_live(operation="inspect_pages")` |
+| `inspect_element` | `inkscape_live(operation="inspect_element")` |
+| `execute_inkex` | `inkscape_live(operation="execute_inkex")` |
+| `rasterize` | `inkscape_live(operation="rasterize")` |
 
 This list describes capabilities to investigate. It is not a guarantee that every operation is available in every installation or MCP client.
 
@@ -1182,18 +1182,18 @@ Do not assume that a rasterized image proves that the document was saved.
 
 Use the appropriate verification methods:
 
-| Verification requirement	| Preferred method |
-|---------------------------|------------------|
-| Object attributes	| `inspect_element` |
-| Live SVG structure	| `get_document_xml` |
-| Object selection	| `get_selection` |
-| Layer hierarchy	| `inspect_layers` |
-| Document definitions	| `inspect_defs` |
-| View information	| `inspect_view` |
-| Page information	| `inspect_pages` |
-| Visual appearance	| `rasterize` |
-| File dimensions and statistics	| `inkscape_analysis` |
-| File validity	| `inkscape_file` or `inkscape_analysis` |
+| Verification requirement | Preferred method |
+|--------------------------|------------------|
+| Object attributes | `inspect_element` |
+| Live SVG structure | `get_document_xml` |
+| Object selection | `get_selection` |
+| Layer hierarchy | `inspect_layers` |
+| Document definitions | `inspect_defs` |
+| View information | `inspect_view` |
+| Page information | `inspect_pages` |
+| Visual appearance | `rasterize` |
+| File dimensions and statistics | `inkscape_analysis` |
+| File validity | `inkscape_file` or `inkscape_analysis` |
 
 These operations are subject to their actual exposed schemas.
 
@@ -1206,41 +1206,31 @@ If the user explicitly requires a screenshot of the entire Inkscape application:
 - Do not attribute desktop screenshot functionality to inkscape_live(operation="rasterize").
 - If no desktop capture capability exists, explain that only rendered-document inspection is available.
 
-#### 4.8.5 Verification Completion Criteria
+#### 4.8.5 Verification and Completion Criteria
 
-Distinguish these states:
+Track the following states separately:
 
-|State	| Meaning |
+| State | Meaning |
 |-------|---------|
-|Attempted	| MCP operation was invoked |
-|Applied	| Requested modification exists |
-|Structurally verified	| Document properties confirm the change |
-|Visually verified	| Rendered document confirms the appearance |
-|GUI synchronized	| Running Inkscape displays the updated document |
-|Saved	| Changes were persisted to disk |
-|Independently verified	| Saved file was inspected |
+| Attempted | An MCP operation was invoked. |
+| Applied | The live document contains the requested change. |
+| Structurally verified | Updated properties, XML, or other document inspection confirm the change. |
+| Visually verified | Inspection of the rendered document confirms its visual appearance. |
+| GUI synchronized | The running Inkscape instance displays the updated document. |
+| Saved | The changes were persisted to the intended destination on disk. |
+| Independently verified | The saved file was inspected and confirmed to contain the expected result. |
 
-Only report the verification levels actually achieved.
+Only report states supported by actual evidence.
 
-A successful rasterization does not establish that the document was saved.
+A successful MCP response does not establish that the modification was applied.
 
-A successful save does not establish that the visible GUI was synchronized.
+A successful rasterization establishes neither saving nor GUI synchronization.
 
-#### 4.8.6 Operation Completion Criteria
+A successful save does not establish that the visible GUI was synchronized or that the saved file was independently inspected.
 
-A logical modification has the following possible states:
+File existence or file size alone does not prove that the correct document was saved.
 
-| State	| Meaning |
-|-------|---------|
-| Attempted	| MCP operation was invoked. |
-| Applied	| Live document contains the requested change. |
-| Verified	| Updated properties or XML confirm the change. |
-| GUI synchronized	| Running Inkscape displays the updated state. |
-| Saved	| Live document was successfully saved. |
-
-Track these states separately.
-
-A task requiring live GUI monitoring must not mark an operation as fully completed until the GUI synchronization requirement has been satisfied, or the limitation has been explicitly reported.
+A task requiring live GUI monitoring must not be reported as fully complete until GUI synchronization has been verified or its limitation has been explicitly reported.
 
 ### 4.9 GUI Integration Reporting
 
@@ -1516,22 +1506,17 @@ Never assume a failed operation left the document unchanged.
 
 ### 7.1 Object Identity Protection
 
-Treat object identity as persistent.
+Follow the authoritative object-identification and uncertain-state procedure in Section 5.4.
 
-Do not identify an object exclusively by its position in the document if a more reliable identifier or property is available.
+When working with layers and groups:
 
-Before modifying an existing object, establish its identity using available information.
+- Identify the target object's parent layer or group.
+- Confirm that the object belongs to the intended document and container.
+- Preserve its ID, parent relationship, and stack position unless changing them is requested.
+- Do not use stack position as the sole identifier when a stable object ID or other reliable identifier is available.
+- Do not recreate, move, rename, or repair an object merely to resolve uncertain identity.
 
-If object identity becomes uncertain:
-
-```text
-Stop modifications to that object.
-Inspect the current document state once.
-Compare the current state with the last verified state.
-If identity remains uncertain, stop and ask for guidance.
-```
-
-Never repeatedly search for, recreate, rename, or repair the same object in an attempt to resolve an uncertain state.
+If identity remains uncertain after the single inspection permitted by Section 5.4, stop and ask for guidance.
 
 ### 7.2 No Automatic Object Recreation
 

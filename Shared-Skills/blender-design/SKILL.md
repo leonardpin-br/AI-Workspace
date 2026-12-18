@@ -639,7 +639,7 @@ Inspect collections, materials, cameras, lights and other relevant data before m
 
 Do not assume that the default Blender scene is empty.
 
-### 8. Scene and Object Management
+## 8. Scene and Object Management
 
 Organize projects into logical scenes and collections.
 
@@ -1756,53 +1756,53 @@ Before delivering a Blender project, evaluate the following.
 
 ### Project
 
-- [] Native `.blend` file saved.
-- [] Correct project destination.
-- [] Existing files preserved.
-- [] Scene organized.
-- [] Objects named appropriately.
-- [] External dependencies checked.
+- [ ] Native `.blend` file saved.
+- [ ] Correct project destination.
+- [ ] Existing files preserved.
+- [ ] Scene organized.
+- [ ] Objects named appropriately.
+- [ ] External dependencies checked.
 
 ### Geometry
 
-- [] Geometry inspected.
-- [] Proportions checked.
-- [] Topology appropriate.
-- [] Unnecessary geometry avoided.
-- [] Modifiers verified.
-- [] Mesh integrity checked when required.
+- [ ] Geometry inspected.
+- [ ] Proportions checked.
+- [ ] Topology appropriate.
+- [ ] Unnecessary geometry avoided.
+- [ ] Modifiers verified.
+- [ ] Mesh integrity checked when required.
 
 ### Materials and Textures
 
-- [] Materials configured.
-- [] Shader networks organized.
-- [] Texture paths verified.
-- [] Color spaces checked.
-- [] Missing assets resolved.
+- [ ] Materials configured.
+- [ ] Shader networks organized.
+- [ ] Texture paths verified.
+- [ ] Color spaces checked.
+- [ ] Missing assets resolved.
 
 ### Lighting and Camera
 
-- [] Active camera verified.
-- [] Composition checked.
-- [] Lighting inspected.
-- [] Exposure checked.
-- [] Shadows and reflections evaluated.
+- [ ] Active camera verified.
+- [ ] Composition checked.
+- [ ] Lighting inspected.
+- [ ] Exposure checked.
+- [ ] Shadows and reflections evaluated.
 
 ### Rendering
 
-- [] Render engine verified.
-- [] Resolution configured.
-- [] Preview inspected.
-- [] Final render generated.
-- [] Output file verified.
+- [ ] Render engine verified.
+- [ ] Resolution configured.
+- [ ] Preview inspected.
+- [ ] Final render generated.
+- [ ] Output file verified.
 
 ### Delivery
 
-- [] Native project available.
-- [] Requested exports available.
-- [] Output paths reported.
-- [] Visual verification performed when possible.
-- [] Remaining limitations disclosed.
+- [ ] Native project available.
+- [ ] Requested exports available.
+- [ ] Output paths reported.
+- [ ] Visual verification performed when possible.
+- [ ] Remaining limitations disclosed.
 
 ## 28. Final Instructions
 
