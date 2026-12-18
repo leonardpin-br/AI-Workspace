@@ -1547,9 +1547,9 @@ Blender is part of a larger AI Workspace design environment.
 
 It should work alongside:
 
-GIMP.
-Inkscape.
-Scribus.
+- GIMP.
+- Inkscape.
+- Scribus.
 
 ### 24.1 Blender and GIMP
 
