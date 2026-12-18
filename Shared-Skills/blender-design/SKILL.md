@@ -476,6 +476,59 @@ Likewise, an existing MCP connection does not guarantee that the AI agent can la
 
 Do not restart Blender automatically to solve an MCP connection problem.
 
+### 5.4 Linux with Flatpak
+
+When Blender is installed through Flatpak, its application identifier is:
+
+`org.blender.Blender`
+
+Use Flatpak-specific launch instructions only after confirming this installation method.
+
+Before launching Blender:
+
+1. Verify that the `flatpak` command is available.
+2. Verify that the application is installed:
+
+   ```bash
+   flatpak info org.blender.Blender
+   ```
+
+3. If Blender is already running and accessible through the intended MCP connection, do not launch another instance unnecessarily.
+
+To launch Blender through Flatpak:
+
+```bash
+flatpak run org.blender.Blender
+```
+
+Do not assume that a Flatpak installation exposes a conventional `blender` executable through the system `PATH`. The absence of a `blender` command from `PATH` is not evidence that Blender is not installed.
+
+For background execution, pass Blender's arguments after the Flatpak application identifier. For example:
+
+```bash
+flatpak run org.blender.Blender --background --python script.py
+```
+
+To supply an existing project:
+
+```bash
+flatpak run org.blender.Blender project.blend --background --python script.py
+```
+
+Resolve script and project paths to absolute paths before execution and verify that the Flatpak application can access them. Do not assume that the AI agent, MCP server, and Flatpak sandbox have identical filesystem visibility.
+
+When live MCP control is required:
+
+- Distinguish the user's visible Flatpak Blender instance from any independent background process.
+- Do not assume that launching through Flatpak automatically initializes or connects the Blender MCP integration.
+- Do not assume that `flatpak run org.blender.Blender` attaches to an existing MCP session.
+- Verify that the intended Blender instance has the required integration enabled and is accessible through MCP.
+- Inspect the result before reporting that the visible application was modified.
+
+If Flatpak is unavailable, Blender is not installed, filesystem access fails, or the MCP connection does not initialize, report the actual problem.
+
+Do not automatically modify Flatpak permissions, reinstall Blender, install a native package, or change the MCP configuration without authorization.
+
 ## 6. MCP Tool Discovery
 
 At the beginning of a new Blender task:
