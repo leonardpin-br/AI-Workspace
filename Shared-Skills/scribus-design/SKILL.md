@@ -233,6 +233,14 @@ These documents provide additional information but do not replace the essential 
 
 ## 4. Mandatory Project Destinations
 
+Before saving a native project or selecting an export format, read:
+
+`Config/Applications/Scribus/file-formats.md`
+
+Resolve this path relative to `AI_WORKSPACE` and apply its format-selection, destination, preservation, dependency, and verification rules.
+
+Read the document once per task and reuse its rules for subsequent save, import, and export operations in that task.
+
 Unless the user explicitly specifies another destination, all new Scribus projects MUST be saved under:
 
 ```text
@@ -300,211 +308,90 @@ Use information exposed by the current AI client or its terminal.
 
 Do not guess the operating system.
 
-### 5.1 Windows 11
+### 5.1 Windows 11: Mandatory MCP Startup Script
 
-On Windows 11, Scribus may need to be launched with specific command-line arguments to enable integration with the scribus-mcp MCP server.
+On Windows 11, when Scribus must be launched for control by Goose Desktop, Claude Desktop, OpenClaw, or another agent platform, it MUST be started using the workspace startup script:
 
-A normal Scribus launch does not necessarily initialize the MCP bridge.
+`Scripts/Scribus/Start_Scribus.ps1`
 
-#### 5.1.1 Scribus Installation
+Do not launch `scribus.exe` directly or manually reconstruct its MCP command-line arguments for an agent-controlled session.
 
-A common installation location is:
-
-```powershell
-C:\Program Files\Scribus 1.7.4\scribus.exe
-```
-
-However, the installed version and executable location may vary.
-
-Determine the actual executable path before launching Scribus.
-
-Example:
+Resolve the script path from `AI_WORKSPACE` and invoke it in PowerShell:
 
 ```powershell
-$ScribusExe = "C:\Program Files\Scribus 1.7.4\scribus.exe"
-
-Test-Path $ScribusExe
+& "$env:AI_WORKSPACE\Scripts\Scribus\Start_Scribus.ps1"
 ```
 
-#### 5.1.2 MCP Bridge
+Before launching:
 
-When using `scribus-mcp`, Scribus must be launched with the MCP bridge script.
+1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
+2. Verify that `Scripts/Scribus/Start_Scribus.ps1` exists beneath that root.
+3. Check whether Scribus is already running and accessible through the intended MCP connection.
+4. Do not launch another instance unnecessarily.
+5. Use an available PowerShell or process-execution tool.
 
-The bridge script is commonly located in the Python environment where `scribus-mcp` is installed.
+The script starts the configured Scribus executable with the console option and executes the configured `scribus-mcp` bridge script. These settings are already encoded in the startup script; do not replace them with independently discovered or hardcoded paths in an ad-hoc launch command.
 
-Example:
+Keep the launching PowerShell session open while using the managed Scribus instance unless the established startup procedure explicitly backgrounds it.
 
-```powershell
-$ScribusExe = "C:\Program Files\Scribus 1.7.4\scribus.exe"
-
-$BridgeScript = "C:\Users\leonardo\AppData\Roaming\uv\tools\scribus-mcp\Lib\site-packages\scribus_mcp\bridge\scribus_mcp_bridge.spy"
-```
-
-Do not hardcode these example paths in reusable automation.
-
-Discover the actual executable and bridge locations from the current environment.
-
-#### 5.1.3 Launch Scribus with MCP Support
-
-Use the following command:
-
-```powershell
-& $ScribusExe --console -py $BridgeScript
-```
-
-The command-line arguments have the following purposes:
-
-- `--console`: Enables the console mode required by the configured Scribus scripting workflow.
-- `-py`: Executes the specified Python script through Scribus' scripting interface.
-- `$BridgeScript`: Specifies the `scribus-mcp` bridge script.
-
-The bridge script initializes the integration between Scribus and the MCP server.
-
-The exact behavior must be verified against the installed Scribus and `scribus-mcp` versions.
-
-#### 5.1.4 Discover the Bridge Script
-
-Do not assume that `scribus-mcp` is installed in a fixed location.
-
-If the MCP package was installed through uv, inspect its environment:
-
-```powershell
-uv tool list
-```
-
-Inspect the package installation:
-
-```powershell
-uv tool dir
-```
-
-Search the relevant installation directory for:
-
-```text
-scribus_mcp_bridge.spy
-```
-
-Alternatively, inspect the Python package installation using the Python interpreter associated with the `scribus-mcp` environment.
-
-#### 5.1.5 Launching Requirements
-
-Before launching Scribus:
-
-1. Verify that the Scribus executable exists.
-2. Verify that the bridge script exists.
-3. Verify that the required `scribus-mcp` environment is installed.
-4. Check whether Scribus is already running.
-5. Avoid launching unnecessary additional instances.
-6. Launch Scribus with the required arguments.
-
-Do not silently fall back to a normal Scribus launch when MCP integration is required.
-
-#### 5.1.6 Verify MCP Availability
-
-After launching Scribus:
+A successful Scribus window launch does not prove that the MCP bridge initialized. After startup:
 
 1. Confirm that Scribus started successfully.
-2. Confirm that the bridge script was executed.
-3. Check the MCP server connection.
+2. Inspect the console for bridge errors.
+3. Confirm the MCP server connection.
 4. Inspect the available Scribus MCP tools.
-5. Verify that document operations can be performed.
+5. Verify a safe document operation before attempting modifications.
 
-A successful Scribus launch does not automatically guarantee a successful MCP connection.
+If the script fails, report the actual error. Do not silently fall back to a normal Scribus launch and claim that MCP integration is available. Do not reinstall Scribus, `scribus-mcp`, or its runtime automatically.
 
-If the bridge fails, inspect the application console and MCP server logs.
+When MCP integration is not required, Scribus may be launched normally outside this workflow. That launch mode must not be used for a task requiring agent control.
 
-#### 5.1.7 Normal Scribus Launch
+### 5.2 Linux: Mandatory MCP Startup Script
 
-When MCP integration is not required, Scribus may be launched normally:
+On Linux, when Scribus must be launched for control by Goose Desktop, Claude Desktop, OpenClaw, or another agent platform, it MUST be started using the workspace startup script:
 
-```powershell
-& $ScribusExe
-```
+`Scripts/Scribus/start_scribus.sh`
 
-Use this mode only when the current task does not require the MCP bridge.
+This requirement applies to the current AppImage installation. Do not launch the AppImage directly for an agent-controlled session.
 
-### 5.2 Linux
-
-Scribus can be installed through:
-
-- Distribution package managers.
-- Flatpak.
-- AppImage.
-- Other distribution-supported packaging methods.
-
-First inspect the environment:
+Resolve and invoke the script using `AI_WORKSPACE`:
 
 ```bash
-uname -s
+"$AI_WORKSPACE/Scripts/Scribus/start_scribus.sh"
 ```
 
-Check whether Scribus is accessible through PATH:
+Before launching:
 
-```bash
-command -v scribus
-```
+1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
+2. Verify that `Scripts/Scribus/start_scribus.sh` exists beneath that root and has executable permissions.
+3. Check whether Scribus is already running and accessible through the intended MCP connection.
+4. Do not launch another instance unnecessarily.
+5. Use an available shell or process-execution tool.
 
-Check the installed version:
+The current startup script:
 
-```bash
-scribus --version
-```
+- Uses its configured `uvx` executable to run `scribus-mcp`.
+- Applies the required `mcp<2` dependency constraint.
+- Obtains the bridge script path through `--print-bridge-path`.
+- Removes conflicting Qt plugin-path environment variables.
+- Selects the XCB Qt platform.
+- Starts the configured Scribus AppImage with `--console -py` and the discovered bridge script.
 
-These commands should only be used when the corresponding executable is available.
+Do not manually substitute the AppImage path, bridge path, `uvx` path, or MCP arguments in an ad-hoc launch command. If one of these configured paths becomes invalid, report the actual error and correct the startup script configuration rather than bypassing the required procedure.
 
-#### Native package installation
+Keep the launching terminal session open while using the managed Scribus instance unless the established startup procedure explicitly backgrounds it.
 
-If Scribus is installed through the distribution package manager, use the verified executable:
+After startup:
 
-```bash
-scribus
-```
+1. Confirm that Scribus started successfully.
+2. Check the reported bridge path and console output for errors.
+3. Confirm the MCP server connection.
+4. Inspect the available Scribus MCP tools.
+5. Verify a safe document operation before attempting modifications.
 
-#### Flatpak installation
+The absence of a `scribus` command from `PATH` is not evidence that Scribus is unavailable when it is installed as an AppImage.
 
-A commonly used Flatpak application identifier is:
-
-```text
-net.scribus.Scribus
-```
-
-Check whether Flatpak is available:
-
-```bash
-command -v flatpak
-```
-
-Check whether Scribus is installed:
-
-```bash
-flatpak info net.scribus.Scribus
-```
-
-Launch:
-
-```bash
-flatpak run net.scribus.Scribus
-```
-
-Do not assume that every Linux distribution uses Flatpak.
-
-#### AppImage installation
-
-If Scribus is installed through AppImage:
-
-1. Locate the actual AppImage file.
-2. Verify that the file exists.
-3. Verify that it has executable permissions.
-4. Launch using its actual absolute path.
-
-Example:
-
-```bash
-chmod +x "/path/to/Scribus.AppImage"
-"/path/to/Scribus.AppImage"
-```
-
-Never invent an AppImage filename or location.
+For native-package, Flatpak, or other Linux installations, identify the actual installation and adapt the required workspace startup script to that installation before launching an agent-controlled session. Do not bypass the startup-script requirement by launching those executables directly.
 
 ### 5.3 Application Launching and MCP Are Separate
 
@@ -527,9 +414,9 @@ Likewise, an available MCP connection does not guarantee that the AI agent can l
 
 This skill must remain independent of any specific AI client or automation implementation.
 
-#### Windows specific note
+#### Mandatory managed startup
 
-`scribus-mcp` requires Scribus to be launched with its bridge script. Do not assume that an independently running Scribus instance is sufficient.
+For agent-controlled sessions on Windows 11 and Linux, Scribus must be launched through the operating system's required workspace startup script. These scripts initialize Scribus with the `scribus-mcp` bridge. Do not assume that an independently launched or normally running Scribus instance is sufficient.
 
 ### 6.1 Automation Priority
 
@@ -1622,161 +1509,93 @@ If a document cannot be opened:
 
 ### 20.8 Scribus MCP Bridge Troubleshooting
 
-When using scribus-mcp on Windows, Scribus must be launched with the appropriate MCP bridge script.
+For agent-controlled sessions, first verify that Scribus was started through the required workspace script:
 
-A normal Scribus launch does not necessarily initialize the MCP integration.
+- Windows 11: `Scripts/Scribus/Start_Scribus.ps1`
+- Linux: `Scripts/Scribus/start_scribus.sh`
 
-#### 20.8.1 Scribus Launched Without MCP Arguments
+A normal Scribus launch does not initialize the required MCP integration.
 
-##### Symptoms:
+#### 20.8.1 Scribus Launched Without the Required Startup Script
+
+Symptoms:
 
 - Scribus opens normally.
 - The MCP server cannot communicate with Scribus.
 - Scribus MCP tools are unavailable or operations fail.
 
-##### Diagnosis:
+Diagnosis:
 
-Check whether Scribus was launched with the required arguments:
+1. Determine how the running Scribus process was started.
+2. Check whether the required console and bridge arguments were supplied by the startup script.
+3. Check the launching terminal or PowerShell session for errors.
+
+On Windows, process command-line information may be inspected with:
 
 ```powershell
 Get-CimInstance Win32_Process -Filter "Name = 'scribus.exe'" |
     Select-Object ProcessId, CommandLine
 ```
 
-##### Resolution:
+Resolution:
 
-Launch Scribus with:
+Preserve any unsaved user work. Do not terminate Scribus automatically. When it is safe to start a managed session, use the required script for the current operating system rather than manually constructing a replacement launch command.
 
-```powershell
-& $env:SCRIBUS_EXE --console -py $env:SCRIBUS_MCP_BRIDGE
-```
+#### 20.8.2 Startup Script or Configured Dependency Not Found
 
-Verify that both environment variables are configured and that their paths exist.
+Symptoms:
 
-#### 20.8.2 Bridge Script Not Found
-
-##### Symptoms:
-
-- Scribus cannot execute the bridge script.
-- The specified script path does not exist.
-- MCP initialization fails.
-
-##### Diagnosis:
-
-```powershell
-Test-Path $env:SCRIBUS_MCP_BRIDGE
-```
-
-##### Resolution:
-
-Locate the actual `scribus_mcp_bridge.spy` file in the installed `scribus-mcp` environment.
-
-Update the `SCRIBUS_MCP_BRIDGE` environment variable to point to the correct absolute path.
-
-Do not assume that the bridge script is installed in a fixed directory.
-
-#### 20.8.3 Incorrect uv Environment
-
-##### Symptoms:
-
-- `scribus-mcp` appears to be installed, but the bridge script cannot be located.
-- The configured bridge path points to an outdated installation.
-- The package has been updated or reinstalled.
+- The workspace startup script cannot be found or executed.
+- The configured Scribus executable or AppImage does not exist.
+- The configured Windows bridge script does not exist.
+- The configured Linux `uvx` executable cannot be run.
 
 Diagnosis:
 
-```powershell
-uv tool list
-uv tool dir
-```
+Verify `AI_WORKSPACE`, the appropriate script path, and the error reported by the script. On Linux, also verify that `start_scribus.sh` has executable permissions.
 
-Search the relevant installation directory for:
+Resolution:
 
-```text
-scribus_mcp_bridge.spy
-```
+Report the exact missing or inaccessible path. Correct the relevant installation or startup-script configuration. Do not guess alternative paths indefinitely, bypass the required script, or reinstall components automatically.
 
-##### Resolution:
+#### 20.8.3 MCP Server Cannot Communicate With Scribus
 
-Identify the active `scribus-mcp` installation and update `SCRIBUS_MCP_BRIDGE` accordingly.
-
-Do not assume that the package installation path remains unchanged after updates or reinstallation.
-
-#### 20.8.4 MCP Server Cannot Communicate With Scribus
-
-##### Symptoms:
+Symptoms:
 
 - Scribus opens successfully.
-- The bridge script appears to execute.
+- The bridge appears to execute.
 - The MCP server cannot perform document operations.
 
-##### Diagnosis:
+Diagnosis:
 
 Check:
 
-1. Whether the Scribus process is running.
-2. Whether Scribus was launched with the MCP bridge arguments.
-3. Whether the bridge initialized successfully.
-4. Whether the MCP server is running.
-5. Whether the AI client has an active MCP connection.
-6. Whether the expected Scribus MCP tools are exposed.
+1. Whether the required startup script completed its launch.
+2. Whether the bridge initialized successfully.
+3. Whether the MCP server is running.
+4. Whether the AI client has an active MCP connection.
+5. Whether the expected Scribus MCP tools are exposed.
+6. Whether document operations affect the intended instance.
 
-Inspect the Scribus console and MCP server logs for errors.
+Inspect the Scribus console, launching terminal, and MCP server logs for errors.
 
-##### Resolution:
+Resolution:
 
-Correct the first failing component in the integration chain.
+Correct the first failing component in the integration chain. Do not assume that a running Scribus process guarantees a functioning MCP connection.
 
-Do not assume that a running Scribus process guarantees a functioning MCP connection.
+#### 20.8.4 Multiple Scribus Instances
 
-#### 20.8.5 Multiple Scribus Instances
-
-##### Symptoms:
+Symptoms:
 
 - More than one Scribus process is running.
 - The MCP bridge connects to an unexpected instance.
 - Document operations affect the wrong document.
 
-Diagnosis:
+Resolution:
 
-```powershell
-Get-CimInstance Win32_Process -Filter "Name = 'scribus.exe'" |
-    Select-Object ProcessId, CommandLine
-```
-
-##### Resolution:
-
-Identify the Scribus process associated with the MCP bridge.
-
-Avoid terminating processes automatically.
-
-If multiple instances are present, determine which instance owns the active document and bridge before performing operations.
+Identify the instance associated with the active MCP bridge and intended document before performing operations. Avoid launching additional instances or terminating processes automatically.
 
 Never terminate a Scribus process containing unsaved user work without authorization.
-
-#### 20.8.6 Environment Variables Not Configured
-
-##### Symptoms:
-
-- The launch command cannot resolve `SCRIBUS_EXE`.
-- The launch command cannot resolve `SCRIBUS_MCP_BRIDGE`.
-- The configured paths are empty or invalid.
-
-##### Diagnosis:
-
-```powershell
-[Environment]::GetEnvironmentVariable("SCRIBUS_EXE", "User")
-
-[Environment]::GetEnvironmentVariable("SCRIBUS_MCP_BRIDGE", "User")
-```
-
-##### Resolution:
-
-Configure the missing environment variables using persistent Windows user environment variables.
-
-Restart the AI client or terminal after changing environment variables so that the updated values become available to newly started processes.
-
-Verify both variables before launching Scribus.
 
 ## 21. Security and Operational Safety
 
@@ -1880,7 +1699,209 @@ Do not copy fonts into project directories when their licenses prohibit redistri
 
 Keep project assets organized and avoid unnecessary duplication.
 
-## 24. Operational Checklist
+## 24. Interaction with Other Design Applications
+
+Scribus is part of a larger AI Workspace design environment and may work alongside Blender, GIMP, and Inkscape.
+
+When a task spans multiple applications:
+
+- Use each application for its appropriate role.
+- Load the corresponding application-design skill when available.
+- Inspect the available application, import, export, and automation capabilities.
+- Preserve each application's native editable source document.
+- Use deliberate import and export operations rather than replacing source documents with derivatives.
+- Follow the relevant application's format, destination, preservation, and verification rules.
+- Report which application produced each deliverable.
+
+### 24.1 Scribus and Blender
+
+Use Blender for:
+
+- Product visualization.
+- Architectural visualization.
+- 3D illustrations.
+- Technical and explanatory renders.
+- Other rendered visualization assets.
+
+Use Scribus for:
+
+- Brochures and catalogues.
+- Product documentation.
+- Technical publications.
+- Reports and presentations.
+- Page layout, typography, and print production.
+
+When supplying Blender artwork to Scribus:
+
+1. Preserve the editable Blender project.
+2. Select an appropriate rendered-image format and color workflow.
+3. Confirm pixel dimensions, resolution, transparency, and intended placement.
+4. Export the rendered asset according to Blender's format and destination rules.
+5. Place the exported asset in a Scribus image frame.
+6. Verify its dimensions, cropping, effective resolution, and visual appearance.
+
+A typical workflow is:
+
+```text
+Projects/Blender/
+    product-visualization.blend
+        |
+        | Rendered-image export
+        v
+Exports/Blender/
+    product-visualization.png
+        |
+        | Placement in a Scribus image frame
+        v
+Projects/Scribus/
+    catalogue.sla
+        |
+        | Final publication export
+        v
+Exports/Scribus/
+    catalogue.pdf
+```
+
+Do not treat a Blender render as a replacement for the editable `.blend` project.
+
+### 24.2 Scribus and GIMP
+
+Use GIMP for:
+
+- Raster image editing.
+- Photographic retouching.
+- Pixel-level compositing.
+- Image cleanup and preparation.
+- Raster derivatives for publication.
+
+Use Scribus for:
+
+- Page layout and composition.
+- Publication typography.
+- Image-frame placement.
+- Multi-page documents.
+- PDF export and print production.
+
+When supplying GIMP artwork to Scribus:
+
+1. Preserve the editable GIMP XCF project.
+2. Export an appropriate raster derivative, commonly PNG, JPEG, or TIFF.
+3. Confirm pixel dimensions, resolution, transparency, color requirements, and intended physical size.
+4. Follow GIMP's export-destination and verification rules.
+5. Place the exported image in a Scribus image frame.
+6. Verify cropping, scaling, effective resolution, and visual appearance.
+
+A typical workflow is:
+
+```text
+Projects/GIMP/
+    cover-artwork.xcf
+        |
+        | Raster export
+        v
+Exports/GIMP/
+    cover-artwork.png
+        |
+        | Placement in a Scribus image frame
+        v
+Projects/Scribus/
+    magazine.sla
+        |
+        | Final publication export
+        v
+Exports/Scribus/
+    magazine.pdf
+```
+
+Do not treat an exported raster image as a replacement for either the editable XCF source or the editable SLA publication.
+
+### 24.3 Scribus and Inkscape
+
+Use Inkscape for:
+
+- Vector illustrations.
+- Logos and icons.
+- Diagrams and charts.
+- Vector typography.
+- Decorative vector artwork.
+
+Use Scribus for:
+
+- Page layout.
+- Multi-page publication design.
+- Publication typography.
+- Tables and structured editorial content.
+- Prepress and PDF delivery.
+
+When supplying Inkscape artwork to Scribus:
+
+1. Preserve the editable Inkscape SVG source.
+2. Select SVG, PDF, PNG, or another supported format according to the layout and delivery requirements.
+3. Inspect fonts, linked images, transparency, clipping paths, masks, and other dependencies.
+4. Preserve editable text when practical.
+5. Convert objects or text to paths only when requested or necessary for visual portability, preserving the editable originals.
+6. Confirm dimensions, export area, resolution, and color requirements as relevant.
+7. Verify the exported asset before placing it in Scribus.
+8. Inspect the placed asset in the Scribus layout when suitable tools are available.
+
+A typical workflow is:
+
+```text
+Projects/Inkscape/
+    diagram.svg
+        |
+        | Deliberate publication-asset export
+        v
+Exports/Inkscape/
+    diagram-publication.svg
+        |
+        | Placement in Scribus
+        v
+Projects/Scribus/
+    publication.sla
+        |
+        | Final publication export
+        v
+Exports/Scribus/
+    publication.pdf
+```
+
+Do not assume that every SVG feature will render identically after import into Scribus or publication export.
+
+### 24.4 Shared Asset and Destination Management
+
+Use `Assets/` for genuinely reusable resources shared between projects and applications:
+
+- `Assets/Images/` for reusable raster images.
+- `Assets/Fonts/` for shared font resources.
+- `Assets/Reference/` for references and inspiration.
+- `Assets/Textures/` for reusable texture resources.
+
+Unless the user specifies another destination or an established workflow requires another arrangement:
+
+- Keep editable Scribus documents in `Projects/Scribus/`.
+- Keep Scribus-generated deliverables in `Exports/Scribus/`.
+- Keep each other application's native projects in its corresponding `Projects/` directory.
+- Keep each other application's exports in its corresponding `Exports/` directory.
+
+Avoid unnecessary duplicate copies of shared assets. Preserve original source files and respect licensing and usage rights.
+
+Resolve all workspace-relative paths using `AI_WORKSPACE`.
+
+### 24.5 Cross-Application Verification
+
+For cross-application work, distinguish between:
+
+- Successful export from the source application.
+- Successful import or placement in Scribus.
+- Successful visual rendering in Scribus.
+- Successful final publication export.
+
+One result does not prove the others.
+
+Verify each handoff using available tools. Report format conversions, lost editability, unsupported features, missing dependencies, and other relevant limitations.
+
+## 25. Operational Checklist
 
 Use this checklist before and during every substantial project.
 
@@ -1933,7 +1954,7 @@ Use this checklist before and during every substantial project.
 - [] Output paths recorded.
 - [] Unresolved issues reported.
 
-## 25. Reference Documentation
+## 26. Reference Documentation
 
 Use official or maintained documentation when necessary.
 
@@ -1979,7 +2000,7 @@ Use these references to understand publishing and prepress requirements.
 
 Always prioritize documentation corresponding to the installed Scribus version.
 
-## 26. Final Behavioral Requirements
+## 27. Final Behavioral Requirements
 
 You are expected to behave as a professional desktop publishing designer, not simply as an automation script executor.
 
