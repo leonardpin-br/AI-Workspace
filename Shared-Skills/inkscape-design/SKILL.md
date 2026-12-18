@@ -347,20 +347,20 @@ When Inkscape is installed through Flatpak, its application identifier is:
 
 When Inkscape must be launched for control by Goose Desktop, OpenClaw, or another agent platform on Linux, it MUST be started using the workspace wrapper script:
 
-`Scripts/Inkscape/inkscape`
+`Scripts/Inkscape/start_inkscape.sh`
 
 Do not substitute a direct `flatpak run org.inkscape.Inkscape` command for this required startup procedure.
 
 Resolve and invoke the wrapper using `AI_WORKSPACE`:
 
 ```bash
-"$AI_WORKSPACE/Scripts/Inkscape/inkscape"
+"$AI_WORKSPACE/Scripts/Inkscape/start_inkscape.sh"
 ```
 
 Before launching:
 
 1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Inkscape/inkscape` exists beneath that root and is executable.
+2. Verify that `Scripts/Inkscape/start_inkscape.sh` exists beneath that root and is executable.
 3. Verify that Flatpak is available.
 4. When installation verification is needed, use:
 
@@ -379,7 +379,7 @@ flatpak run --command=inkscape org.inkscape.Inkscape "$@"
 Pass any required document path or other arguments to the wrapper rather than bypassing it. For example:
 
 ```bash
-"$AI_WORKSPACE/Scripts/Inkscape/inkscape" "/absolute/path/to/document.svg"
+"$AI_WORKSPACE/Scripts/Inkscape/start_inkscape.sh" "/absolute/path/to/document.svg"
 ```
 
 Do not assume that a Flatpak installation exposes a conventional `inkscape` executable through the system `PATH`. The absence of an `inkscape` command from `PATH` is not evidence that Inkscape is not installed.

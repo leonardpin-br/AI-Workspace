@@ -341,18 +341,18 @@ The current AI-Workspace managed Scribus profile uses a startup script to initia
 
 When using this profile on Windows 11, start Scribus with:
 
-`Scripts/Scribus/Start_Scribus.ps1`
+`Scripts/Scribus/Start-Scribus.ps1`
 
 Resolve the script path from `AI_WORKSPACE` and invoke it in PowerShell:
 
 ```powershell
-& "$env:AI_WORKSPACE\Scripts\Scribus\Start_Scribus.ps1"
+& "$env:AI_WORKSPACE\Scripts\Scribus\Start-Scribus.ps1"
 ```
 
 Before launching:
 
 1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Scribus/Start_Scribus.ps1` exists beneath that root.
+2. Verify that `Scripts/Scribus/Start-Scribus.ps1` exists beneath that root.
 3. Check whether Scribus is already running and accessible through the intended MCP connection.
 4. Do not launch another instance unnecessarily.
 5. Use an available PowerShell or process-execution tool.
@@ -1546,7 +1546,7 @@ If a document cannot be opened:
 
 When using the current AI-Workspace managed profile, first verify that Scribus was started through its configured startup script:
 
-- Windows 11: `Scripts/Scribus/Start_Scribus.ps1`
+- Windows 11: `Scripts/Scribus/Start-Scribus.ps1`
 - Linux: `Scripts/Scribus/start_scribus.sh`
 
 A normal Scribus launch does not initialize this profile's MCP integration. For another integration profile, inspect that profile's documented startup and connection procedure instead.
