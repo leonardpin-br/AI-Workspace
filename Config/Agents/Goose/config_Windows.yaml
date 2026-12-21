@@ -108,6 +108,23 @@ extensions:
     display_name: Tutorial
     timeout: 300
     bundled: true
+  brave-search:
+    enabled: true
+    type: stdio
+    name: brave-search
+    description: Brave Search
+    cmd: npx
+    args:
+    - -y
+    - '@brave/brave-search-mcp-server'
+    - --transport
+    - stdio
+    envs: {}
+    env_keys:
+    - BRAVE_API_KEY
+    timeout: 300
+    cwd: null
+    bundled: false
   blender:
     enabled: true
     type: stdio
@@ -188,7 +205,7 @@ extensions:
     cwd: null
     bundled: null
 OPENROUTER_HOST: https://openrouter.ai
-active_provider: groq
+active_provider: ollama_cloud
 providers:
   openrouter:
     enabled: true
@@ -197,6 +214,10 @@ providers:
   groq:
     enabled: true
     model: openai/gpt-oss-120b
+    configured: true
+  ollama_cloud:
+    enabled: true
+    model: kimi-k3.1-pro
     configured: true
 GOOSE_TELEMETRY_ENABLED: false
 GOOSE_THINKING_EFFORT: off

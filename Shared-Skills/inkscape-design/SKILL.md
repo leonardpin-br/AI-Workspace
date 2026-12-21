@@ -221,10 +221,6 @@ Read only the documents relevant to the task. Read each relevant document once p
 
 These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
 
-Resolve these paths relative to `AI_WORKSPACE`.
-
-These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
-
 The skill must remain independent of the physical workspace location.
 
 ### 1.2 Mandatory Inkscape Project Destination
@@ -280,228 +276,31 @@ The final report must include the complete absolute path of every created file.
 
 ## 2. OS detection, installation and process management
 
-This skill provides explicit launch examples for Windows and Linux installations using Flatpak.
+Before launching Inkscape or diagnosing installation and live-bridge compatibility, read the relevant document:
 
-On macOS or native Linux installations, identify the actual Inkscape installation and available execution mechanism before attempting to launch or control the application. Do not reuse Windows paths or Flatpak commands on those platforms.
+- Managed startup scripts and platform commands:
+  `Config/Applications/Inkscape/configuration.md`
+- Live/headless, platform, server, and version compatibility:
+  `Config/Applications/Inkscape/compatibility.md`
 
-Live-bridge availability, executable discovery, filesystem access, and process integration are platform- and configuration-dependent. Inspect the installed server's documentation and diagnostics rather than assuming that one platform's procedure applies universally.
+Resolve these paths relative to `AI_WORKSPACE` and read each once per task when relevant.
 
-Determine the operating system before attempting to launch Inkscape.
+Determine the operating system and installation method before choosing a startup procedure. Use the managed workspace startup script when that integration profile is required; a direct application launch does not establish its MCP integration. On other platforms or installation methods, identify the actual supported execution mechanism rather than reusing Windows paths or Flatpak commands.
 
-Use the operating system information exposed by the current AI client or its terminal.
+If the intended Inkscape instance is already running and accessible, do not launch another instance unnecessarily. Never restart Inkscape automatically to solve an MCP connection problem.
 
-If necessary, use an available shell tool to identify the environment.
-
-Do not guess the operating system.
-
-### 2.1 Windows 11: Mandatory MCP-Managed Startup
-
-On Windows 11, when Inkscape must be launched for control by Goose Desktop, OpenClaw, or another agent platform, it MUST be started using the workspace startup script:
-
-`Scripts/Inkscape/Start-InkscapeMCP.ps1`
-
-Do not launch `inkscape.exe` directly for an MCP-controlled session. Direct launching does not establish the managed D-Bus environment required by the live bridge.
-
-Resolve the script path from `AI_WORKSPACE` and run it in PowerShell:
-
-```powershell
-& "$env:AI_WORKSPACE\Scripts\Inkscape\Start-InkscapeMCP.ps1"
-```
-
-Before launching:
-
-1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Inkscape/Start-InkscapeMCP.ps1` exists beneath that root.
-3. If Inkscape is already running and accessible through the intended MCP live bridge, do not launch another instance unnecessarily.
-4. Use an available PowerShell or process-execution tool; do not invent a terminal capability that the current client does not provide.
-
-The startup script:
-
-- Verifies its required D-Bus, Inkscape, and `gdbus` executables.
-- Starts a managed D-Bus session using a dynamically allocated local TCP port.
-- Stores the resulting bus address in the Inkscape MCP cache.
-- Creates or reuses its managed `canvas.svg` document.
-- Launches Inkscape within that D-Bus environment.
-- Verifies Inkscape's D-Bus document registration and GTK Actions.
-
-Keep the PowerShell session open while using this managed instance. Closing it may terminate the startup script's managed session.
-
-If the script fails:
-
-1. Report the actual error.
-2. Distinguish missing executables, D-Bus startup failures, connection failures, and Inkscape registration failures.
-3. Do not fall back to launching `inkscape.exe` directly and claim that MCP control is available.
-4. Do not reinstall Inkscape, MSYS2, D-Bus, or the MCP server automatically.
-
-The expected Inkscape installation executable used by the script is:
-
-`C:\Program Files\Inkscape\bin\inkscape.exe`
-
-If the script reports that this or another required executable is missing, report the missing path and ask the user to correct the installation or script configuration. Do not guess alternative installation paths indefinitely.
-
-### 2.2 Linux with Flatpak: Mandatory MCP Startup Wrapper
-
-When Inkscape is installed through Flatpak, its application identifier is:
-
-`org.inkscape.Inkscape`
-
-When Inkscape must be launched for control by Goose Desktop, OpenClaw, or another agent platform on Linux, it MUST be started using the workspace wrapper script:
-
-`Scripts/Inkscape/start_inkscape.sh`
-
-Do not substitute a direct `flatpak run org.inkscape.Inkscape` command for this required startup procedure.
-
-Resolve and invoke the wrapper using `AI_WORKSPACE`:
-
-```bash
-"$AI_WORKSPACE/Scripts/Inkscape/start_inkscape.sh"
-```
-
-Before launching:
-
-1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Inkscape/start_inkscape.sh` exists beneath that root and is executable.
-3. Verify that Flatpak is available.
-4. When installation verification is needed, use:
-
-```bash
-flatpak info org.inkscape.Inkscape
-```
-
-5. If Inkscape is already running and accessible through the intended MCP live bridge, do not launch another instance unnecessarily.
-
-The wrapper executes the Flatpak Inkscape command and forwards all supplied arguments:
-
-```bash
-flatpak run --command=inkscape org.inkscape.Inkscape "$@"
-```
-
-Pass any required document path or other arguments to the wrapper rather than bypassing it. For example:
-
-```bash
-"$AI_WORKSPACE/Scripts/Inkscape/start_inkscape.sh" "/absolute/path/to/document.svg"
-```
-
-Do not assume that a Flatpak installation exposes a conventional `inkscape` executable through the system `PATH`. The absence of an `inkscape` command from `PATH` is not evidence that Inkscape is not installed.
-
-If the wrapper or Flatpak fails, report the actual error. Do not automatically install, reinstall, or modify Flatpak applications or permissions.
-
-Launching through the wrapper starts the required Inkscape process, but it does not by itself prove that the MCP live bridge is connected. Verify bridge availability and identify the intended document before performing live operations.
-
-#### Existing Inkscape GUI Reuse
-
-When Inkscape is already running:
-
-- Prefer communicating with the existing application instance.
-- Do not launch another instance unnecessarily.
-- Do not assume that flatpak run org.inkscape.Inkscape will attach to the existing MCP session.
-- Do not assume that opening a file through Flatpak modifies the currently active document.
-- If a new SVG needs to be displayed, use an available supported method to open it in the existing application.
-- Verify that the document actually appears in the GUI.
-
-If the MCP server operates through an independent Inkscape process or command-line invocation, explicitly distinguish that process from the user's visible application.
-
-#### Flatpak and MCP Compatibility Verification
-
-The replacement Inkscape MCP server documents CLI and D-Bus integration and has a tested Ubuntu environment. This does not establish universal compatibility with Flatpak installations.
-
-Before using the server with Flatpak, verify:
-
-1. The MCP server can locate and execute the intended Inkscape binary.
-2. The configured Inkscape executable corresponds to the intended installation.
-3. The server process has permission to access the relevant files and directories.
-4. The server can communicate with the intended Inkscape instance.
-5. The live D-Bus bridge responds successfully, if live operations are required.
-6. The server can access the configured workspace and output directories.
-
-Use `inkscape_system(operation="diagnostics")` to inspect server configuration, Inkscape reachability and bridge status.
-
-Do not assume that:
-
-- A host-installed executable is accessible inside another execution environment.
-- Flatpak filesystem permissions automatically permit MCP access.
-- A running Flatpak application is automatically connected to the MCP bridge.
-- A working headless CLI configuration guarantees a working live bridge.
-
-If compatibility cannot be established, use only the verified capabilities and report the limitation.
-
-Do not automatically modify Flatpak permissions, reinstall Inkscape or change the server environment without authorization.
-
-### 2.3 Shell and Process Execution
-
-Before launching Inkscape, inspect the tools available in the current AI client.
-
-Identify whether a terminal, shell, PowerShell, or process-execution tool is available.
-
-Use the appropriate execution mechanism for the current operating system.
-
-Never invent terminal tool names or assume that a shell is available.
-
-If no suitable execution tool exists:
-
-```text
-Explain that the application cannot be launched through the currently available tools.
-Do not repeatedly attempt alternative command names.
-Continue with MCP operations if Inkscape is already connected and accessible.
-```
-
-### 2.4 Application Launching and MCP Are Separate
-
-Launching Inkscape does not necessarily establish an MCP connection.
-
-Likewise, an available Inkscape MCP connection does not necessarily mean the AI agent can launch Inkscape independently.
+### 2.1 Application and Automation Are Separate
 
 Treat these as separate capabilities:
 
-```text
-Inkscape application availability.
-Inkscape process execution.
-Inkscape MCP server availability.
-Inkscape MCP tool availability.
-```
+- Inkscape application availability.
+- Inkscape process execution.
+- Live-bridge availability.
+- Headless file operations.
+- Inkscape MCP server and tool availability.
+- Filesystem access.
 
-Never assume that successfully performing one of these operations guarantees the others.
-
-Never restart Inkscape automatically to solve an MCP connection problem.
-
-### 2.5 MCP Server Process and Live Inkscape Instance
-
-The Inkscape MCP server may manage its own Inkscape process for live operations.
-
-Do not assume that an Inkscape window launched independently by the user is automatically accessible through the MCP server.
-
-On Windows, the live bridge launches and manages its own Inkscape instance.
-
-On macOS, the live bridge also launches and manages its own instance.
-
-Use the documented `inkscape_live` `open_file` operation to open the intended document when required by the server's operating model.
-
-On Linux, verify the actual bridge behavior and connectivity rather than assuming that a manually launched or Flatpak instance is connected.
-
-Always distinguish between:
-
-- The user's visible Inkscape window.
-- The Inkscape process managed by the MCP server.
-- Headless CLI processes.
-- The document currently accessible through the live bridge.
-
-Never claim that the user's visible application has been modified unless that result has been verified.
-
-### 2.6 Version and Installation Verification
-
-Before relying on server functionality:
-
-1. Check the installed Inkscape version.
-2. Check the MCP server version.
-3. Verify the Python runtime requirements.
-4. Inspect the effective Inkscape executable configuration.
-5. Verify the availability of the required MCP operations.
-
-Use `inkscape_system(operation="status")` and `inkscape_system(operation="diagnostics")` when available.
-
-Do not assume that the latest server documentation exactly matches an older installed server version.
-
-Use the operation schemas exposed by the installed server as the authoritative reference for executable calls.
+Success in one does not prove the others. Distinguish the user's visible Inkscape window, an MCP-managed process, headless processes, and the document currently accessible through the live bridge. Never claim that the visible application was modified unless that result has been verified.
 
 ## 3. MCP server architecture, discovery and capabilities
 
@@ -2272,4 +2071,3 @@ For substantial design projects, include:
 - Errors or limitations.
 
 Include page dimensions, layers and object structure when relevant to the requested work.
-

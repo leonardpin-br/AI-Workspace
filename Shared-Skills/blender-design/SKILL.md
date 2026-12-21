@@ -314,10 +314,6 @@ Read only the documents relevant to the task. Read each relevant document once p
 
 These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
 
-Resolve these paths relative to `AI_WORKSPACE`.
-
-These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
-
 ## 4. Mandatory Project Destinations
 
 Before saving a native project or selecting an export format, read:
@@ -497,56 +493,13 @@ Do not restart Blender automatically to solve an MCP connection problem.
 
 ### 5.4 Linux with Flatpak
 
-When Blender is installed through Flatpak, its application identifier is:
+Before launching Blender or constructing a Flatpak background command, read:
 
-`org.blender.Blender`
+`Config/Applications/Blender/configuration.md`
 
-Use Flatpak-specific launch instructions only after confirming this installation method.
+Resolve this path relative to `AI_WORKSPACE` and read it once per task when relevant. Confirm the Flatpak installation method before using its documented identifier or commands.
 
-Before launching Blender:
-
-1. Verify that the `flatpak` command is available.
-2. Verify that the application is installed:
-
-   ```bash
-   flatpak info org.blender.Blender
-   ```
-
-3. If Blender is already running and accessible through the intended MCP connection, do not launch another instance unnecessarily.
-
-To launch Blender through Flatpak:
-
-```bash
-flatpak run org.blender.Blender
-```
-
-Do not assume that a Flatpak installation exposes a conventional `blender` executable through the system `PATH`. The absence of a `blender` command from `PATH` is not evidence that Blender is not installed.
-
-For background execution, pass Blender's arguments after the Flatpak application identifier. For example:
-
-```bash
-flatpak run org.blender.Blender --background --python script.py
-```
-
-To supply an existing project:
-
-```bash
-flatpak run org.blender.Blender project.blend --background --python script.py
-```
-
-Resolve script and project paths to absolute paths before execution and verify that the Flatpak application can access them. Do not assume that the AI agent, MCP server, and Flatpak sandbox have identical filesystem visibility.
-
-When live MCP control is required:
-
-- Distinguish the user's visible Flatpak Blender instance from any independent background process.
-- Do not assume that launching through Flatpak automatically initializes or connects the Blender MCP integration.
-- Do not assume that `flatpak run org.blender.Blender` attaches to an existing MCP session.
-- Verify that the intended Blender instance has the required integration enabled and is accessible through MCP.
-- Inspect the result before reporting that the visible application was modified.
-
-If Flatpak is unavailable, Blender is not installed, filesystem access fails, or the MCP connection does not initialize, report the actual problem.
-
-Do not automatically modify Flatpak permissions, reinstall Blender, install a native package, or change the MCP configuration without authorization.
+Do not assume that Flatpak, the MCP server, and the AI agent have identical filesystem visibility. Do not automatically modify Flatpak permissions, reinstall Blender, or change MCP configuration.
 
 ## 6. MCP Tool Discovery
 
@@ -587,26 +540,9 @@ Avoid unnecessarily issuing repeated commands that modify the same scene data.
 
 ### 6.2 MCP Safe Mode
 
-If the MCP implementation provides a safe mode, inspect its configuration and restrictions.
+Before relying on safe mode or diagnosing implementation compatibility, read `Config/Applications/Blender/compatibility.md`, resolved relative to `AI_WORKSPACE`.
 
-For MCP for Blender, the environment may include:
-
-```text
-BLENDER_MCP_SAFE_MODE=1
-```
-
-When enabled, the integration can validate scripts and restrict certain potentially risky operations.
-
-Do not assume that every MCP implementation supports this variable or that enabling it provides complete security.
-
-If an operation is blocked:
-
-- Read the reported reason.
-- Determine whether the operation is necessary.
-- Prefer a supported, less privileged alternative.
-- Request authorization when additional permissions are genuinely required.
-
-Never attempt to bypass safety restrictions.
+If the implementation provides a safe mode, inspect its effective configuration and restrictions. Do not assume universal support or complete security. If an operation is blocked, read the reason, prefer a supported less-privileged alternative, and request authorization when genuinely required. Never bypass safety restrictions.
 
 ### 6.3 MCP Security
 
@@ -1422,27 +1358,11 @@ Before creating objects:
 
 ### 21.5 Background Execution
 
-When Blender command-line execution is available, background mode can be used for automation.
+Before background execution, follow the command and filesystem-access rules in:
 
-A general command structure is:
+`Config/Applications/Blender/configuration.md`
 
-```bash
-blender --background --python script.py
-```
-
-A project can also be supplied:
-
-```bash
-blender project.blend --background --python script.py
-```
-
-Use the actual Blender executable discovered in the current environment.
-
-Do not hardcode its installation path.
-
-Do not assume that GUI-dependent operations work in background mode.
-
-Inspect the process output and verify the generated files.
+Use the actual Blender executable and installation method discovered in the current environment. Resolve script and project paths to absolute paths, inspect process output, and verify generated files. Do not assume that GUI-dependent operations work in background mode or that a background process modifies the user's visible Blender instance.
 
 ## 22. Visual Verification and Quality Assurance
 

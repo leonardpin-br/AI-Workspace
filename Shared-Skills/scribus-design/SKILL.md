@@ -252,10 +252,6 @@ Read only the documents relevant to the task. Read each relevant document once p
 
 These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
 
-Resolve these paths relative to `AI_WORKSPACE`.
-
-These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
-
 ## 4. Mandatory Project Destinations
 
 Before saving a native project or selecting an export format, read:
@@ -329,117 +325,30 @@ If the destination cannot be accessed, report the actual error rather than silen
 
 ## 5. Operating System Detection and Scribus Launching
 
-Determine the operating system before attempting to launch Scribus.
+Before launching Scribus or diagnosing its managed integration profile, read:
 
-Use information exposed by the current AI client or its terminal.
+- Managed startup scripts and startup verification:
+  `Config/Applications/Scribus/configuration.md`
+- Application, MCP, Scripter, and platform compatibility:
+  `Config/Applications/Scribus/compatibility.md`
 
-Do not guess the operating system.
+Resolve these paths relative to `AI_WORKSPACE` and read each once per task when relevant.
 
-### 5.1 Windows 11: Current Workspace Managed MCP Startup
+Determine the operating system, installation method, and active integration profile before choosing a startup procedure. When the current AI-Workspace managed MCP profile is required, use its documented script for the current operating system rather than constructing an ad-hoc launch command. Other installations may use different supported integration methods.
 
-The current AI-Workspace managed Scribus profile uses a startup script to initialize Scribus with its configured `scribus-mcp` bridge.
+If Scribus is already running and accessible through the intended connection, do not launch another instance unnecessarily. Never terminate or restart Scribus automatically to solve an integration problem.
 
-When using this profile on Windows 11, start Scribus with:
-
-`Scripts/Scribus/Start-Scribus.ps1`
-
-Resolve the script path from `AI_WORKSPACE` and invoke it in PowerShell:
-
-```powershell
-& "$env:AI_WORKSPACE\Scripts\Scribus\Start-Scribus.ps1"
-```
-
-Before launching:
-
-1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Scribus/Start-Scribus.ps1` exists beneath that root.
-3. Check whether Scribus is already running and accessible through the intended MCP connection.
-4. Do not launch another instance unnecessarily.
-5. Use an available PowerShell or process-execution tool.
-
-The script starts the configured Scribus executable with the console option and executes the configured `scribus-mcp` bridge script. These settings are encoded in the startup script; within this managed profile, do not replace them with independently discovered or hardcoded paths in an ad-hoc launch command.
-
-Keep the launching PowerShell session open while using the managed Scribus instance unless the established startup procedure explicitly backgrounds it.
-
-A successful Scribus window launch does not prove that the MCP bridge initialized. After startup:
-
-1. Confirm that Scribus started successfully.
-2. Inspect the console for bridge errors.
-3. Confirm the MCP server connection.
-4. Inspect the available Scribus MCP tools.
-5. Verify a safe document operation before attempting modifications.
-
-If the script fails, report the actual error. Do not silently fall back to a normal Scribus launch and claim that this profile's MCP integration is available. Do not reinstall Scribus, `scribus-mcp`, or its runtime automatically.
-
-When MCP integration is not required, Scribus may be launched normally outside this profile. A normal launch does not establish this profile's MCP integration.
-
-Other agents, workspaces, and Scribus installations may use different supported integration methods. Inspect the current environment rather than treating this workspace's script as a universal Scribus requirement.
-
-### 5.2 Linux: Current Workspace Managed MCP Startup
-
-The current AI-Workspace managed Scribus profile uses a startup script to initialize its configured AppImage installation with the `scribus-mcp` bridge.
-
-When using this profile on Linux, start Scribus with:
-
-`Scripts/Scribus/start_scribus.sh`
-
-Resolve and invoke the script using `AI_WORKSPACE`:
-
-```bash
-"$AI_WORKSPACE/Scripts/Scribus/start_scribus.sh"
-```
-
-Before launching:
-
-1. Verify that `AI_WORKSPACE` is configured and resolves to the workspace root.
-2. Verify that `Scripts/Scribus/start_scribus.sh` exists beneath that root and has executable permissions.
-3. Check whether Scribus is already running and accessible through the intended MCP connection.
-4. Do not launch another instance unnecessarily.
-5. Use an available shell or process-execution tool.
-
-The current startup script:
-
-- Uses its configured `uvx` executable to run `scribus-mcp`.
-- Applies the configured `mcp<2` dependency constraint.
-- Obtains the bridge script path through `--print-bridge-path`.
-- Removes conflicting Qt plugin-path environment variables.
-- Selects the XCB Qt platform.
-- Starts the configured Scribus AppImage with `--console -py` and the discovered bridge script.
-
-Within this managed profile, do not manually substitute the AppImage path, bridge path, `uvx` path, or MCP arguments in an ad-hoc launch command. If one of these configured paths becomes invalid, report the actual error and correct the startup-script configuration.
-
-Keep the launching terminal session open while using the managed Scribus instance unless the established startup procedure explicitly backgrounds it.
-
-After startup:
-
-1. Confirm that Scribus started successfully.
-2. Check the reported bridge path and console output for errors.
-3. Confirm the MCP server connection.
-4. Inspect the available Scribus MCP tools.
-5. Verify a safe document operation before attempting modifications.
-
-The absence of a `scribus` command from `PATH` is not evidence that Scribus is unavailable when it is installed as an AppImage.
-
-For native-package, Flatpak, or other Linux installations, identify the actual installation and available integration method. If the current workspace profile is intended to support that installation, adapt its managed startup configuration deliberately and verify the result rather than bypassing the profile silently.
-
-Other agents, workspaces, and Scribus installations may use different supported integration methods. This script defines the current workspace profile, not a universal requirement for Scribus automation.
-
-### 5.3 Application Launching and MCP Are Separate
+### 5.1 Application Launching and MCP Are Separate
 
 Treat the following as independent capabilities:
 
-- Scribus installation.
-- Scribus application execution.
-- Scribus process availability.
+- Scribus installation and application execution.
 - Scribus scripting interface.
-- Scribus MCP server availability.
-- Scribus MCP tool availability.
+- Scribus MCP server and tool availability.
 - Filesystem access.
 - PDF export capability.
 
-Successfully launching Scribus does not guarantee an MCP connection.
-
-Likewise, an available MCP connection does not guarantee that the AI agent can launch Scribus independently.
+Successfully launching Scribus does not guarantee an MCP connection. Likewise, an available MCP connection does not guarantee that the AI agent can launch Scribus independently.
 
 ## 6. Automation Architecture and MCP Discovery
 
@@ -447,11 +356,7 @@ This skill must remain independent of any specific AI client or automation imple
 
 ### Current Workspace Managed Startup Profile
 
-In the current AI-Workspace managed profile, the Windows and Linux startup scripts initialize Scribus with the configured `scribus-mcp` bridge. Follow Sections 5.1 and 5.2 when this profile is selected.
-
-Do not assume that an independently launched Scribus instance is connected to that profile's MCP integration. Conversely, do not treat the workspace scripts as mandatory for unrelated clients, workspaces, or supported Scribus automation implementations.
-
-Before agent-controlled work, identify the active integration profile and verify its actual connection and exposed capabilities.
+For the current AI-Workspace managed profile, follow the startup and verification procedure in `Config/Applications/Scribus/configuration.md`. Do not assume that an independently launched Scribus instance is connected to that profile. Identify the active integration profile and verify its actual connection and exposed capabilities.
 
 ### 6.1 Automation Priority
 

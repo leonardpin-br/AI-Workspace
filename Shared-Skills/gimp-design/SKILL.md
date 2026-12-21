@@ -182,142 +182,30 @@ Read only the documents relevant to the task. Read each relevant document once p
 
 These documents supplement, but do not replace, the application-specific procedures and safeguards in this skill.
 
-Resolve these paths relative to `AI_WORKSPACE`.
-
-These documents provide additional information but do not replace the essential workspace-access instructions in this skill.
-
 The skill must remain independent of the physical workspace location.
 
 ## 2. Operating System Detection and GIMP Launching
 
-This skill uses a single set of instructions for Windows and Linux.
+Before launching GIMP, read:
 
-Determine the operating system before attempting to launch GIMP.
+`Config/Applications/GIMP/configuration.md`
 
-Use the operating system information exposed by the current AI client or its terminal.
+Resolve this path relative to `AI_WORKSPACE`. Use its verified installation check and launch command for the current operating system. Read it once per task when launching is required.
 
-If necessary, use an available shell tool to identify the environment.
+Determine the operating system from information exposed by the current AI client or its execution environment. Do not guess it, invent an execution tool, or try alternative executable names when the documented launch method is unavailable.
 
-Do not guess the operating system.
+If GIMP is already running and accessible through MCP, do not launch another instance unnecessarily. Do not automatically install, reinstall, or modify GIMP or Flatpak.
 
-### 2.1 Windows 11
-
-The expected GIMP executable is:
-
-`C:\Program Files\GIMP 3\bin\gimp-3.exe`
-
-When GIMP needs to be launched:
-
-```text
-Check whether the executable exists.
-If it exists, launch that executable using the available PowerShell or process-execution tool.
-Use the exact executable path rather than relying on PATH.
-If GIMP is already running and accessible through MCP, do not launch another instance unnecessarily.
-```
-
-Example PowerShell commands:
-
-Check installation:
-
-```powershell
-Test-Path 'C:\Program Files\GIMP 3\bin\gimp-3.exe'
-```
-
-Launch GIMP:
-
-```powershell
-Start-Process -FilePath 'C:\Program Files\GIMP 3\bin\gimp-3.exe'
-```
-
-Do not assume that GIMP is missing merely because the gimp command is unavailable.
-
-If the executable does not exist, report the problem and ask for guidance.
-
-### 2.2 Linux with Flatpak
-
-GIMP is installed through Flatpak.
-
-The correct application identifier is:
-
-`org.gimp.GIMP`
-
-The correct launch command is:
-
-```bash
-flatpak run org.gimp.GIMP
-```
-
-IMPORTANT:
-
-Do not attempt to launch GIMP using:
-
-```text
-gimp
-gimp-3
-gimp3
-Other guessed executable names.
-```
-
-A Flatpak installation does not necessarily expose a conventional GIMP executable through the system PATH.
-
-If GIMP needs to be launched:
-
-```text
-Check whether the flatpak command is available.
-Check whether the application is installed using:
-```
-
-```bash
-flatpak info org.gimp.GIMP
-```
-
-If installed, launch it using:
-```bash
-flatpak run org.gimp.GIMP
-```
-
-If GIMP is already running and accessible through MCP, do not launch another instance unnecessarily.
-
-Do not interpret the absence of gimp from PATH as evidence that GIMP is not installed.
-
-If Flatpak is unavailable or the application is not installed, report the actual problem.
-
-Do not automatically install, reinstall, or modify Flatpak applications.
-
-### 2.3 Shell and Process Execution
-
-Before launching GIMP, inspect the tools available in the current AI client.
-
-Identify whether a terminal, shell, PowerShell, or process-execution tool is available.
-
-Use the appropriate execution mechanism for the current operating system.
-
-Never invent terminal tool names or assume that a shell is available.
-
-If no suitable execution tool exists:
-
-```text
-Explain that the application cannot be launched through the currently available tools.
-Do not repeatedly attempt alternative command names.
-Continue with MCP operations if GIMP is already connected and accessible.
-```
-
-### 2.4 Application Launching and MCP Are Separate
-
-Launching GIMP does not necessarily establish an MCP connection.
-
-Likewise, an available GIMP MCP connection does not necessarily mean the AI agent can launch GIMP independently.
+### 2.1 Application Launching and MCP Are Separate
 
 Treat these as separate capabilities:
 
-```text
-GIMP application availability.
-GIMP process execution.
-GIMP MCP server availability.
-GIMP MCP tool availability.
-```
+- GIMP application availability.
+- GIMP process execution.
+- GIMP MCP server availability.
+- GIMP MCP tool availability.
 
-Never assume that successfully performing one of these operations guarantees the others.
+Success in one does not prove the others. Continue with MCP operations when connected, even if no process-execution tool is available.
 
 Never restart GIMP automatically to solve an MCP connection problem.
 
@@ -325,47 +213,21 @@ Never restart GIMP automatically to solve an MCP connection problem.
 
 At the beginning of a new GIMP task:
 
-```text
-Identify the available GIMP MCP tools.
-Inspect their descriptions and argument schemas.
-Identify the tools needed for the requested task.
-Prefer the smallest number of operations necessary.
-Never invent tool names, arguments, or capabilities.
-```
+1. Identify the available GIMP MCP tools.
+2. Inspect their descriptions and argument schemas.
+3. Identify the tools needed for the requested task.
+4. Prefer the smallest number of operations necessary.
+5. Never invent tool names, arguments, or capabilities.
 
-Known tools observed through Goose include:
+Before diagnosing client, version, or platform compatibility, read:
 
-```text
-gimp__get_image_metadata
-gimp__list_images
-gimp__list_layers
-gimp__get_selection_bounds
-gimp__get_pixel_color
-```
+`Config/Applications/GIMP/compatibility.md`
 
-These are Goose-specific observed names, not universal MCP tool names.
+Resolve this path relative to `AI_WORKSPACE` and read it once per task when relevant.
 
-Different AI clients may expose the same MCP server tools using different names or namespaces.
+### 3.1 Semantic Capability Mapping
 
-Never assume that a tool name observed in Goose will be identical in Claude Desktop or another MCP client.
-
-Always discover the actual tools exposed by the current client.
-
-Do not assume that tools observed in previous sessions are still available.
-
-### 3.1 MCP Client Compatibility
-
-Different clients may expose equivalent operations using different names.
-
-For example:
-
-Goose may expose tools under a `gimp__` namespace.
-Claude Desktop may expose equivalent tools through a different namespace.
-Other MCP clients may use different naming conventions.
-
-Identify tools by their functionality rather than their names.
-
-Semantic tool mapping:
+Identify tools by functionality rather than client-specific names:
 
 | Required capability | Expected functionality                      |
 |---------------------|---------------------------------------------|
@@ -387,12 +249,10 @@ This table describes capabilities, not guaranteed tool availability.
 
 If the current client does not expose a required operation:
 
-```text
-Do not assume the operation is available.
-Do not invent an alternative tool name.
-Check whether another available tool provides equivalent functionality.
-If no safe alternative exists, explain the limitation and stop that part of the task.
-```
+- Do not assume the operation is available.
+- Do not invent an alternative tool name.
+- Check whether another available tool provides equivalent functionality.
+- If no safe alternative exists, explain the limitation and stop that part of the task.
 
 ## 4. Initial Image Inspection
 
