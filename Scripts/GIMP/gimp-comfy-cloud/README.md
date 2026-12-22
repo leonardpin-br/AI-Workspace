@@ -4,6 +4,14 @@ A deliberately small GIMP 3 plugin for text-to-image generation with Comfy Cloud
 It sends a prompt and the bundled workflow, downloads one PNG, and inserts it as a
 new layer. It does not depend on an AI agent, MCP server, or local ComfyUI.
 
+## Architecture
+
+Before reviewing, modifying, debugging, or extending this plugin in AI-Workspace,
+read the [plugin architecture document](../../../Documentation/Architecture/gimp-comfy-cloud-plugin.md).
+It records the implemented component boundaries, dialog lifecycle, threading model,
+security decisions, document safeguards, and validation status. This README remains
+the entry point for installation, configuration, and use.
+
 ## Privacy and security
 
 - Uses only `https://cloud.comfy.org` and normal TLS certificate verification.

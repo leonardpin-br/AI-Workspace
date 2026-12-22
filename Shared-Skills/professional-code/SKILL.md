@@ -380,6 +380,19 @@ Before generating or modifying reusable code:
 - Avoid duplicating functionality that already exists.
 - Consider integration with the surrounding project.
 
+### 8.1 Project documentation discovery
+
+Read the relevant project README and any architecture documentation it references before changing established behavior. Architecture documents are authoritative for the decisions and constraints they explicitly record; the implementation and verified target environment remain authoritative for actual behavior.
+
+Read only documentation relevant to the component being changed. Do not assume that a document's existence in a documentation directory makes it known to an agent: provide a reading trigger in an applicable skill and a discovery link in the project README.
+
+For the AI-Workspace GIMP Comfy Cloud plugin, before reviewing, modifying, debugging, or extending `Scripts/GIMP/gimp-comfy-cloud/`, read:
+
+- `Scripts/GIMP/gimp-comfy-cloud/README.md`.
+- `Documentation/Architecture/gimp-comfy-cloud-plugin.md`.
+
+This trigger does not apply to ordinary use of the plugin or unrelated GIMP work.
+
 When modifying an existing project:
 
 - Preserve the user's existing work and unrelated files.
