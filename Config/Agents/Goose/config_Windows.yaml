@@ -1,4 +1,18 @@
 extensions:
+  comfy-mcp:
+    enabled: true
+    type: streamable_http
+    name: comfy-mcp
+    description: Connect Goose to Comfy Cloud workspace through Comfy MCP
+    uri: https://cloud.comfy.org/mcp
+    envs: {}
+    env_keys:
+    - COMFY_API_KEY
+    headers:
+      X-API-Key: ${COMFY_API_KEY}
+    timeout: 300
+    socket: null
+    bundled: null
   computercontroller:
     enabled: true
     type: builtin
