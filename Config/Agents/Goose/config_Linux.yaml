@@ -1,4 +1,18 @@
 extensions:
+  comfy-mcp:
+    enabled: true
+    type: streamable_http
+    name: comfy-mcp
+    description: Connect Goose to Comfy Cloud workspace through Comfy MCP
+    uri: https://cloud.comfy.org/mcp
+    envs: {}
+    env_keys:
+    - COMFY_API_KEY
+    headers:
+      X-API-Key: ${COMFY_API_KEY}
+    timeout: 300
+    socket: null
+    bundled: null
   computercontroller:
     enabled: true
     type: builtin
@@ -126,14 +140,21 @@ extensions:
   blender:
     enabled: true
     type: stdio
-    name: blender
-    description: Blender MCP
-    cmd: /home/john/AI/run-blender-mcp
-    args: []
-    envs: {}
+    name: Blender
+    description: Control Blender scenes, objects, materials, lighting and rendering.
+    cmd: /home/john/.pyenv/versions/3.13.15/bin/uvx
+    args:
+    - --python
+    - '3.13'
+    - mcp-for-blender
+    envs:
+      UV_PYTHON_PREFERENCE: only-managed
+      BLENDER_HOST: 127.0.0.1
+      BLENDER_PORT: '9876'
+      BLENDER_MCP_SAFE_MODE: '1'
     env_keys: []
     timeout: 300
-    cwd: null
+    cwd: /home/john/AI-Workspace
     bundled: null
   gimp:
     enabled: true
@@ -159,10 +180,10 @@ extensions:
       INKSCAPE_BIN: /home/john/bin/inkscape
       PATH: /home/john/.local/bin:/home/john/bin:/usr/local/bin:/usr/bin:/bin
     env_keys:
-      - DISPLAY
-      - DBUS_SESSION_BUS_ADDRESS
-      - XDG_RUNTIME_DIR
-      - XAUTHORITY
+    - DISPLAY
+    - DBUS_SESSION_BUS_ADDRESS
+    - XDG_RUNTIME_DIR
+    - XAUTHORITY
     timeout: 300
     cwd: null
     bundled: null
@@ -173,9 +194,9 @@ extensions:
     description: Connects to Scribus 1.7.4
     cmd: /home/john/.pyenv/versions/3.13.15/bin/uvx
     args:
-      - --with
-      - "mcp<2"
-      - scribus-mcp
+    - --with
+    - mcp<2
+    - scribus-mcp
     envs:
       SCRIBUS_BIN: /home/john/Applications/scribus-1.7.4-linux-x86_64.AppImage
       QT_QPA_PLATFORM: xcb
@@ -196,7 +217,11 @@ providers:
     enabled: true
     model: openrouter/free
     configured: true
+  ollama_cloud:
+    enabled: true
+    model: kimi-k3.1-pro
+    configured: true
 GOOSE_TELEMETRY_ENABLED: false
-active_provider: openrouter
+active_provider: ollama_cloud
 OPENROUTER_HOST: https://openrouter.ai
 GOOSE_THINKING_EFFORT: off

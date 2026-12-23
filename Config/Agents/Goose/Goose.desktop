@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Goose
-Exec=env GOOSE_MOIM_MESSAGE_FILE=/home/john/AI-Workspace/Config/Agents/Goose/persistent-instructions.md /usr/lib/Goose/Goose %U
+Exec=/usr/lib/Goose/Goose %U
 Icon=/usr/share/pixmaps/Goose.png
 Terminal=false
 Type=Application
