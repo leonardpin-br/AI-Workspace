@@ -1,39 +1,40 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 set -euo pipefail
 
-# Load Goose environment variables
+fail() {
+    local message="$1"
+    printf 'ERROR: %s\n' "$message" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send "Goose" "$message"
+    fi
+    exit 1
+}
+
 ENV_FILE="$HOME/.config/environment.d/90-goose.conf"
 
-if [[ ! -f "$ENV_FILE" ]]; then
-    notify-send "Goose" \
-        "Environment configuration file not found."
-    exit 1
+if [[ ! -r "$ENV_FILE" ]]; then
+    fail "Environment configuration file not found or not readable: $ENV_FILE"
 fi
 
+command -v secret-tool >/dev/null 2>&1 ||
+    fail "secret-tool is not installed. Install the libsecret package."
+
+# The environment file is user-managed shell configuration containing exports.
 set -a
+# shellcheck source=/dev/null
 source "$ENV_FILE"
 set +a
 
-# Retrieve Comfy Cloud API key from GNOME Keyring
 if ! COMFY_API_KEY="$(
-    secret-tool lookup \
-        service comfyui \
-        application goose \
-        key api
+    secret-tool lookup service comfyui application goose key api
 )"; then
-    notify-send "Goose" \
-        "Unable to retrieve Comfy Cloud API Key from GNOME Keyring."
-    exit 1
+    fail "Unable to retrieve the Comfy Cloud API key from GNOME Keyring."
 fi
 
 if [[ -z "$COMFY_API_KEY" ]]; then
-    notify-send "Goose" \
-        "Comfy Cloud API Key not found in GNOME Keyring."
-    exit 1
+    fail "Comfy Cloud API key not found in GNOME Keyring."
 fi
 
 export COMFY_API_KEY
-
-# Launch Goose Desktop
 exec /usr/lib/Goose/Goose "$@"
