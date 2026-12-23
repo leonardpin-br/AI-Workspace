@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass
 import json
+import math
 import secrets
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from typing import Any, Callable
-
 
 CLOUD_ORIGIN = "https://cloud.comfy.org"
 MAX_JSON_BYTES = 2 * 1024 * 1024
@@ -39,51 +41,193 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if redirected is not None:
             redirected.remove_header("X-api-key")
+            redirected.remove_header("Authorization")
         return redirected
 
 
-def prepare_workflow(workflow: dict[str, Any], prompt: str) -> dict[str, Any]:
-    """Copy a workflow and apply the prompt, a random seed, and file output.
+@dataclass(frozen=True)
+class GenerationSettings:
+    """Contain the supported text-to-image, image-to-image, and inpainting controls."""
+
+    positive_prompt: str
+    negative_prompt: str = ""
+    width: int = 1024
+    height: int = 1024
+    seed: int | None = None
+    steps: int = 20
+    cfg: float = 7.0
+    sampler_name: str = "euler"
+    scheduler: str = "normal"
+    denoise: float = 1.0
+    input_image: str | None = None
+    input_mask: str | None = None
+
+
+def _linked_input_node(
+    workflow: dict[str, Any],
+    sampler_inputs: dict[str, Any],
+    input_name: str,
+    expected_type: str,
+    owner: str = "KSampler",
+) -> dict[str, Any]:
+    """Return an input's linked node after validating its type."""
+    reference = sampler_inputs.get(input_name)
+    if not isinstance(reference, list) or len(reference) != 2:
+        raise ComfyCloudError(f"The {owner} {input_name} input is invalid.")
+    node = workflow.get(str(reference[0]))
+    if not isinstance(node, dict) or node.get("class_type") != expected_type:
+        raise ComfyCloudError(
+            f"The {owner} {input_name} input must reference {expected_type}."
+        )
+    if not isinstance(node.get("inputs"), dict):
+        raise ComfyCloudError(f"The linked {expected_type} node has invalid inputs.")
+    return node
+
+
+def _validate_settings(settings: GenerationSettings) -> None:
+    """Reject invalid generation controls before any network operation."""
+    if not settings.positive_prompt.strip():
+        raise ComfyCloudError("Enter a positive prompt before generating.")
+    for label, prompt in (
+        ("Positive prompt", settings.positive_prompt),
+        ("Negative prompt", settings.negative_prompt),
+    ):
+        if len(prompt) > 20_000:
+            raise ComfyCloudError(f"{label} exceeds 20,000 characters.")
+    for label, value in (("Width", settings.width), ("Height", settings.height)):
+        if type(value) is not int or not 64 <= value <= 4096 or value % 8:
+            raise ComfyCloudError(
+                f"{label} must be a multiple of 8 between 64 and 4096 pixels."
+            )
+    if type(settings.steps) is not int or not 1 <= settings.steps <= 150:
+        raise ComfyCloudError("Steps must be an integer between 1 and 150.")
+    if (
+        isinstance(settings.cfg, bool)
+        or not isinstance(settings.cfg, (int, float))
+        or not math.isfinite(settings.cfg)
+        or not 1 <= settings.cfg <= 30
+    ):
+        raise ComfyCloudError("CFG must be between 1 and 30.")
+    if settings.seed is not None and (
+        type(settings.seed) is not int or not 0 <= settings.seed < 2**53
+    ):
+        raise ComfyCloudError("Seed must be between 0 and 2^53 - 1.")
+    if (
+        isinstance(settings.denoise, bool)
+        or not isinstance(settings.denoise, (int, float))
+        or not math.isfinite(settings.denoise)
+        or not 0.01 <= settings.denoise <= 1
+    ):
+        raise ComfyCloudError("Denoise must be between 0.01 and 1.0.")
+    for label, value in (
+        ("Sampler", settings.sampler_name),
+        ("Scheduler", settings.scheduler),
+    ):
+        if not value.strip() or len(value) > 100:
+            raise ComfyCloudError(f"{label} must contain 1 to 100 characters.")
+
+
+def prepare_workflow(
+    workflow: dict[str, Any], settings: GenerationSettings
+) -> dict[str, Any]:
+    """Copy a workflow and apply validated generation settings and file output.
 
     Args:
         workflow: ComfyUI workflow in API JSON format.
-        prompt: Non-empty positive prompt supplied by the user.
+        settings: User-selected prompts, dimensions, seed, and sampler controls.
 
     Returns:
         An independent workflow ready for submission.
 
     Raises:
-        ComfyCloudError: If the prompt or required workflow nodes are invalid.
+        ComfyCloudError: If settings or required workflow nodes are invalid.
     """
-    prompt = prompt.strip()
-    if not prompt:
-        raise ComfyCloudError("Enter a prompt before generating.")
-    if len(prompt) > 20_000:
-        raise ComfyCloudError("The prompt is too long (maximum 20,000 characters).")
-
+    _validate_settings(settings)
     prepared = copy.deepcopy(workflow)
     samplers = [
-        node for node in prepared.values()
+        node
+        for node in prepared.values()
         if isinstance(node, dict) and node.get("class_type") == "KSampler"
     ]
     if len(samplers) != 1:
         raise ComfyCloudError("The workflow must contain exactly one KSampler node.")
 
-    sampler = samplers[0]
-    positive = sampler.get("inputs", {}).get("positive")
-    if not isinstance(positive, list) or len(positive) != 2:
-        raise ComfyCloudError("The KSampler positive input is invalid.")
-    prompt_node = prepared.get(str(positive[0]))
-    if not isinstance(prompt_node, dict) or prompt_node.get("class_type") != "CLIPTextEncode":
-        raise ComfyCloudError("The KSampler positive input must reference CLIPTextEncode.")
-    prompt_node.setdefault("inputs", {})["text"] = prompt
+    sampler_inputs = samplers[0].get("inputs")
+    if not isinstance(sampler_inputs, dict):
+        raise ComfyCloudError("The KSampler node has invalid inputs.")
+    positive = _linked_input_node(
+        prepared, sampler_inputs, "positive", "CLIPTextEncode"
+    )
+    negative = _linked_input_node(
+        prepared, sampler_inputs, "negative", "CLIPTextEncode"
+    )
+    latent_reference = sampler_inputs.get("latent_image")
+    if not isinstance(latent_reference, list) or len(latent_reference) != 2:
+        raise ComfyCloudError("The KSampler latent_image input is invalid.")
+    latent = prepared.get(str(latent_reference[0]))
+    if not isinstance(latent, dict) or not isinstance(latent.get("inputs"), dict):
+        raise ComfyCloudError("The KSampler latent_image input is invalid.")
+    positive["inputs"]["text"] = settings.positive_prompt.strip()
+    negative["inputs"]["text"] = settings.negative_prompt.strip()
+    if latent.get("class_type") == "EmptyLatentImage":
+        latent["inputs"]["width"] = settings.width
+        latent["inputs"]["height"] = settings.height
+    elif latent.get("class_type") in {"VAEEncode", "VAEEncodeForInpaint"}:
+        encoder_type = latent["class_type"]
+        load_image = _linked_input_node(
+            prepared, latent["inputs"], "pixels", "LoadImage", encoder_type
+        )
+        _linked_input_node(
+            prepared,
+            latent["inputs"],
+            "vae",
+            "CheckpointLoaderSimple",
+            encoder_type,
+        )
+        if (
+            not isinstance(settings.input_image, str)
+            or not settings.input_image.strip()
+            or len(settings.input_image) > 1024
+        ):
+            raise ComfyCloudError(
+                "This workflow requires an uploaded active-layer image."
+            )
+        load_image["inputs"]["image"] = settings.input_image.strip()
+        if encoder_type == "VAEEncodeForInpaint":
+            load_mask = _linked_input_node(
+                prepared, latent["inputs"], "mask", "LoadImageMask", encoder_type
+            )
+            if load_mask["inputs"].get("channel") != "red":
+                raise ComfyCloudError(
+                    "The inpainting LoadImageMask must use the red channel."
+                )
+            if (
+                not isinstance(settings.input_mask, str)
+                or not settings.input_mask.strip()
+                or len(settings.input_mask) > 1024
+            ):
+                raise ComfyCloudError(
+                    "This workflow requires an uploaded selection mask."
+                )
+            load_mask["inputs"]["image"] = settings.input_mask.strip()
+    else:
+        raise ComfyCloudError(
+            "The KSampler latent_image input must reference EmptyLatentImage, "
+            "VAEEncode, or VAEEncodeForInpaint."
+        )
 
-    sampler_inputs = sampler.setdefault("inputs", {})
-    if "seed" in sampler_inputs:
-        sampler_inputs["seed"] = secrets.randbelow(2**53)
+    sampler_inputs["seed"] = (
+        secrets.randbelow(2**53) if settings.seed is None else settings.seed
+    )
+    sampler_inputs["steps"] = settings.steps
+    sampler_inputs["cfg"] = float(settings.cfg)
+    sampler_inputs["sampler_name"] = settings.sampler_name.strip()
+    sampler_inputs["scheduler"] = settings.scheduler.strip()
+    sampler_inputs["denoise"] = float(settings.denoise)
 
     output_nodes = [
-        node for node in prepared.values()
+        node
+        for node in prepared.values()
         if isinstance(node, dict)
         and node.get("class_type") in {"SaveImage", "SaveImageWebsocket"}
     ]
@@ -137,18 +281,223 @@ class ComfyCloudClient:
         self._request_timeout = request_timeout
         self._opener = urllib.request.build_opener(_SafeRedirectHandler())
 
+    def list_saved_workflows(self) -> tuple[list[dict[str, Any]], bool]:
+        """Read up to 500 saved workflow records without submitting jobs.
+
+        Returns:
+            The valid record objects and whether Cloud reports additional pages.
+
+        Raises:
+            ComfyCloudError: If Cloud returns a malformed listing or request failure.
+        """
+        records: list[dict[str, Any]] = []
+        offset = 0
+        for _page in range(5):
+            query = urllib.parse.urlencode(
+                {
+                    "limit": 100,
+                    "offset": offset,
+                    "sort": "update_time",
+                    "order": "desc",
+                }
+            )
+            response = self._request_json(f"/api/workflows?{query}")
+            rows = response.get("data", [])
+            if not isinstance(rows, list):
+                raise ComfyCloudError("Cloud's saved-workflow listing is malformed.")
+            records.extend(row for row in rows if isinstance(row, dict))
+            pagination = response.get("pagination")
+            has_more = (
+                pagination.get("has_more") is True
+                if isinstance(pagination, dict)
+                else len(rows) == 100
+            )
+            if not has_more:
+                return records, False
+            if not rows:
+                raise ComfyCloudError("Cloud's saved-workflow pagination is invalid.")
+            offset += len(rows)
+        return records, True
+
+    def get_saved_workflow(self, workflow_id: str) -> Any:
+        """Retrieve one saved workflow's latest content using its UUID.
+
+        This is a read-only Cloud operation. No workflow is run or modified.
+        """
+        try:
+            canonical_id = str(uuid.UUID(workflow_id))
+        except (ValueError, AttributeError):
+            raise ComfyCloudError(
+                "Cloud returned an invalid workflow identifier."
+            ) from None
+        response = self._request_json(
+            f"/api/workflows/{urllib.parse.quote(canonical_id, safe='')}/content"
+        )
+        if "workflow_json" not in response:
+            raise ComfyCloudError("Cloud returned incomplete saved-workflow content.")
+        return response["workflow_json"]
+
+    def load_saved_workflows(self) -> tuple[tuple[Any, ...], int, bool]:
+        """Load compatible Cloud definitions, skipping unsupported saved graphs.
+
+        Returns:
+            Validated workflow definitions, skipped count, and pagination truncation.
+
+        Raises:
+            ComfyCloudError: If the listing cannot be read. Individual content or
+                conversion failures skip only the affected workflow.
+        """
+        from workflows import workflow_from_cloud_document
+
+        records, truncated = self.list_saved_workflows()
+        definitions = []
+        identifiers = set()
+        skipped = 0
+        for record in records:
+            workflow_id = record.get("id")
+            name = record.get("name")
+            if not isinstance(workflow_id, str) or not isinstance(name, str):
+                skipped += 1
+                continue
+            try:
+                if workflow_id in identifiers:
+                    raise ComfyCloudError("Duplicate Cloud workflow identifier.")
+                definition = workflow_from_cloud_document(
+                    name, self.get_saved_workflow(workflow_id)
+                )
+            except ComfyCloudError:
+                skipped += 1
+                continue
+            identifiers.add(workflow_id)
+            definitions.append(definition)
+        return tuple(definitions), skipped, truncated
+
+    def upload_image(self, png_bytes: bytes) -> str:
+        """Upload one source or mask PNG as a uniquely named Cloud input.
+
+        Args:
+            png_bytes: Complete PNG data exported from a temporary GIMP image.
+
+        Returns:
+            The Cloud filename to place in the LoadImage node.
+
+        Raises:
+            ComfyCloudError: If the PNG is invalid, oversized, or upload fails.
+        """
+        if not isinstance(png_bytes, bytes) or not png_bytes.startswith(
+            b"\x89PNG\r\n\x1a\n"
+        ):
+            raise ComfyCloudError("The input image could not be encoded as PNG.")
+        if len(png_bytes) > MAX_IMAGE_BYTES:
+            raise ComfyCloudError("The input PNG exceeds Cloud's 50 MB limit.")
+
+        boundary = f"----GimpComfyCloud{uuid.uuid4().hex}"
+        filename = f"gimp-input-{uuid.uuid4().hex}.png"
+        body = b"".join(
+            (
+                f"--{boundary}\r\n".encode("ascii"),
+                b'Content-Disposition: form-data; name="type"\r\n\r\n',
+                b"input\r\n",
+                f"--{boundary}\r\n".encode("ascii"),
+                (
+                    f'Content-Disposition: form-data; name="image"; '
+                    f'filename="{filename}"\r\n'
+                ).encode("ascii"),
+                b"Content-Type: image/png\r\n\r\n",
+                png_bytes,
+                b"\r\n",
+                f"--{boundary}--\r\n".encode("ascii"),
+            )
+        )
+        response = self._request_json(
+            "/api/upload/image",
+            method="POST",
+            body=body,
+            content_type=f"multipart/form-data; boundary={boundary}",
+        )
+        name = response.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name) > 1024:
+            raise ComfyCloudError("Comfy Cloud did not return an uploaded image name.")
+        return name.strip()
+
+    def cancel_job(self, job_id: str) -> dict[str, Any]:
+        """Request cancellation of one Cloud job through the official v2 API.
+
+        The response reports the current remote state, not proof that execution has
+        stopped. Callers must poll the original job until it reaches a terminal state.
+
+        Args:
+            job_id: Identifier returned by the workflow submission.
+
+        Returns:
+            The current job object returned by Comfy Cloud.
+
+        Raises:
+            ComfyCloudError: If the identifier or cancellation request is invalid.
+        """
+        if not job_id:
+            raise ComfyCloudError("Cannot cancel a job without an identifier.")
+        quoted_id = urllib.parse.quote(job_id, safe="")
+        return self._request_json(
+            f"/api/v2/jobs/{quoted_id}/cancel",
+            method="POST",
+            authentication="bearer",
+        )
+
     def generate(
         self,
         workflow: dict[str, Any],
         total_timeout: float = 900.0,
         poll_interval: float = 2.0,
         progress: Callable[[str], None] | None = None,
+        cancel_requested: Callable[[], bool] | None = None,
+        input_image_png: bytes | None = None,
+        mask_image_png: bytes | None = None,
     ) -> bytes:
-        """Submit one workflow, poll its job, and download one PNG image.
+        """Upload optional source/mask PNGs, submit once, and download one PNG.
 
-        Submission is never automatically retried, preventing accidental duplicate
-        jobs. Any polling or download failure ends this generation attempt.
+        Submission, uploads, and cancellation are never automatically retried. When
+        requested, cancellation is sent once for the submitted job, then polling
+        continues until Cloud confirms a terminal state. Any request failure ends
+        this attempt.
         """
+        load_images = [
+            node
+            for node in workflow.values()
+            if isinstance(node, dict) and node.get("class_type") == "LoadImage"
+        ]
+        load_masks = [
+            node
+            for node in workflow.values()
+            if isinstance(node, dict) and node.get("class_type") == "LoadImageMask"
+        ]
+        if mask_image_png is not None and input_image_png is None:
+            raise ComfyCloudError("A selection mask requires an active-layer image.")
+        if input_image_png is not None and (
+            len(load_images) != 1 or not isinstance(load_images[0].get("inputs"), dict)
+        ):
+            raise ComfyCloudError("The image workflow has no valid LoadImage node.")
+        if load_masks and mask_image_png is None:
+            raise ComfyCloudError("The inpainting workflow requires a selection mask.")
+        if mask_image_png is not None and (
+            len(load_masks) != 1 or not isinstance(load_masks[0].get("inputs"), dict)
+        ):
+            raise ComfyCloudError("The inpainting workflow has no valid LoadImageMask.")
+
+        uploads = []
+        if input_image_png is not None:
+            uploads.append((input_image_png, "active layer", load_images[0]))
+        if mask_image_png is not None:
+            uploads.append((mask_image_png, "selection mask", load_masks[0]))
+        for png_bytes, label, node in uploads:
+            if cancel_requested is not None and cancel_requested():
+                raise ComfyCloudError("Generation cancelled before image upload.")
+            if progress is not None:
+                progress(f"Uploading the {label} to Comfy Cloud…")
+            node["inputs"]["image"] = self.upload_image(png_bytes)
+        if uploads and cancel_requested is not None and cancel_requested():
+            if progress is not None:
+                progress("Cancellation will be sent after submission…")
         if progress is not None:
             progress("Submitting generation to Comfy Cloud…")
         response = self._request_json(
@@ -162,23 +511,48 @@ class ComfyCloudClient:
 
         deadline = time.monotonic() + total_timeout
         quoted_id = urllib.parse.quote(job_id, safe="")
+        cancellation_sent = False
         while time.monotonic() < deadline:
+            if (
+                cancel_requested is not None
+                and cancel_requested()
+                and not cancellation_sent
+            ):
+                if progress is not None:
+                    progress("Sending cancellation request to Comfy Cloud…")
+                try:
+                    self.cancel_job(job_id)
+                except ComfyCloudError as error:
+                    raise ComfyCloudError(
+                        f"Cancellation request failed: {error} The Cloud job may "
+                        "still be running; check Comfy Cloud before generating again."
+                    ) from None
+                cancellation_sent = True
+                if progress is not None:
+                    progress("Cancellation sent; waiting for Cloud confirmation…")
+
             job = self._request_json(f"/api/jobs/{quoted_id}")
             status = job.get("status")
             if status == "completed":
                 if progress is not None:
-                    progress("Downloading generated image…")
+                    progress("Downloading generated PNG…")
                 filename = first_output_filename(job)
                 return self._download_png(filename)
-            if status in {"failed", "cancelled"}:
+            if status in {"failed", "cancelled", "canceled"}:
                 detail = job.get("execution_error")
                 message = detail.get("message") if isinstance(detail, dict) else None
                 suffix = f": {message}" if isinstance(message, str) and message else ""
-                raise ComfyCloudError(f"Comfy Cloud generation {status}{suffix}")
+                if status in {"cancelled", "canceled"}:
+                    raise ComfyCloudError("Comfy Cloud confirmed job cancellation.")
+                raise ComfyCloudError(f"Comfy Cloud generation failed{suffix}")
             if status not in {"pending", "in_progress"}:
                 raise ComfyCloudError("Comfy Cloud returned an unknown job status.")
-            if progress is not None:
-                progress("Generating…" if status == "in_progress" else "Waiting in queue…")
+            if progress is not None and not cancellation_sent:
+                progress(
+                    "Cloud is generating the image…"
+                    if status == "in_progress"
+                    else "Waiting in the Cloud queue…"
+                )
             time.sleep(min(poll_interval, max(0.0, deadline - time.monotonic())))
 
         raise ComfyCloudError(
@@ -187,18 +561,35 @@ class ComfyCloudClient:
         )
 
     def _request_json(
-        self, path: str, payload: dict[str, Any] | None = None, method: str = "GET"
+        self,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        method: str = "GET",
+        authentication: str = "api_key",
+        body: bytes | None = None,
+        content_type: str | None = None,
     ) -> dict[str, Any]:
-        """Perform one bounded JSON request against the fixed Cloud origin."""
-        data = None
+        """Perform one bounded, authenticated JSON or multipart Cloud request."""
+        if payload is not None and body is not None:
+            raise ValueError("A request cannot combine JSON and multipart bodies.")
+        data = body
         headers = {"Accept": "application/json"}
         if payload is not None:
             data = json.dumps(payload).encode("utf-8")
             headers["Content-Type"] = "application/json"
+        elif body is not None:
+            if not content_type:
+                raise ValueError("A multipart request requires its content type.")
+            headers["Content-Type"] = content_type
         request = urllib.request.Request(
             CLOUD_ORIGIN + path, data=data, headers=headers, method=method
         )
-        request.add_header("X-API-Key", self._api_key)
+        if authentication == "api_key":
+            request.add_header("X-API-Key", self._api_key)
+        elif authentication == "bearer":
+            request.add_header("Authorization", f"Bearer {self._api_key}")
+        else:
+            raise ValueError("Unsupported Cloud authentication scheme.")
         try:
             with self._opener.open(request, timeout=self._request_timeout) as response:
                 raw = self._read_limited(response, MAX_JSON_BYTES)
@@ -209,9 +600,7 @@ class ComfyCloudClient:
             try:
                 parsed = json.loads(detail)
                 if isinstance(parsed, dict):
-                    detail = str(
-                        parsed.get("message") or parsed.get("error") or parsed
-                    )
+                    detail = str(parsed.get("message") or parsed.get("error") or parsed)
             except json.JSONDecodeError:
                 pass
             raise ComfyCloudError(
@@ -239,7 +628,9 @@ class ComfyCloudClient:
                 image = self._read_limited(response, MAX_IMAGE_BYTES)
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             reason = getattr(error, "reason", error)
-            raise ComfyCloudError(f"Could not download the generated image: {reason}") from None
+            raise ComfyCloudError(
+                f"Could not download the generated image: {reason}"
+            ) from None
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise ComfyCloudError("The generated output was not a PNG image.")
         return image

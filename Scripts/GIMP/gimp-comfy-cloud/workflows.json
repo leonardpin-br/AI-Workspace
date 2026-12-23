@@ -1,0 +1,36 @@
+{
+  "workflows": [
+    {
+      "id": "sdxl-turbo-reference",
+      "name": "SDXL Turbo - Reference",
+      "description": "The supplied SDXL Turbo graph with its original 1024 x 1024, 20-step, CFG 7 defaults.",
+      "file": "workflow.json",
+      "defaults": {
+        "width": 1024,
+        "height": 1024,
+        "seed": 0,
+        "random_seed": true,
+        "steps": 20,
+        "cfg": 7.0,
+        "sampler_name": "euler",
+        "scheduler": "normal"
+      }
+    },
+    {
+      "id": "sdxl-turbo-fast",
+      "name": "SDXL Turbo - Fast",
+      "description": "The same SDXL Turbo graph with faster 512 x 512, 4-step, CFG 1 defaults.",
+      "file": "workflow-fast.json",
+      "defaults": {
+        "width": 512,
+        "height": 512,
+        "seed": 0,
+        "random_seed": true,
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "normal"
+      }
+    }
+  ]
+}

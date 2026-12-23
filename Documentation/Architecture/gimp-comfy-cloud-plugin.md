@@ -11,19 +11,27 @@ plugin documentation.
 
 ## 2. Status and Scope
 
-The initial implementation provides a minimal text-to-image workflow:
+The implementation provides configurable text-to-image, image-to-image, and
+selection-mask inpainting with a choice of saved Cloud workflows and bundled fallbacks:
 
-1. The user enters a positive prompt in GIMP.
-2. The plugin prepares a bundled ComfyUI API-format workflow.
-3. The workflow is submitted to Comfy Cloud over authenticated HTTPS.
+1. The user selects a workflow, enters prompts, and adjusts generation controls in GIMP.
+2. The plugin validates the selection and prepares its ComfyUI API-format workflow.
+3. For image-input workflows, explicit consent unlocks Generate. Image-to-image uploads
+   a temporary PNG copy of the selected active layer. Inpainting additionally exports
+   and uploads a separate PNG mask derived from the current selection; its consent text
+   explicitly names both assets.
 4. The plugin polls the resulting Cloud job.
 5. The generated PNG is downloaded and validated.
-6. The image is inserted into the original GIMP image as a new layer. If no image
-   was active, it opens as a new GIMP image.
+6. The downloaded PNG enters bounded dialog-local session history and is inserted into
+   the original GIMP image as a new layer. If no image was active, it opens as a new image.
+7. While the dialog remains open, the user can preview a retained result and explicitly
+   insert it again locally without another Cloud request.
 
-The plugin does not currently provide image upload, image-to-image generation,
-inpainting, workflow selection, generation history, persistent settings, local
-ComfyUI support, or Cloud job cancellation.
+The dialog reports elapsed time and job stages, and can request cancellation of the
+specific submitted Cloud job. The plugin does not currently provide persistent history,
+persistent settings, local ComfyUI support, or general-purpose editor-workflow conversion.
+No bundled inpainting graph is included; a compatible separately saved Cloud workflow
+is required.
 
 The implementation is independent of AI agent platforms and MCP clients. Its runtime
 dependencies are GIMP 3 with Python and GTK support, a Comfy Cloud account, and the
@@ -38,18 +46,32 @@ The authoritative source directory is:
 | File | Responsibility |
 | --- | --- |
 | `gimp-comfy-cloud.py` | GIMP procedure registration, GTK dialog, thread coordination, and image import |
-| `comfy_cloud.py` | Workflow preparation, HTTPS transport, job polling, output extraction, and PNG validation |
+| `comfy_cloud.py` | Workflow preparation, PNG upload, HTTPS transport, job polling, output extraction, and PNG validation |
+| `workflows.py` | Bundled catalog loading, narrow editor-to-API conversion, remote validation, workflow definitions, and generation defaults |
+| `history.py` | Immutable result metadata and bounded newest-first in-memory PNG retention |
+| `workflows.json` | Ordered display catalog mapping names and defaults to local JSON graphs |
 | `workflow.json` | Self-contained copy of the user-provided API-format workflow |
-| `tests/test_comfy_cloud.py` | Offline unit tests that do not contact Comfy Cloud |
+| `workflow-fast.json` | Lower-step, smaller-default derivative of the supplied workflow |
+| `tests/test_comfy_cloud.py` | Offline workflow-preparation and HTTP-client tests |
+| `tests/test_workflows.py` | Offline catalog, selection, and graph-validation tests |
+| `tests/test_history.py` | Offline history retention, eviction, metadata, and cleanup tests |
 | `README.md` | Installation, configuration, privacy, usage, and testing instructions |
+
+`Scripts/GIMP/package_comfy_cloud.py` builds the installable archive from an explicit
+manifest. It uses only the Python standard library, requires `AI_WORKSPACE`, refuses to
+overwrite an existing ZIP, records the main plugin's executable mode, and excludes tests,
+caches, credentials, account data, generated images, and session history. Its output is
+`Exports/GIMP/gimp-comfy-cloud.zip`, containing one `gimp-comfy-cloud` folder with the
+runtime modules, workflow catalog, both graphs, and README.
 
 A copy under GIMP's plug-ins directory is an installation artifact, not the
 authoritative workspace source. Changes should be made in the source directory and
 then deliberately installed. The installed copy and source must not be assumed to
 be synchronized without verification.
 
-The bundled workflow was copied from `Assets/Reference/Krita_Test.json`. The original
-reference asset remains unchanged.
+The reference workflow was copied from `Assets/Reference/Krita_Test.json`. The original
+reference asset and its packaged copy remain unchanged. The fast workflow changes only
+its default dimensions, steps, and CFG; both graphs use the same checkpoint.
 
 ## 4. Component Responsibilities
 
@@ -62,9 +84,37 @@ input and interactive document handling.
 
 ### 4.2 GTK dialog
 
-`ComfyCloudDialog` owns the prompt, status display, Generate button, and generation
-state for one invocation. It prevents duplicate submissions by disabling Generate
-and the prompt while a request is active.
+`ComfyCloudDialog` owns the grouped Cloud/bundled workflow selector, on-demand Refresh,
+positive and negative prompts, image dimensions, fixed-or-random seed controls, sampler
+settings, image-input consent and denoise controls, status and elapsed-time displays,
+Generate and Cancel job buttons, and generation
+state for one invocation. Refresh uses a separate daemon worker and main-thread completion
+callbacks. It disables Generate and the selector until completion, never calls generation,
+and never overlaps an active generation. Its result replaces only the Cloud group;
+selection is tracked by stable definition identifier, prompts are preserved, and current
+controls are retained when the selected workflow survives. Errors retain the existing
+catalog and bundled fallbacks. Closing is also blocked while a refresh is active.
+
+Workflow descriptions explain the available choices. Selecting a workflow applies its
+generation defaults without clearing prompts. Both prompts use dark, muted green/red
+backgrounds, light text, and explicit selection colors. Sampler settings use an
+expandable section, and the complete form is scrollable to remain usable in a smaller
+window. The dialog prevents duplicate submissions and setting changes by disabling all
+generation controls while a request is active. Settings are retained only for the
+current dialog. Selecting an image-input definition exposes the denoise control and an
+explicit active-layer upload-consent checkbox, disables dimensions, and blocks Generate
+until consent is checked. Inpainting definitions share the image-input controls but use
+a privacy warning and consent label that explicitly name both the active layer and
+selection mask. Changing workflows clears consent. Text-only definitions retain the
+previous privacy message and dimension controls.
+
+A main-thread GLib timer updates elapsed time once per second using a monotonic clock;
+the final value remains visible after the attempt ends. Status messages distinguish
+submission, queueing, running, download, and cancellation confirmation. Cancel job sets
+a thread-safe event and becomes insensitive after one click. The network worker observes
+the event and sends one cancellation request for the submitted job. Polling then
+continues until Cloud confirms a terminal state. Closing remains blocked throughout the
+local attempt, including cancellation confirmation.
 
 Generate is intentionally an ordinary GTK button connected to the `clicked` signal.
 It must not be implemented as a dialog-response button. A response would end
@@ -76,25 +126,109 @@ Close is the dialog-closing action. Closing is blocked while generation is activ
 so that the plugin process remains alive and the result does not arrive without its
 intended dialog and document context.
 
+The Session history expander contains a newest-first selector, in-memory preview, and an
+explicit Insert selected result button. History controls are disabled during generation
+and Refresh. Selecting an entry does not alter prompts, sampler controls, or the document.
+Closing the dialog invokes a destroy handler that releases all retained entries.
+
 ### 4.3 Cloud client
 
-`ComfyCloudClient` is independent of GIMP and GTK. It performs one workflow
-submission, polls the corresponding job, extracts the first output filename, and
-downloads one PNG. It has no document-modification responsibility.
+`ComfyCloudClient` is independent of GIMP and GTK. It reads the UUID-keyed saved Cloud
+library, retrieves and validates compatible saved graphs, optionally uploads one source
+PNG and then one mask PNG through multipart `POST /api/upload/image`, performs one workflow
+submission,
+polls the corresponding job, optionally requests its cancellation once, extracts the first
+output filename, and downloads one PNG. Library listing reads at most five 100-record pages
+and reports truncation. Individual content or conversion failures skip only that workflow;
+listing transport failure aborts that refresh. None of these library operations submits a job.
+The converter import is local to the loading method to avoid a module-import cycle.
 
-### 4.4 Workflow preparation
+Cancellation uses the
+job-specific Comfy API v2 operation with bearer authentication; a successful request
+is not treated as confirmation of a stopped job. For inpainting, missing mask data is rejected before source upload. A failed source or
+mask upload prevents submission; an already uploaded source remains remote if the
+subsequent mask upload fails. The client has no document-modification responsibility.
 
-`prepare_workflow` deep-copies the bundled workflow before every generation. It:
+### 4.4 Workflow catalog
 
-- Validates that the prompt is non-empty and within the accepted length.
+`workflows.json` is the ordered catalog of bundled graphs. Each entry defines a unique
+identifier, display name, description, local JSON filename, and generation defaults.
+`load_workflow_catalog` loads and validates every entry when the dialog opens. It
+rejects empty catalogs, duplicate identifiers or names, unknown default fields, invalid
+settings, missing or malformed JSON, unsupported graph structures, and file references
+outside the plugin directory.
+
+`WorkflowDefinition` combines the immutable metadata and defaults with the loaded graph.
+The dialog retains the catalog for one invocation and passes the selected definition's
+graph to workflow preparation. No Cloud workflow-creation API is involved.
+
+Cloud saved records are loaded from `/api/workflows`, then their latest content is read
+from `/api/workflows/{UUID}/content`, matching the official Comfy CLI implementation.
+`workflow_from_cloud_document` validates API-format graphs directly. For editor documents,
+`convert_editor_workflow` supports one CheckpointLoaderSimple, KSampler, VAEDecode, and
+SaveImage or SaveImageWebsocket plus two CLIPTextEncode nodes. The latent path is either
+one EmptyLatentImage for text-to-image, one LoadImage plus one VAEEncode for
+image-to-image, or one LoadImage plus one LoadImageMask plus one VAEEncodeForInpaint
+for inpainting. The inpainting mask uses LoadImageMask's red channel, and the encoder's
+pixels, vae, and mask inputs connect respectively to LoadImage, CheckpointLoaderSimple,
+and LoadImageMask. Editor-only upload widgets are omitted for both input node types.
+It validates fixed widget layouts, unique node/link IDs, input connections,
+checkpoint/decoder/output topology, active executable nodes, and the existing preparation
+contract. Current editor documents may represent widget settings as additional unlinked
+input descriptors; these are checked against the fixed widget layout and omitted from API
+inputs. Zero-widget nodes may omit `widgets_values`. Disconnected MarkdownNote annotations
+are ignored. Unknown or bypassed executable nodes and additional links are rejected. This
+is intentionally not a general ComfyUI/custom-node converter.
+
+Cloud workflow names become in-memory remote identifiers; bundled IDs remain namespaced
+by their existing `sdxl-...` names. Remote dimensions and sampler defaults come from graph
+inputs/widgets. Random seed remains enabled regardless of the saved seed. Only generation
+applies new prompt text, so opening the library does not overwrite prompts.
+
+### 4.5 Workflow preparation
+
+`GenerationSettings` is an immutable data object containing the prompts, dimensions,
+optional fixed seed, steps, CFG, sampler name, scheduler, denoise, and optional uploaded
+input-image name and optional uploaded input-mask name. A `None` seed requests
+cryptographically secure random selection; a fixed seed is used verbatim.
+
+`prepare_workflow` validates all settings before network activity and deep-copies the
+bundled workflow before every generation. It:
+
+- Requires a positive prompt and bounds both prompt lengths.
+- Validates dimensions as multiples of 8 from 64 through 4096 pixels.
+- Validates the seed, steps, CFG, and named sampler settings.
 - Requires exactly one `KSampler` node.
-- Locates the positive `CLIPTextEncode` node through the sampler's positive input.
-- Sets the positive prompt without modifying the source workflow.
-- Replaces an existing seed with a random seed.
+- Resolves the positive, negative, and latent-image nodes through the sampler's links.
+  EmptyLatentImage receives dimensions; VAEEncode must instead link to LoadImage and the
+  checkpoint VAE, and LoadImage receives the uploaded Cloud filename.
+  VAEEncodeForInpaint additionally requires a LoadImageMask mask link using the red
+  channel, puts the uploaded mask filename in that node, and preserves grow_mask_by.
+- Applies prompts, seed, steps, CFG, sampler name, scheduler, and denoise without modifying
+  the source workflow.
 - Converts `SaveImageWebsocket` output nodes to `SaveImage` and sets a filename prefix.
+
+The GTK dialog constrains ordinary input to the same ranges, while the independent
+workflow-layer validation remains authoritative. Sampler and scheduler names are
+editable; their server-side availability can only be established by Comfy Cloud.
 
 The output conversion allows the result to be retrieved through the Cloud job and
 file APIs without a WebSocket connection.
+
+### 4.6 Session history
+
+`SessionHistory` is independent of GIMP, GTK, and the Cloud client. It stores immutable
+`HistoryEntry` objects containing only compressed PNG bytes, workflow display name,
+positive-prompt label, creation time, and optional result offset. It has no credential,
+API-key, account, client, filesystem, or network fields or operations.
+
+History is newest-first and bounded to 8 entries and 64 MiB of compressed PNG bytes.
+Adding an entry evicts oldest entries until both limits hold; an individually oversized
+or non-PNG value is rejected without changing existing history. The dialog records a
+successfully downloaded result before its first import, allowing an explicit insertion
+retry after import failure. Reinsertion uses the entry's original offset and a temporary
+PNG that is deleted afterward. It does not invoke the Cloud client or restore generation
+controls. The destroy handler clears entries and resets the byte count.
 
 ## 5. Execution and Threading Model
 
@@ -103,29 +237,42 @@ Only GIMP's main thread may perform GTK operations or modify GIMP images.
 ```text
 Main thread                         Worker thread
 -----------                         -------------
-Open dialog
+Open dialog and validate workflow catalog
+Select workflow and apply its defaults
 Click Generate
-Prepare workflow
-Disable controls
-Start worker ---------------------> Submit POST /api/prompt
+Export temporary active-layer PNG only for an image-input workflow
+For inpainting, also export the selection as a matching temporary mask PNG
+Prepare selected workflow
+Disable controls and start monotonic elapsed-time timer
+Start worker ---------------------> Optional source POST /api/upload/image
+                                    Optional mask POST /api/upload/image
+                                    Submit POST /api/prompt
                                     Poll GET /api/jobs/{job_id}
 Display status <------------------- GLib.idle_add status callback
+Update elapsed time                 (Optional cancellation event)
+                                    POST /api/v2/jobs/{job_id}/cancel
+                                    Continue polling for terminal state
                                     Download GET /api/view
 Schedule completion <-------------- GLib.idle_add completion callback
+Retain PNG in bounded in-memory history
 Import PNG
 Insert layer or open image
-Enable controls
+Stop elapsed timer and enable controls
 ```
 
 The worker catches failures and schedules a main-thread failure callback. Successful
 completion schedules a main-thread import callback. The completion callbacks return
 `False` so GLib does not repeat them.
 
+An explicit Refresh similarly runs `load_saved_workflows` in a daemon worker. Its success
+or failure callback runs through `GLib.idle_add` and returns `False`. Refresh and generation
+are mutually exclusive in one dialog; no polling or automatic retry is used for the library.
+
 The network worker is a daemon thread because it must not outlive the plugin process.
 The busy-dialog protection is therefore part of the execution model, not merely a
-visual preference. Future cancellation or persistent-background execution would
-require an explicit lifecycle redesign rather than simply allowing the dialog to
-close.
+visual preference. Cancellation does not close the dialog or terminate the worker;
+Cloud must confirm a terminal state first. Persistent-background execution would
+require an explicit lifecycle redesign rather than simply allowing the dialog to close.
 
 ## 6. Comfy Cloud Interface
 
@@ -133,13 +280,25 @@ The fixed Cloud origin is `https://cloud.comfy.org`.
 
 | Operation | Interface |
 | --- | --- |
+| List saved workflow records | `GET /api/workflows?limit=100&offset=...&sort=update_time&order=desc` |
+| Retrieve latest saved workflow content | `GET /api/workflows/{workflow_uuid}/content` |
+| Upload active-layer or selection-mask PNG | `POST /api/upload/image` (multipart, unique filename, type=input) |
 | Submit workflow | `POST /api/prompt` |
 | Retrieve job state and outputs | `GET /api/jobs/{job_id}` |
+| Request cancellation of the submitted job | `POST /api/v2/jobs/{job_id}/cancel` |
 | Download generated PNG | `GET /api/view?filename=...&type=output` |
 
-Authentication uses the `X-API-Key` header. Accepted job states are `pending`,
-`in_progress`, `completed`, `failed`, and `cancelled`. Unknown states are treated as
-errors rather than ignored.
+The existing v1 operations, including saved-workflow listing/content, use `X-API-Key`;
+job-specific v2 cancellation uses
+`Authorization: Bearer <api-key>` against the same fixed Cloud origin. Both credential
+headers are stripped on redirects. The older `POST /api/interrupt` operation is not
+used because it interrupts all running jobs for the authenticated user.
+
+Accepted job states are `pending`, `in_progress`, `completed`, `failed`, `cancelled`,
+and `canceled`; the spelling difference accommodates v1 and v2 records. Unknown states
+are treated as errors rather than ignored. Cancellation success means that the request
+was accepted and returns a current job object; only a terminal canceled/cancelled poll
+result confirms cancellation.
 
 The implementation deliberately uses HTTPS polling instead of the WebSocket output
 mechanism used by the Krita reference. This avoids a WebSocket dependency and avoids
@@ -149,18 +308,35 @@ placing the API token in a WebSocket URL query parameter.
 
 ### 7.1 Data sent externally
 
-The current plugin sends the positive prompt and workflow to Comfy Cloud. It does
-not upload the active GIMP document, its layers, its selection, or its XCF project.
+Text-to-image sends the positive prompt, negative prompt, generation settings, and workflow
+to Comfy Cloud without uploading document pixels. Image-to-image additionally sends a PNG
+copy of exactly one selected regular layer, but only after its privacy warning is visible
+and the user checks the consent control. Inpainting additionally uploads a separate
+selection-mask PNG, and its consent control explicitly names both assets. The XCF and
+other layers are not uploaded. The active layer is copied into a temporary image,
+flattened there, exported to a temporary PNG, and read into memory. For the mask, the
+source image's Selection drawable is copied into a temporary grayscale image, flattened
+against black, cropped using the active layer's offset, flattened again, and exported.
+The selection must be non-empty and overlap the layer; white and gray values represent
+full and partial replacement. Temporary objects are removed without intentionally
+flattening, cropping, saving, or changing the selection of the source document.
 
-The UI communicates this boundary to the user. Any future image-to-image or
-inpainting feature changes that boundary and requires a new explicit privacy review.
+Cloud's upload limits are 50 MiB, 16,384 pixels per edge, and 67,108,864 pixels. Uploaded
+assets remain remote Cloud content; closing the dialog does not request their deletion.
+If the mask upload fails after a successful source upload, no generation is submitted,
+but the source remains uploaded remotely.
 
 ### 7.2 Credential handling
 
-The API key is read from `COMFY_CLOUD_API_KEY`. It is not written to the workflow,
-source code, workspace configuration, or plugin settings.
+The API key is read from `COMFY_CLOUD_API_KEY`. It is sent only in the documented
+Cloud authentication headers and is not written to the workflow, source code,
+workspace configuration, or plugin settings.
 
-The key must be configured in the environment from which GIMP is launched. An agent,
+The key must be configured in the environment from which GIMP is launched. In the
+workspace's Linux integration, the desktop launcher runs
+`Scripts/GIMP/start_gimp_comfy.sh`, which retrieves the encrypted secret from GNOME
+Keyring using `secret-tool` and exports it to the Flatpak GIMP process. The plugin
+remains independent of that launcher and secret-storage implementation. An agent,
 terminal, desktop launcher, Flatpak, and GIMP process do not necessarily share an
 environment.
 
@@ -172,36 +348,59 @@ plaintext workspace storage.
 
 - Only HTTPS is accepted, including redirects.
 - Standard TLS certificate verification is retained.
-- The API key header is removed from redirected requests, including redirects to
-  signed download URLs.
+- The API key and bearer authorization headers are removed from redirected requests,
+  including redirects to signed download URLs.
 - Requests have individual timeouts, and generation has a total timeout.
 - JSON responses are limited to 2 MiB.
 - Image downloads are limited to 50 MiB.
 - Only PNG output with a valid PNG signature is accepted.
 - Downloaded content remains external content and is decoded by GIMP during import.
 
+### 7.4 Local result retention
+
+History stores downloaded PNGs and limited display/placement metadata only in process
+memory. It never serializes or persists the API key, Cloud client, or account details.
+Preview decoding and entry selection are local. Explicit reinsertion uses a temporary
+PNG solely for GIMP's import API and removes it afterward. History is not written to a
+history database or promised across invocations. This local retention does not delete or
+alter remote Cloud content.
+
 ## 8. Document Integrity
 
 For an existing image, the plugin retains the image reference captured when the
 dialog opens. The result is loaded with `Gimp.file_load_layer`, named `Comfy Cloud`,
-centered on the canvas, and inserted at the top of the layer stack. Existing layers
-are not replaced or flattened. Insertion is enclosed in one GIMP undo group.
+placed at the source layer's original offset for image-input workflows, centered for
+text-to-image, and inserted at the top of the layer stack. Existing layers are not
+replaced or flattened. Insertion is enclosed in one GIMP undo group.
 
 If no image was active, the downloaded PNG is loaded as a new image, its layer is
 named `Comfy Cloud`, and a new display is created.
 
 The plugin does not save the XCF project automatically. Temporary downloaded PNG
 files are removed after the import attempt. If import fails after Cloud generation,
-the UI reports that distinction; it does not claim that the document was changed.
+the UI reports that distinction and points to the retained history entry. History
+reinsertion is also one undo group for an existing image and occurs only after an explicit
+button click; previewing or selecting an entry does not modify the document.
 
 ## 9. Failure and Retry Policy
 
-Workflow submission is never automatically retried. An uncertain submission may
-have created a billable remote job, so repeating it could create duplicates.
+Cloud refresh is explicitly requested and is never automatically retried. A listing
+failure retains the current catalog. Individual unreadable or unsupported saved workflows
+are counted and skipped. Refresh performs only reads and never submits a generation.
 
-Polling or download failures end the current attempt. A total timeout does not prove
-that the remote job stopped. The user is instructed to check Comfy Cloud before
-submitting again.
+Active-layer and mask uploads and workflow submission are never automatically retried.
+A failed upload does not submit a generation. Missing mask data is rejected before source
+upload; a mask-upload failure can leave an already uploaded source remote. An uncertain
+submission may have created a billable
+remote job, so repeating it could create duplicates. Cancellation is also sent at most
+once per local attempt; its failure is not retried. Cancellation requested before upload
+prevents both upload and submission; a request during upload is deferred until submission
+because the plugin cannot cancel a job before Cloud returns its identifier.
+
+Polling, cancellation, or download failures end the current attempt. A failed or timed
+out cancellation request and a total timeout do not prove that the remote job stopped.
+The UI warns that the job may still be running and instructs the user to check Comfy
+Cloud before submitting again.
 
 Errors are presented in the dialog when it remains open. Failures are distinguished
 from successful generation and successful document import. No automatic document
@@ -211,22 +410,264 @@ repair or layer recreation is attempted.
 
 The following checks have been completed:
 
-- Six offline unit tests pass.
-- Python compilation checks pass for the plugin and Cloud client.
-- The packaged workflow was verified to match the reference JSON.
+- Fifty-six offline unit tests pass, including generation controls, bounded history,
+  workflow catalogs,
+  saved-library pagination/content loading, narrow text/image-to-image/inpainting
+  conversion, red-channel validation, current editor widget descriptors, WebSocket output
+  conversion, multipart source/mask upload, upload-before-submission ordering,
+  source/mask-upload failure and pre-upload cancellation guards, status stages, and
+  cancellation behavior.
+- The official Comfy CLI SD 1.5 editor fixture converts successfully, with its seven
+  executable nodes retained and disconnected MarkdownNote annotations ignored.
+- Python compilation checks pass for the plugin, Cloud client, catalog, and tests.
+- Black formatting checks pass for the Python source and tests.
+- The packaged reference workflow was verified to match the original reference JSON.
+- Both catalog entries and their defaults are loaded and validated by offline tests.
 - The Generate dialog-response defect was corrected, and the source was checked to
   ensure that Generate no longer uses that response.
-- The installed corrected plugin file was compared with the corrected source.
-- The user verified that a real Comfy Cloud generation appeared in a new GIMP layer.
+- The installed plugin files, including the workflow catalog and both graphs, were
+  compared with the authoritative source.
+- The user verified that the initial version's real Comfy Cloud generation appeared
+  in a new GIMP layer.
+- A subsequent real integration test of the generation controls succeeded in GIMP
+  3.2.8 in the Linux environment. Exactly one Cloud submission was made, with no
+  automatic retry or duplicate submission.
 
-The real integration was exercised in GIMP 3.2.8 in the Linux environment. This does
-not establish compatibility with every GIMP 3 release, operating system, workflow,
-or Comfy Cloud response. Windows compatibility and repeated real-world generation
-remain separate validation activities.
+The integration test used a separate, unsaved 512 × 512 image and these settings:
 
-Offline tests cover prompt validation, source-workflow preservation, output-node
-conversion, seed generation, output extraction, HTTPS authentication headers, and
-API-key exclusion from a tested HTTP error. They do not replace end-to-end testing.
+- Positive prompt: `A minimal red circle centered on a plain white background`.
+- Negative prompt: `text, watermark, frame, shadow, gradient`.
+- Fixed seed `123456`, with random seed disabled.
+- Four steps, CFG `1.0`, sampler `euler`, and scheduler `normal`.
+
+The dialog remained open through submission and queueing, and its generation controls
+were disabled while busy. After completion, GIMP reported two layers: the original
+`Background` and a new `Comfy Cloud` layer above it. Screenshot inspection confirmed
+red circular artwork on a white canvas and that the controls were enabled again.
+Closing the dialog normally ended the plugin process. The test did not modify the
+pre-existing document, and no image was saved or exported.
+
+Integration verification used the GTK interface and GIMP screenshots. The Cloud job
+ID was not exposed or independently queried, and the result was not subjected to a
+separate pixel-level analysis. These checks do not establish compatibility with
+every GIMP 3 release, operating system, workflow, or Comfy Cloud response. Windows
+compatibility and repeated real-world generation remain separate validation
+activities.
+
+Offline tests cover prompt validation, source-workflow preservation, all exposed
+workflow controls, invalid values, required node links, output-node conversion,
+fixed and random seeds, output extraction, HTTPS authentication headers, API-key
+exclusion from a tested HTTP error, catalog contents, duplicate entries, local-file
+constraints, missing files, defaults, and unsupported graphs. They do not replace
+end-to-end testing.
+
+The workflow selector and prompt colors were added after the real integration runs.
+The installed dialog was then opened once in GIMP 3.2.8. Both workflow choices loaded;
+selecting Fast applied 512 × 512 dimensions and preserved the entered positive and
+negative prompts. Screenshot inspection confirmed the dark green and dark red fields
+with readable light text. Programmatic dialog checks also verified the 4-step and CFG
+1.0 defaults and clean dialog destruction. The test dialog was closed without clicking
+Generate, so no new Cloud submission or document modification occurred. These checks
+do not constitute a new Cloud generation test.
+
+For step 3, the installed source was loaded in GIMP's Python environment with mocked
+Cloud responses. Programmatic GTK checks verified the busy controls, one-second elapsed
+timer, single Cancel job request, confirmed-cancelled terminal status, final timer
+shutdown, and clean dialog destruction. No network request or image modification was
+made. The normal installed dialog was also opened once in the running GIMP 3.2.8.
+Screenshot inspection confirmed the darker, less saturated prompt backgrounds, readable
+light text, elapsed-time label, and Generate/Cancel controls. It was closed without
+Generate, leaving the existing two-layer image unchanged. The source and installed
+artifacts were compared after installation.
+
+No real Cloud generation or real remote cancellation was performed for step 3. The
+job-specific v2 endpoint and response semantics are implemented from the official API
+specification, but live service interoperability and billing behavior remain unverified.
+The standalone GTK test produced non-fatal `canberra-gtk-module` and `pk-gtk-module`
+load messages; its functional assertions passed.
+
+For the saved Cloud workflow selector, endpoint paths, response shapes, pagination fields,
+UUID content access, and API-key support were inspected in the official Comfy CLI source.
+A real read-only refresh initially retrieved one editor-format Krita_Test workflow but
+skipped it because it used SaveImageWebsocket and current unlinked widget input descriptors.
+The narrow converter was extended for those known formats, with regression tests. A second
+read-only client validation then loaded one compatible workflow with zero skipped and no
+truncation, recovered its 1024 × 1024, 20-step, CFG 7 defaults, and prepared its output as
+SaveImage. No Cloud workflow was created, changed, or submitted; live execution remains
+separate from this verified library interoperability. An initial standalone GTK harness
+found two initialization-order defects, which were corrected; that harness did not reach
+its refresh assertions and is not counted as successful GTK verification. The normal
+installed dialog was opened in GIMP 3.2.8
+and its workflow menu was inspected visually. The insensitive **Comfy Cloud** and
+**Bundled workflows** headings, both bundled choices, and the separate Refresh button
+were visible; the dark, muted prompt fields retained readable light text. The dialog was
+then closed normally without Refresh or Generate. No Cloud request, submission, or image
+modification occurred, and `test-01.xcf` remained clean with its single Background layer.
+
+After the converter fix was installed, the normal installed dialog was reopened once through
+GIMP's procedure interface and **Refresh** was clicked once. The dialog reported one compatible
+Cloud workflow with no skipped-workflow warning. Its selector showed **Krita_Test** under the
+insensitive **Comfy Cloud** heading, followed by **Bundled workflows** and both bundled choices.
+The selector and dialog were then closed normally without selecting Generate. No Cloud workflow
+was created, changed, or submitted, and `test-01.xcf` remained a clean 1920 × 1080 RGB document
+with one Background layer.
+
+For step 4, all 41 tests ran offline with mocks, no credentials, and no Cloud access. They
+verify the LoadImage/VAEEncode graph mapping, denoise, editor-widget removal, multipart
+upload authentication and limits, exactly one upload before one submission, and that an
+upload failure or pre-upload cancellation prevents submission. The active-layer export
+method was also invoked once in GIMP 3.2.8 against `test-01.xcf`. It returned a valid
+9,064-byte PNG from the selected 1920 × 1080 Background layer; the document still had one
+layer, retained the same selection, and remained clean. The temporary image and PNG were
+removed by the method. No upload, generation, XCF save, or source-layer modification occurred.
+
+A subsequent standalone mocked-dialog check of image-input controls lost its GIMP MCP
+connection, after which the server could not be reached. Its assertions are therefore not
+counted as successful GTK verification. GIMP was not restarted and the check was not repeated.
+
+The user subsequently created the private Cloud workflow `GIMP_Image_to_Image` in another
+session and performed a real image-to-image generation with the installed plugin. The user
+confirmed that a new `Comfy Cloud` layer appeared. This is a successful end-to-end user
+validation of active-layer upload, Cloud execution, output retrieval, and GIMP import for
+that workflow and run. No screenshot, Cloud job ID, or layer metadata was independently
+inspected, and this single run does not separately validate every GTK state, cancellation,
+repeated execution, or other workflow.
+
+The changed Python files, README, and tests were synchronized to GIMP's plug-ins directory;
+byte comparisons also confirmed both bundled graphs and the catalog match the authoritative
+source. This comparison is not a substitute for live execution.
+
+
+For step 5, the plugin added the supported VAEEncodeForInpaint path, separate red-channel
+LoadImageMask conversion, source/mask preparation and upload ordering, inpainting-specific
+privacy/consent text, selection/layer-overlap checks, layer-coordinate mask cropping, and
+source-offset result placement. The source and mask are exported only from temporary
+images. The workflow defaults, including grow_mask_by, remain in the selected graph.
+There is no bundled inpainting workflow and no Cloud workflow was created by this work.
+
+Forty-eight offline tests pass with mocks and no credentials or Cloud access. They include
+the exact source/mask node mapping, grow_mask_by preservation, required red channel,
+source-then-mask upload order, one submission, mask-upload failure, and rejection of a
+missing mask before source upload. Black formatting/checks, Python compilation, JSON
+parsing, Markdown local-link validation, reference-workflow byte identity, and
+`git diff --check` pass. The changed source, tests, README, and this document were
+synchronized as appropriate and the installed plugin files were byte-compared with source.
+
+Initial disposable-image export harnesses failed because their lightweight test objects
+were constructed incorrectly; their temporary images were removed, and those attempts are
+not counted as successful verification. A subsequent user Generate attempt exposed a real
+GIMP 3.2 compatibility defect before network activity: Layer.get_offsets returns a named
+result containing a success flag, offset_x, and offset_y, rather than a two-item tuple.
+All three offset reads now use a helper that returns the two integer fields. The fix also
+applies to ordinary image-to-image result placement.
+
+The corrected installed method was then verified locally against the user's identified
+1920 x 1080 XCF and its selected Comfy Cloud layer. It produced matching 1920 x 1080 source
+and mask PNGs (2,501,730 and 5,602 bytes respectively), preserved selection bounds
+(116,724)-(311,1001), returned black outside and white at the selected center, and recorded
+result offset (0,0). Temporary images/files were removed; the dirty state, two layers, and
+selection remained unchanged. No upload, generation, XCF save, or source-document edit
+occurred. All 48 offline tests still pass, and the corrected plugin was installed and
+byte-compared. Real Cloud execution, output import, and visual inpainting quality remain
+unverified until the user retries through a newly opened plugin dialog.
+
+After reopening the corrected dialog, the user confirmed that the generated layer appeared.
+This is successful end-to-end user validation of source/mask upload, Cloud inpainting,
+output retrieval, and GIMP import. GIMP inspection showed three 1920 x 1080 layers, with
+Comfy Cloud #1 at offset (0,0). Screenshot inspection showed that the woman/background were
+preserved and the requested vase appeared at the verified selection location, but a pale
+halo surrounded the object. This supports correct mask alignment and placement while
+showing imperfect generated content. SDXL Turbo is a general fast checkpoint rather than
+a dedicated inpainting model; model choice, prompt description of the whole replacement
+region, and model-appropriate sampler defaults remain quality-improvement options. No
+further automatic generation or document modification was performed.
+
+The companion Comfy MCP session subsequently inspected the account's 86 available
+CheckpointLoaderSimple model options and found no dedicated SDXL inpainting checkpoint.
+It identified two SD 1.5-era inpainting checkpoints, 512-inpainting-ema.safetensors and
+sd15-lcm-icbinpICantBelieveIts.safetensors. Per the revision prompt, GIMP_Inpainting remains
+unchanged at version 1 with SDXL Turbo; no model revision, upload, or generation occurred.
+Those dedicated SD 1.5 models are not an automatic improvement for the verified 1920 x 1080
+input because their expected operating scale differs, and the supported narrow graph has
+no crop/resize path. Prompt refinement and selection feathering are lower-risk next tests.
+
+The user subsequently created private editor workflow GIMP_Inpainting, ID
+f43f6833-5572-4fdf-ba1c-0e3501da8bfc, version 1, with nine active nodes and twelve
+verified links. A real read-only Refresh through the installed client loaded three
+compatible workflows with zero skipped and no truncation. The library API normalized its
+display name to gimp-inpainting. Direct latest-content retrieval and conversion also
+passed, confirming red-channel LoadImageMask, grow_mask_by 6, four steps, CFG 1.0,
+euler/normal, denoise 1.0, SaveImageWebsocket, placeholder source/mask filenames, and
+removal of editor-only upload widgets. Comfy's upload-selector mapping warnings therefore
+do not prevent plugin conversion. No upload, generation, or document edit occurred.
+
+The GIMP MCP plugin continued to report v0.10.0 against server v0.12.0. No plugin update
+or reinstallation was performed. GIMP was reconnected after its MCP socket became
+unreachable; no application restart was performed by the agent. No further Cloud
+inpainting run was performed after the user-confirmed run documented above.
+
+
+For step 6, the plugin added bounded dialog-local session history without changing any
+Cloud workflow or API contract. Fifty-six offline tests pass without credentials or Cloud
+access, including newest-first retention, original-offset metadata, count and byte
+eviction, invalid/oversized input rejection, clear/reuse behavior, bounded labels, invalid
+limits, and the absence of credential/client fields. Black formatting/checks, Python
+compilation, JSON and documentation-link checks, reference-workflow byte identity, and
+`git diff --check` pass. The new history module, plugin, tests, and README were deliberately
+synchronized to the installation and byte-compared with authoritative source.
+
+A GIMP 3.2.8 mocked GTK integration harness was attempted with a synthetic 64 x 32 PNG,
+a mocked client, and mocked insertion. It returned `Error communicating with GIMP:
+Expecting value: line 1 column 1 (char 0)`; a following state inspection could not connect
+to localhost:9877. The harness is therefore not counted as successful GTK verification.
+It was not retried, GIMP was not restarted, and no real Cloud request was made. The
+pre-existing dirty four-layer XCF was not intentionally modified by implementation or that
+validation attempt.
+
+The user subsequently performed a normal generation and an explicit history reinsertion.
+The plugin automatically inserted Comfy Cloud #1, then Insert selected result inserted
+Comfy Cloud #2 without another Cloud request. Independent GIMP inspection found both at
+1920 x 1080 and offset (0,0), above the earlier Comfy Cloud and original photo layers.
+Temporary-copy PNG export and decoded-pixel hashing verified that layer IDs 17 and 14 are
+pixel-identical, with pixel SHA-256
+784de7e1c571cff7629f837c210e6d9f9d48b811c7b61336aa15a1fffd047029. Their PNG container
+hashes differed, so the verification correctly compared decoded pixels rather than relying
+on compressed-byte identity. Temporary images/files were removed, and the document's dirty
+state and four-layer structure were unchanged by inspection. This is successful end-to-end
+user validation of automatic insertion and explicit local history reinsertion. Preview
+appearance, oldest-entry eviction in the real dialog, and close-time memory release remain
+covered by implementation/offline tests rather than a separate visual or memory-profile
+validation.
+
+For step 7, the menu remains **Generate > Comfy Cloud…**. This preserves the learned
+workflow and an accurate action-oriented top-level menu. An additional AI submenu would
+add depth for one command, while Filters or Tools would describe the action less clearly.
+Only packaging changed; the registration source and all runtime behavior remained intact.
+
+`Scripts/GIMP/package_comfy_cloud.py` created
+`Exports/GIMP/gimp-comfy-cloud.zip` (34,493 bytes, SHA-256
+`627ee002532b2a2f43ba1c90d0bcfd182b2472fb307ececc5fa4286c58d734f4`).
+The archive passed ZIP integrity checking and contains exactly eight safe relative paths
+under one `gimp-comfy-cloud` directory: the main plugin, three runtime support modules,
+the catalog, two bundled graphs, and README. The main plugin retains mode 0755; support
+files retain mode 0644. No tests, caches, credentials, account data, generated images,
+or session-history files are included.
+
+The archive was extracted only into a temporary test directory. All eight extracted files
+were byte-identical to authoritative source, the extracted main plugin was executable, and
+all four extracted Python modules compiled. The 56 offline tests passed against the
+extracted runtime modules with no credentials or Cloud access. A second build invocation
+refused the existing destination and left its SHA-256 unchanged. Black checks, JSON/reference
+identity checks, and `git diff --check` passed. The unchanged Krita_Test reference retained
+SHA-256 `8aaec751fc0197eca97409d8ed8b980fd05b0d79dd477d442277babe6058e795`.
+Temporary extraction files were removed. The updated README was deliberately synchronized
+to the installed plugin and byte-compared; no runtime file or open GIMP document was changed,
+and GIMP was not restarted.
+
+This validates archive construction and extracted-source consistency, not a fresh GIMP
+installation or menu discovery from the ZIP. Installation on other operating systems and
+unzip tools' handling of Unix executable modes remain unverified; Linux users can restore
+the main plugin's executable bit manually if necessary.
 
 ## 11. Design Constraints for Future Changes
 
@@ -243,17 +684,32 @@ revision says otherwise:
 8. Keep the Cloud client testable without GIMP or real credentials.
 9. Keep the plugin independent of AI agent platforms and MCP integrations.
 10. Prefer small, verified increments over a broad plugin framework.
+11. Load bundled workflows only from validated local catalog entries, and validate every
+    local or remote graph against the supported node contract before submission.
+12. Keep Cloud library access on explicit Refresh, preserve bundled fallbacks and prompts,
+    and never submit jobs while listing, retrieving, converting, or selecting workflows.
+13. Require separate, explicit consent for source-layer and selection-mask uploads;
+    preserve the source document and never retry either upload or submission automatically.
 
-Potential enhancements include generation controls, workflow selection, explicit
-Cloud cancellation, and image-editing workflows. Each requires corresponding tests,
-privacy analysis, and lifecycle review; none is implied by the current scope.
+Potential enhancements include a general editor-to-API converter, persistent user
+preferences, and broader workflow support. Each requires corresponding tests, format or privacy analysis,
+and lifecycle review; none is implied by the current narrow converter.
 
 ## 12. References
 
 - [GIMP Python plug-in tutorial](https://developer.gimp.org/resource/writing-a-plug-in/tutorial-python/)
 - [Comfy Cloud API overview](https://docs.comfy.org/development/cloud/api-reference)
 - [Comfy Cloud workflow submission](https://docs.comfy.org/api-reference/cloud/workflow/submit-a-workflow-for-execution)
+- [Comfy Cloud image upload](https://docs.comfy.org/api-reference/cloud/file/upload-an-image-file)
+- [ComfyUI image-to-image tutorial](https://docs.comfy.org/tutorials/basic/image-to-image)
+- [ComfyUI inpainting tutorial](https://docs.comfy.org/tutorials/basic/inpaint)
+- [LoadImageMask node](https://docs.comfy.org/built-in-nodes/LoadImageMask)
+- [VAEEncodeForInpaint node](https://docs.comfy.org/built-in-nodes/VAEEncodeForInpaint)
 - [Comfy Cloud job details](https://docs.comfy.org/api-reference/cloud/job/get-full-job-details)
+- [Comfy API v2 cancellation](https://docs.comfy.org/api-reference/v2/jobs/request-cancellation)
 - [Comfy Cloud file download](https://docs.comfy.org/api-reference/cloud/file/view-a-file)
+- [Comfy Cloud OpenAPI specification](https://docs.comfy.org/openapi-cloud.yaml)
+- [Comfy API v2 OpenAPI specification](https://docs.comfy.org/openapi-v2.yaml)
+- [Comfy CLI saved workflows](https://docs.comfy.org/comfy-cli/getting-started#saved-workflows)
 - [Krita ComfyUI reference project](https://github.com/dacert/krita-comfyui)
 - [GIMP Comfy Tools reference project](https://github.com/nchenevey1/gimp-comfy-tools)
