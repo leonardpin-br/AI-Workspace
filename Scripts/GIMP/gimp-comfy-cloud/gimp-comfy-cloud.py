@@ -25,11 +25,11 @@ from comfy_cloud import (
     ComfyCloudClient,
     ComfyCloudError,
     GenerationSettings,
-    prepare_workflow,
 )
 from history import MAX_HISTORY_BYTES, MAX_HISTORY_ENTRIES, SessionHistory
 from workflows import (
     WorkflowDefaults,
+    prepare_catalog_workflow,
     load_workflow_catalog,
     load_workspace_workflow_catalog,
 )
@@ -775,7 +775,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
                 input_image="pending-upload.png" if selected.image_to_image else None,
                 input_mask="pending-mask.png" if selected.inpainting else None,
             )
-            workflow = prepare_workflow(selected.workflow, settings)
+            workflow = prepare_catalog_workflow(selected.workflow, settings)
         except ComfyCloudError as error:
             self._status.set_text(str(error))
             return

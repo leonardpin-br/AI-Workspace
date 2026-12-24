@@ -16,6 +16,7 @@ PACKAGE_FILES = (
     "gimp-comfy-cloud.py",
     "comfy_cloud.py",
     "workflows.py",
+    "modern_workflows.py",
     "history.py",
     "workflows.json",
     "workflow.json",

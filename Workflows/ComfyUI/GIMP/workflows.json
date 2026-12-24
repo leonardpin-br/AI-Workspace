@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "workflows": [
+    {
+      "id": "gimp-krita-flux3-klein-text-to-image",
+      "name": "GIMP-Krita | Text to Image | FLUX 3 Klein",
+      "description": "Direct-prompt FLUX 3 Klein generation without the prompt-upsampling branch that failed during the first Cloud test.",
+      "file": "gimp-krita-flux3-klein-text-to-image.workflow.v1.json",
+      "version": "official-v1-direct-prompt"
+    },
+    {
+      "id": "gimp-krita-flux1-fill-inpainting",
+      "name": "GIMP-Krita | Inpainting | FLUX.1 Fill",
+      "description": "FLUX Fill inpainting using the active layer and a separate red-channel mask exported from the current GIMP selection.",
+      "file": "gimp-krita-flux1-fill-inpainting.workflow.v1.json",
+      "version": "official-v1-separate-mask"
+    },
+    {
+      "id": "gimp-krita-flux3-klein-image-to-image",
+      "name": "GIMP-Krita | Image to Image | FLUX 3 Klein",
+      "description": "Direct-instruction FLUX 3 Klein reference editing with one explicitly authorized active-layer upload and no demo bounding-box path.",
+      "file": "gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
+      "version": "official-v1-direct-prompt"
+    }
+  ]
+}

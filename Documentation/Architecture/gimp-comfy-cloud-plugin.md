@@ -47,7 +47,8 @@ The authoritative source directory is:
 | --- | --- |
 | `gimp-comfy-cloud.py` | GIMP procedure registration, GTK dialog, thread coordination, and image import |
 | `comfy_cloud.py` | Workflow preparation, PNG upload, HTTPS transport, job polling, output extraction, and PNG validation |
-| `workflows.py` | Bundled/workspace catalog loading, narrow editor-to-API conversion, remote validation, source/version metadata, workflow definitions, and generation defaults |
+| `workflows.py` | Bundled/workspace catalog loading, legacy editor-to-API conversion, modern/legacy dispatch, remote validation, source/version metadata, workflow definitions, and generation defaults |
+| `modern_workflows.py` | Exact-snapshot recognition and template-specific conversion/preparation for the three vendored FLUX editor workflows |
 | `history.py` | Immutable result metadata and bounded newest-first in-memory PNG retention |
 | `workflows.json` | Ordered display catalog mapping names and defaults to local JSON graphs |
 | `workflow.json` | Self-contained copy of the user-provided API-format workflow |
@@ -55,6 +56,8 @@ The authoritative source directory is:
 | `tests/test_comfy_cloud.py` | Offline workflow-preparation and HTTP-client tests |
 | `tests/test_workflows.py` | Offline bundled catalog, Cloud selection, and graph-validation tests |
 | `tests/test_workspace_workflows.py` | Offline workspace manifests, path safety, provenance, API/editor loading, missing configuration, and compatibility tests |
+| `tests/test_modern_workflows.py` | Real-file modern conversion/preparation, local catalog, Cloud Refresh dispatch, input mapping, and rejection tests |
+| `tests/fixtures/cloud-normalized/` | Exact saved-Cloud responses used to regression-test normalized node/link ordering and UI metadata |
 | `tests/test_history.py` | Offline history retention, eviction, metadata, and cleanup tests |
 | `README.md` | Installation, configuration, privacy, usage, and testing instructions |
 
@@ -63,7 +66,9 @@ manifest. It uses only the Python standard library, requires `AI_WORKSPACE`, ref
 overwrite an existing ZIP, records the main plugin's executable mode, and excludes tests,
 caches, credentials, account data, generated images, and session history. Its output is
 `Exports/GIMP/gimp-comfy-cloud.zip`, containing one `gimp-comfy-cloud` folder with the
-runtime modules, workflow catalog, both graphs, and README.
+runtime modules, workflow catalog, both graphs, and README. `PACKAGE_FILES` now includes
+`modern_workflows.py`; the previously built ZIP was not rebuilt or overwritten during
+the modern-adapter change, so a future package build will include the new module.
 
 A copy under GIMP's plug-ins directory is an installation artifact, not the
 authoritative workspace source. Changes should be made in the source directory and
@@ -168,11 +173,15 @@ No directory scan, remote conversion, automatic upload, model installation, or C
 client integration occurs. Manual ComfyUI export/save and Cloud UI import/save remain
 user-controlled operations documented in README.
 
-API documents derive defaults from node inputs; supported editor documents use the same
-narrow converter as Cloud. Both are checked through `prepare_workflow` before selection.
-This does not broaden API support to arbitrary custom-node graphs or claim preflight
-model availability. Model identifiers remain graph data, keeping catalog loading
-model-agnostic. `WorkflowDefinition.source_label` and `version` expose GIMP/Shared,
+API documents derive defaults from node inputs; supported legacy editor documents use
+the same narrow converter as Cloud. All are checked through `prepare_catalog_workflow`
+before selection. Exact recognized modern editor snapshots are instead converted by
+`modern_workflows.py`, with manifest defaults applied afterward. Modern source/mask
+requirements are detected through `ReferenceMultiLatent` and
+`InpaintModelConditioning`, in addition to the legacy VAE encoder paths. This does not
+broaden API support to arbitrary custom-node graphs or claim preflight model availability.
+Legacy model identifiers remain graph data; the modern adapter is intentionally
+model/template-specific. `WorkflowDefinition.source_label` and `version` expose GIMP/Shared,
 bundled version `1`, or Cloud `Latest saved content` provenance in the UI. Cloud's current
 latest-content API is not represented as an immutable revision.
 
@@ -206,12 +215,58 @@ inputs. Zero-widget nodes may omit `widgets_values`. Disconnected MarkdownNote a
 are ignored. Unknown or bypassed executable nodes and additional links are rejected. This
 is intentionally not a general ComfyUI/custom-node converter.
 
+For both Cloud Refresh and workspace loading, the modern converter is attempted before
+the legacy converter for editor documents. `convert_modern_editor_workflow` accepts the
+three exact vendored official snapshots and their three observed Cloud-normalized
+representations. Each representation has a separate canonical SHA-256 fingerprint and is
+checked against its document ID. Cloud normalization reorders nodes/links and changes UI
+metadata without changing the adapted graphs or defaults. Semantic edits and different
+resaves invalidate the allowlisted fingerprints; such a document then either fits the
+independent legacy converter or is rejected. There is no fuzzy matching or arbitrary
+subgraph conversion.
+
+The three template-specific conversions are:
+
+- FLUX 3 Klein text-to-image flattens its official subgraph and routes the user's prompt
+  directly to `CLIPTextEncode`, bypassing `TextGenerateV2` and its observed AIMDO failure.
+- FLUX 3 Klein image editing likewise bypasses `TextGenerateV2`, omits demo layout and
+  bounding-box paths, and supplies one authorized `LoadImage` source through
+  `ReferenceMultiLatent` at `images.image0`. The adapter sets
+  `resolution="keep resolution"` and omits `resolution.megapixels`, rather than applying
+  the official demo's one-megapixel resize target.
+- FLUX.1 Fill flattens the official subgraph and wires independent `LoadImage` and
+  red-channel `LoadImageMask` uploads to `InpaintModelConditioning`.
+  `DifferentialDiffusion`, `FluxGuidance`, and the official `ConditioningZeroOut`
+  negative path remain. A nonempty custom negative prompt is rejected because this
+  graph does not expose a user-editable negative text input.
+
+`workflow_from_cloud_document` retains the Cloud source label and latest-content version;
+the local catalog supplies its own name, description, defaults, and human-managed version.
+The three snapshots are explicitly listed in `Workflows/ComfyUI/GIMP/workflows.json` in
+text-to-image, inpainting, image-to-image order. Neither local loading nor Refresh uploads
+those files to Cloud or submits them.
+
 Cloud workflow names become in-memory remote identifiers; bundled IDs remain namespaced
 by their existing `sdxl-...` names. Remote dimensions and sampler defaults come from graph
 inputs/widgets. Random seed remains enabled regardless of the saved seed. Only generation
 applies new prompt text, so opening the library does not overwrite prompts.
 
-### 4.5 Workflow preparation
+### 4.5 Legacy and modern workflow preparation
+
+The GTK Generate path calls `prepare_catalog_workflow`. Its lazy modern import keeps the
+module dependency local to catalog/preparation use. `is_modern_workflow` recognizes exact
+adapted node-type/link signatures; recognized graphs go to `prepare_modern_workflow`, and
+every other graph goes to the unchanged legacy `prepare_workflow`. Legacy validation
+errors therefore retain their existing meaning instead of being replaced by a modern
+adapter error.
+
+Modern preparation validates the complete adapted signature and required links before
+applying prompt, seed, sampler, dimensions, or authorized upload names. FLUX 3 text and
+image editing set the direct text-encoder prompt. Text-to-image dimensions control the
+empty latent; image editing ignores those controls and preserves the uploaded source's
+resolution. FLUX Fill requires separate source and
+mask filenames and rejects a nonempty custom negative prompt. Prepared graphs are new
+structures rather than mutations of the selected catalog definition.
 
 `GenerationSettings` is an immutable data object containing the prompts, dimensions,
 optional fixed seed, steps, CFG, sampler name, scheduler, denoise, and optional uploaded
@@ -436,17 +491,23 @@ repair or layer recreation is attempted.
 
 The following checks have been completed:
 
-- Sixty-three offline unit tests pass, including workspace-local catalog loading, source/version provenance, missing environment/path handling, manifest/path/graph rejection, bundled compatibility, generation controls, bounded history,
-  workflow catalogs,
-  saved-library pagination/content loading, narrow text/image-to-image/inpainting
-  conversion, red-channel validation, current editor widget descriptors, WebSocket output
-  conversion, multipart source/mask upload, upload-before-submission ordering,
-  source/mask-upload failure and pre-upload cancellation guards, status stages, and
-  cancellation behavior.
+- Seventy-six offline unit tests pass, including the 1920 × 1080 image-edit
+  source-resolution regression and workspace-local catalog loading,
+  source/version provenance, missing environment/path handling, manifest/path/graph
+  rejection, bundled compatibility, generation controls, bounded history, saved-library
+  pagination/content loading, legacy text/image-to-image/inpainting conversion, real-file
+  modern conversion, local-catalog and Cloud Refresh dispatch, direct-prompt wiring,
+  modern source/mask preparation, exact-snapshot and malformed-graph rejection, legacy
+  preparer independence, red-channel validation, current editor widget descriptors,
+  WebSocket output conversion, multipart source/mask upload, upload-before-submission
+  ordering, source/mask-upload failure and pre-upload cancellation guards, status stages,
+  and cancellation behavior.
 - The official Comfy CLI SD 1.5 editor fixture converts successfully, with its seven
   executable nodes retained and disconnected MarkdownNote annotations ignored.
-- Python compilation checks pass for the plugin, Cloud client, catalog, and tests.
-- Black formatting checks pass for the Python source and tests.
+- Python compilation checks pass for the plugin, Cloud client, legacy catalog, modern
+  adapter, packaging script, and tests.
+- Black formatting checks passed for earlier source/test revisions. Black was unavailable
+  during the modern-adapter validation, so no current Black-pass claim is made.
 - The packaged reference workflow was verified to match the original reference JSON.
 - Both catalog entries and their defaults are loaded and validated by offline tests.
 - The Generate dialog-response defect was corrected, and the source was checked to
@@ -694,6 +755,63 @@ This validates archive construction and extracted-source consistency, not a fres
 installation or menu discovery from the ZIP. Installation on other operating systems and
 unzip tools' handling of Unix executable modes remain unverified; Linux users can restore
 the main plugin's executable bit manually if necessary.
+
+### Modern adapter validation and remaining limits
+
+The current modern-adapter work is validated by the 76-test offline GIMP suite, including
+all three real vendored snapshots, their exact Cloud-normalized regression fixtures, and
+their workspace-catalog/Cloud Refresh conversion paths. A dedicated regression verifies
+that both forms of the image-edit document request `keep resolution` and omit the demo
+one-megapixel target for the observed 1920 × 1080 case. These tests use no credentials or
+Cloud access. Python compilation and `git diff --check` also pass. No live GTK behavior or
+returned pixel dimensions are inferred from these offline checks. All nine workflow
+manifest entries, hashes, formats, and optional companions also validate successfully.
+
+A local Cloud `dry_run` of the adapted FLUX 3 text-to-image graph passed preflight without
+creating a job or spending credits. It carried a nonblocking bundled-index advisory for
+`flux3-image-klein-base-int8-convrot.safetensors`. Image-edit preflight stopped at node
+54's intentional `placeholder.png` `LoadImage`; inpainting stopped at nodes 17 and 18 for
+the intentional source and mask placeholders. No placeholder was uploaded merely to
+satisfy validation, and no graph was submitted. These dry-runs do not establish successful
+generation, output quality, or final model/node availability with authorized input files.
+
+The earlier unmodified FLUX 3 Cloud test failed at `TextGenerateV2` with the observed
+AIMDO prompt-upsampler error. It was not automatically retried. The user subsequently
+confirmed a successful adapted text-to-image generation using seed 123456, 1024 × 1024,
+50 steps, CFG 3.5, and euler/simple. That establishes the direct-prompt text-to-image
+path, but does not validate image editing or inpainting.
+
+The first user dialog Refresh after modern-adapter installation loaded the workspace
+entries but skipped all three Cloud documents. Read-only inspection found unchanged
+workflow document IDs but different canonical hashes: Cloud had normalized node/link
+ordering and editor UI metadata. Direct template-specific conversion of all three actual
+Cloud documents succeeded, isolating the fault to full-document fingerprint recognition.
+The three exact normalized responses were then separately allowlisted and retained as
+offline regression fixtures; no fuzzy recognition was introduced.
+
+After that correction, a real read-only `load_saved_workflows` call loaded four compatible
+Cloud workflows with zero skipped and no truncation: the three FLUX graphs plus the
+existing legacy `GIMP_Text_to_Image`. No generation, upload, Cloud modification, or GIMP
+document modification occurred. This verifies client-level Cloud retrieval and conversion,
+not a post-fix click of the dialog's Refresh button or successful paid generation.
+
+A user-initiated image-edit test uploaded a 1920 × 1080 active layer but returned a
+1360 × 768 layer at offset (0,0). Screenshot and layer-metadata inspection confirmed a
+real size change, exposing the original content at the canvas's right and bottom edges.
+The adapter had retained the official `ReferenceMultiLatent` settings
+`resolution="resize"` and `resolution.megapixels=1`. The adapter now requests
+`keep resolution` instead. This is an offline-validated correction; a new explicitly
+authorized live test must measure the returned layer before calling the fix verified
+end to end. Existing returned layers and the dirty XCF were not resized, repaired, or
+saved.
+
+During read-only inspection, `/home/john/.config/GIMP/3.2/plug-ins/gimp-comfy-cloud`
+was a symbolic link to the authoritative workspace source, and the main plugin, dispatcher,
+modern adapter, and README matched. The modern-adapter work did not create or modify that
+link; its earlier unsynchronized status is therefore historical. Restart GIMP after
+safeguarding any unsaved work to guarantee that the updated Python module is loaded.
+Post-fix live image editing and FLUX Fill inpainting remain necessary. Semantic edits or
+different resaves of modern editor documents can require newly reviewed exact fingerprints.
 
 ## 11. Design Constraints for Future Changes
 

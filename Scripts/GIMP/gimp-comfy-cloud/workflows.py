@@ -11,6 +11,23 @@ from typing import Any
 
 from comfy_cloud import ComfyCloudError, GenerationSettings, prepare_workflow
 
+
+def prepare_catalog_workflow(
+    workflow: dict[str, Any], settings: GenerationSettings
+) -> dict[str, Any]:
+    """Prepare either a legacy graph or a recognized modern adapter graph.
+
+    Exact adapted modern signatures select the modern preparer because those graphs
+    deliberately use FLUX-specific nodes that the legacy checkpoint-only preparer
+    rejects. Legacy preparation remains unchanged for bundled and existing workflows.
+    """
+    from modern_workflows import is_modern_workflow, prepare_modern_workflow
+
+    if is_modern_workflow(workflow):
+        return prepare_modern_workflow(workflow, settings)
+    return prepare_workflow(workflow, settings)
+
+
 _IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 _EDITOR_WIDGETS = {
     "CheckpointLoaderSimple": ("ckpt_name",),
@@ -119,13 +136,25 @@ def _latent_encoder_type(workflow: dict[str, Any]) -> str | None:
 
 
 def _uses_image_input(workflow: dict[str, Any]) -> bool:
-    """Return whether the sampler receives a source-layer image."""
-    return _latent_encoder_type(workflow) is not None
+    """Return whether a legacy or modern graph receives a source-layer image."""
+    if _latent_encoder_type(workflow) is not None:
+        return True
+    modern_inputs = {"ReferenceMultiLatent", "InpaintModelConditioning"}
+    return any(
+        isinstance(node, dict) and node.get("class_type") in modern_inputs
+        for node in workflow.values()
+    )
 
 
 def _uses_inpainting(workflow: dict[str, Any]) -> bool:
-    """Return whether the sampler receives an image and selection mask."""
-    return _latent_encoder_type(workflow) == "VAEEncodeForInpaint"
+    """Return whether a legacy or modern graph receives a selection mask."""
+    if _latent_encoder_type(workflow) == "VAEEncodeForInpaint":
+        return True
+    return any(
+        isinstance(node, dict)
+        and node.get("class_type") == "InpaintModelConditioning"
+        for node in workflow.values()
+    )
 
 
 def _api_workflow_defaults(workflow: dict[str, Any]) -> WorkflowDefaults:
@@ -486,7 +515,14 @@ def workflow_from_cloud_document(name: str, document: Any) -> WorkflowDefinition
     if not isinstance(document, dict):
         raise ComfyCloudError("The saved workflow content must be a JSON object.")
     if "nodes" in document or "links" in document:
-        graph, defaults = convert_editor_workflow(document)
+        from modern_workflows import modern_workflow_definition
+
+        try:
+            definition = modern_workflow_definition(display_name, document)
+        except ComfyCloudError:
+            graph, defaults = convert_editor_workflow(document)
+        else:
+            return replace(definition, version="Latest saved content")
         description = _cloud_description(graph, "editor")
     else:
         graph = document
@@ -507,7 +543,7 @@ def workflow_from_cloud_document(name: str, document: Any) -> WorkflowDefinition
             ),
             input_mask=("mask-validation.png" if _uses_inpainting(graph) else None),
         )
-        prepare_workflow(graph, validation)
+        prepare_catalog_workflow(graph, validation)
     return WorkflowDefinition(
         display_name,
         display_name,
@@ -606,8 +642,14 @@ def _workspace_definition(
             f"The workspace workflow '{name}' must contain a JSON object."
         )
     if "nodes" in document or "links" in document:
-        graph, defaults = convert_editor_workflow(document)
-        source_format = "editor"
+        from modern_workflows import convert_modern_editor_workflow
+
+        try:
+            graph, defaults = convert_modern_editor_workflow(document)
+            source_format = "modern editor"
+        except ComfyCloudError:
+            graph, defaults = convert_editor_workflow(document)
+            source_format = "editor"
     else:
         graph = document
         defaults = _api_workflow_defaults(document)
@@ -640,7 +682,7 @@ def _workspace_definition(
         input_mask="mask-validation.png" if _uses_inpainting(graph) else None,
     )
     try:
-        prepare_workflow(graph, validation)
+        prepare_catalog_workflow(graph, validation)
     except ComfyCloudError as error:
         raise ComfyCloudError(
             f"The workspace workflow '{name}' is invalid: {error}"

@@ -269,19 +269,32 @@ or automatically upload local files to Cloud. To make the same graph a saved Clo
 workflow, manually import/open it in the Comfy Cloud UI and save it there, then use the
 plugin's explicit **Refresh**. Workspace and Cloud copies have independent provenance.
 
-The design is model-agnostic: model names remain ordinary graph inputs/manifest content;
-there is no model downloader or model-specific local-catalog adapter. The account must
-already have each referenced model, and Cloud validates actual node/model availability
-at submission. API JSON is accepted only when the existing `prepare_workflow` mapping
-and settings validation succeed. Editor JSON remains limited to the narrow structures
-listed below. Supporting a file on disk does not imply arbitrary ComfyUI/custom-node
-support, remote conversion, or guaranteed execution.
+The legacy path is model-agnostic: model names remain ordinary graph inputs/manifest
+content. The modern path below is deliberately model/template-specific. Neither path
+installs models. The account must already have each referenced model, and Cloud validates
+actual node/model availability at submission. API JSON is accepted only when the existing
+`prepare_workflow` mapping or exact modern-adapter preparation and settings validation
+succeed. Other editor JSON remains limited to the narrow legacy structures listed below.
+Supporting a file on disk does not imply arbitrary ComfyUI/custom-node support, remote
+conversion, or guaranteed execution.
 
-The three modern `gimp-krita-*.workflow.v1.json` snapshots in the workflow library are
-for **manual Cloud UI import and file-based handoff only**. Their newer nodes/subgraphs
-do not pass this plugin's narrow converter. They are intentionally not listed in
-`Workflows/ComfyUI/GIMP/workflows.json`; see `Workflows/ComfyUI/GIMP/README.md` for the
-manual-import set and suggested shared Cloud names.
+The three exact `gimp-krita-*.workflow.v1.json` snapshots are supported by the
+template-specific `modern_workflows.py` adapter and listed in
+`Workflows/ComfyUI/GIMP/workflows.json`. They work both from the workspace catalog and
+through explicit Cloud Refresh. Separate exact canonical fingerprints allowlist the
+vendored documents and the observed Cloud-normalized representations, whose node/link
+ordering and UI metadata differ. Semantic edits or different resaves can require a new
+reviewed adapter. This is not fuzzy matching or arbitrary subgraph support.
+
+FLUX 3 text-to-image and image-to-image deliberately bypass `TextGenerateV2` and send
+the entered prompt directly to the text encoder. This avoids the observed AIMDO
+prompt-upsampler failure and omits demo layout/bounding-box paths. Image-to-image uses
+one authorized active-layer upload through `ReferenceMultiLatent` with
+`resolution="keep resolution"`; it does not apply the official demo's one-megapixel
+resize target. FLUX Fill flattens
+its official subgraph and connects separate source and red-channel `LoadImageMask`
+uploads to `InpaintModelConditioning`; its negative conditioning is derived by the
+official graph, so leave the optional negative prompt empty for this workflow.
 
 The Cloud library uses the UUID-keyed store documented by the official Comfy CLI:
 `GET /api/workflows` with at most five 100-record pages, followed by
@@ -359,11 +372,17 @@ usage. The current UI does not persist settings between plugin invocations.
 
 ## Workflow mapping
 
-The selected graph must contain exactly one `KSampler` linked to positive and
-negative `CLIPTextEncode` nodes and one supported latent path: `EmptyLatentImage`,
-`VAEEncode` plus `LoadImage`, or `VAEEncodeForInpaint` plus separate `LoadImage`
-and `LoadImageMask` nodes. It must also have a `SaveImage` or `SaveImageWebsocket`
-output. Before submission, the plugin:
+Generation calls `prepare_catalog_workflow`, which recognizes exact adapted modern
+graphs and sends all other graphs through the unchanged legacy `prepare_workflow`.
+Modern input detection includes `ReferenceMultiLatent` for FLUX 3 image editing and
+`InpaintModelConditioning` for FLUX Fill, so the dialog requires the corresponding
+source/mask consent and supplies the authorized upload names.
+
+For a **legacy** graph, the selected workflow must contain exactly one `KSampler`
+linked to positive and negative `CLIPTextEncode` nodes and one supported latent path:
+`EmptyLatentImage`, `VAEEncode` plus `LoadImage`, or `VAEEncodeForInpaint` plus separate
+`LoadImage` and `LoadImageMask` nodes. It must also have a `SaveImage` or
+`SaveImageWebsocket` output. Before submission, the legacy preparer:
 
 - Sets the positive and negative `CLIPTextEncode` nodes linked to the `KSampler`.
 - Sets dimensions on `EmptyLatentImage`, or puts uploaded Cloud filenames in the
@@ -376,9 +395,10 @@ output. Before submission, the plugin:
   the Cloud job and file APIs.
 
 The current version intentionally has no persistent settings, persistent history,
-local-server support, or general-purpose editor workflow converter. Image-to-image
-and inpainting require separately created compatible Cloud workflows; Krita_Test is
-text-to-image only.
+local-server support, or general-purpose editor workflow converter. Legacy image-to-image
+and inpainting require compatible workspace-local or separately saved Cloud workflows;
+the three exact modern snapshots provide the additional catalog choices documented above.
+Krita_Test is text-to-image only.
 
 ## Offline tests
 
@@ -388,11 +408,16 @@ Run from this directory:
 python3 -m unittest discover -s tests -v
 ```
 
-The current 63 tests use mocks or synthetic in-memory values, require no API key, and do
-not contact Comfy Cloud. They cover generation controls, bundled/workspace workflow catalogs, source/version metadata, path and manifest rejection,
-missing workspace configuration, API/editor local loading, defaults, Cloud listing/retrieval, narrow text/image/inpainting editor conversion, unsupported graph
-rejection, source/mask preparation, upload order and failure behavior, bounded history and
-eviction, history cleanup and metadata boundaries, stage reporting, transport behavior, and
+The current 76 tests use mocks, synthetic in-memory values, the real vendored modern
+workflow snapshots, and their observed Cloud-normalized regression fixtures. They require no API key and do not contact Comfy Cloud. They cover
+the 1920 × 1080 source-resolution regression, generation controls, bundled/workspace workflow catalogs, source/version metadata, path
+and manifest rejection, missing workspace configuration, API/editor local loading,
+defaults, Cloud listing/retrieval, legacy and exact-snapshot modern conversion, identical
+adaptation of vendored/Cloud-normalized documents, modern local-catalog/Cloud Refresh
+dispatch, direct-prompt wiring, independent FLUX Fill
+source/mask preparation, modified-snapshot and malformed-graph rejection, legacy
+preparation independence, upload order and failure behavior, bounded history and eviction,
+history cleanup and metadata boundaries, stage reporting, transport behavior, and
 cancellation semantics. Real Cloud library access and execution, real remote cancellation,
 GTK control behavior, menu integration, and image insertion require separate local tests.
 
