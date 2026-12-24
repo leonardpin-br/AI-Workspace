@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow": "quiver-arrow2-text-to-svg.workflow.v1.json",
+  "target_application": "Inkscape",
+  "review_status": "untested",
+  "editable_fields": [
+    {
+      "label": "Design prompt",
+      "value": null,
+      "purpose": "Replace the provider demo with an approved structured-SVG brief in Cloud UI."
+    },
+    {
+      "label": "Model variant",
+      "value": "arrow-2",
+      "purpose": "Baseline variant identified by the official template; Arrow 2.5 requires a separate snapshot and benchmark."
+    },
+    {
+      "label": "Quality",
+      "value": "high",
+      "purpose": "Baseline copied from the inspected snapshot; confirm current cost before running."
+    },
+    {
+      "label": "Seed",
+      "value": null,
+      "purpose": "Record an explicit seed only when reproducibility testing requires it."
+    }
+  ],
+  "expected_outputs": [
+    "SVG vector graphic"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Editor/save graph has two nodes and a SaveSVGNode output.",
+    "No Arrow 2.5 quality claim is inferred from this Arrow 2 baseline."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "workflow": "gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/image_flux3_klein_image_edit.json",
+  "retrieved_at": "2026-12-24T15:36:18Z",
+  "retrieval_method": "curl",
+  "official_template": "image_flux3_klein_image_edit",
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "bytes": 39380,
+  "sha256": "b7382c32d9fd2ab805c43545db606411b5da0ec4cca9a5e44f91ee0d026dc60f",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_editor_nodes": "passed",
+    "node_count": 24,
+    "sha256_verified": true
+  },
+  "execution": "not-executed"
+}

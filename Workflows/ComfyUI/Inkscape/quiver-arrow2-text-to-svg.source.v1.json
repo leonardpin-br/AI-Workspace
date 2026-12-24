@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "workflow": "quiver-arrow2-text-to-svg.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/api_quiver_arrow2_text_to_svg.json",
+  "retrieved_at": "2026-12-24T14:01:25Z",
+  "retrieval_method": "curl",
+  "official_template": "api_quiver_arrow2_text_to_svg",
+  "template_id": "6df82507-668a-4ee0-83b3-9dfadc5336dc",
+  "template_revision": 0,
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "bytes": 3680,
+  "sha256": "bbf10674003489b0696577fa31ad57434448bfe98369c072a780e83ae62f8ff1",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_object": "passed",
+    "node_count": 2,
+    "sha256_verified": true
+  },
+  "execution": "not-executed"
+}

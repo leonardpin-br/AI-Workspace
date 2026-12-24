@@ -1,0 +1,109 @@
+{
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "placeholder.png"
+    },
+    "_meta": {
+      "title": "Load Source Image"
+    }
+  },
+  "3": {
+    "class_type": "TencentHunyuan3D36ImageToModelNode",
+    "inputs": {
+      "image": [
+        "2",
+        0
+      ],
+      "face_count": 500000,
+      "generate_type": "Normal",
+      "generate_type.texture_resolution": "2k",
+      "generate_type.pbr": false,
+      "generate_type.bake_lighting": false,
+      "seed": 42
+    },
+    "_meta": {
+      "title": "Hunyuan3D 3.6 Image to Model"
+    }
+  },
+  "4": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "3",
+        0
+      ],
+      "filename_prefix": "hunyuan3d/base-model",
+      "image": ""
+    },
+    "_meta": {
+      "title": "Save Base Model GLB"
+    }
+  },
+  "5": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "3",
+        1
+      ],
+      "filename_prefix": "hunyuan3d/textured-model",
+      "image": ""
+    },
+    "_meta": {
+      "title": "Save Textured Model GLB"
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        2
+      ],
+      "filename_prefix": "hunyuan3d/texture"
+    },
+    "_meta": {
+      "title": "Save Base Color Texture"
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        3
+      ],
+      "filename_prefix": "hunyuan3d/metallic"
+    },
+    "_meta": {
+      "title": "Save Metallic Texture"
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        5
+      ],
+      "filename_prefix": "hunyuan3d/roughness"
+    },
+    "_meta": {
+      "title": "Save Roughness Texture"
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        4
+      ],
+      "filename_prefix": "hunyuan3d/normal"
+    },
+    "_meta": {
+      "title": "Save Normal Texture"
+    }
+  }
+}

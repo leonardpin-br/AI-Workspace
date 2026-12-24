@@ -1,0 +1,29 @@
+{
+  "13": {
+    "class_type": "RecraftV4TextToVectorNode",
+    "inputs": {
+      "prompt": "A minimal geometric abstract composition with crisp editable vector shapes, balanced negative space, and a restrained palette.",
+      "negative_prompt": "",
+      "model": "recraftv4_1_vector",
+      "model.size": "1024x1024",
+      "n": 1,
+      "seed": 0
+    },
+    "_meta": {
+      "title": "Recraft V4.1 Text to Vector"
+    }
+  },
+  "14": {
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "svg": [
+        "13",
+        0
+      ],
+      "filename_prefix": "Inkscape/Recraft_v4.1_t2v"
+    },
+    "_meta": {
+      "title": "Save generated SVG"
+    }
+  }
+}

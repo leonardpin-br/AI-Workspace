@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "workflow": "gimp-krita-flux1-fill-inpainting.workflow.v1.json",
+  "target_application": "Shared",
+  "review_status": "benchmark-pending",
+  "editable_fields": [
+    {
+      "label": "Source image and mask",
+      "value": "flux_fill_inpaint_example_input_image.png",
+      "purpose": "Replace the demo image in LoadImage node 17 with an authorized source and paint the replacement mask in the Cloud UI."
+    },
+    {
+      "label": "Inpainting prompt",
+      "value": null,
+      "purpose": "Expand the FLUX Fill subgraph and describe the desired masked replacement with relevant surrounding context."
+    },
+    {
+      "label": "Mask and sampling controls",
+      "value": "review-in-ui",
+      "purpose": "Inspect the subgraph mask and sampler settings; use a controlled baseline before changing them."
+    },
+    {
+      "label": "Seed",
+      "value": "review-in-ui",
+      "purpose": "Record the seed used for repeatable comparisons."
+    }
+  ],
+  "expected_outputs": [
+    "PNG inpainted raster image"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Suggested Cloud library name: GIMP-Krita | 02 Inpainting | FLUX.1 Fill.",
+    "White mask areas request replacement; verify the actual mask behavior in the UI before running.",
+    "The demo image is not authorized source material. Replace it before any run.",
+    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+  ]
+}

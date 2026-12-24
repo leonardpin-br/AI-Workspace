@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow": "gimp-krita-flux3-klein-text-to-image.workflow.v1.json",
+  "target_application": "Shared",
+  "review_status": "benchmark-pending",
+  "editable_fields": [
+    {
+      "label": "Design prompt",
+      "value": null,
+      "purpose": "Replace the official demo prompt inside the FLUX 3 Klein text-to-image subgraph with an approved brief."
+    },
+    {
+      "label": "Aspect ratio and scale",
+      "value": "1:1; 1024 x 1024 baseline",
+      "purpose": "Select dimensions appropriate to the intended raster deliverable; do not confuse pixel dimensions with print resolution."
+    },
+    {
+      "label": "Seed",
+      "value": 758781618552631,
+      "purpose": "Change or randomize deliberately; record the seed for repeatable comparisons."
+    },
+    {
+      "label": "Sampling",
+      "value": "50 steps; CFG 3.5; euler/simple",
+      "purpose": "Retain the official baseline for the first controlled comparison before changing quality/speed settings."
+    }
+  ],
+  "expected_outputs": [
+    "PNG raster image"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Suggested Cloud library name: GIMP-Krita | 01 Text to Image | FLUX 3 Klein.",
+    "Official demo prompt remains in the immutable snapshot and is not an approved brief.",
+    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-24T15:36:18Z",
+  "execution_policy": {
+    "paid_runs": "require-explicit-user-approval",
+    "editor_snapshots": "manual-cloud-ui",
+    "api_graphs": "api-submit-after-explicit-approval",
+    "snapshot_state": "not-executed"
+  },
+  "workflows": [
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/recraft-v4-1-text-to-vector.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "api_recraft_v4_1_text_to_vector",
+      "source_sidecar": "Inkscape/recraft-v4-1-text-to-vector.source.v1.json",
+      "options_sidecar": "Inkscape/recraft-v4-1-text-to-vector.options.v1.json",
+      "bytes": 6314,
+      "sha256": "8f5a4edb9a3d1402f06a735f37a123e310fd5444c6e5ce9f79a3d33b739c9deb",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/quiver-arrow2-text-to-svg.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "api_quiver_arrow2_text_to_svg",
+      "source_sidecar": "Inkscape/quiver-arrow2-text-to-svg.source.v1.json",
+      "options_sidecar": "Inkscape/quiver-arrow2-text-to-svg.options.v1.json",
+      "bytes": 3680,
+      "sha256": "bbf10674003489b0696577fa31ad57434448bfe98369c072a780e83ae62f8ff1",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "Blender",
+      "workflow": "Blender/hunyuan3d-3-6-image-to-model.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "api_hunyuan3d_3_6_image_to_model",
+      "source_sidecar": "Blender/hunyuan3d-3-6-image-to-model.source.v1.json",
+      "options_sidecar": "Blender/hunyuan3d-3-6-image-to-model.options.v1.json",
+      "bytes": 28810,
+      "sha256": "fbc94d42ed9a96fdc63aa81512ec6f2c64b83e27b0502ea1cb7be9ac9ad2d90a",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/recraft-v4-1-text-to-vector.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_recraft_v4_1_text_to_vector",
+      "options_sidecar": "Inkscape/recraft-v4-1-text-to-vector.api.options.v1.json",
+      "bytes": 658,
+      "sha256": "6b4c1bf1c31e8815a8b8622aa7dfb8a786a7436bb4a48ad4f509f7b6b1421fb1",
+      "execution": "not-executed",
+      "options_contract": "api-node-input-v1"
+    },
+    {
+      "application": "Blender",
+      "workflow": "Blender/hunyuan3d-3-6-image-to-model.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_hunyuan3d_3_6_image_to_model",
+      "options_sidecar": "Blender/hunyuan3d-3-6-image-to-model.api.options.v1.json",
+      "bytes": 1954,
+      "sha256": "4eb41f95102f8443698433eb458d74f0443d98afc17423eeaf3e11d9da520705",
+      "execution": "not-executed",
+      "options_contract": "api-node-input-v1"
+    },
+    {
+      "application": "Scribus",
+      "workflow": "Scribus/nano-banana-3-text-to-image.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_nano_banana_pro_3_t2i",
+      "options_sidecar": "Scribus/nano-banana-3-text-to-image.api.options.v1.json",
+      "options_contract": "api-node-input-v1",
+      "bytes": 863,
+      "sha256": "edbdfd7d1351fabd32f18b401f406aba1a1db737f26e8a5db183e9029837c6f4",
+      "execution": "not-executed"
+    },
+    {
+      "application": "GIMP",
+      "workflow": "GIMP/gimp-krita-flux3-klein-text-to-image.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "image_flux3_klein_t2i",
+      "source_sidecar": "GIMP/gimp-krita-flux3-klein-text-to-image.source.v1.json",
+      "options_sidecar": "GIMP/gimp-krita-flux3-klein-text-to-image.options.v1.json",
+      "bytes": 57341,
+      "sha256": "16645f3f4fa2859b5530e024cb4a6fb2e3eb23ee498780c91eac422831c59693",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "GIMP",
+      "workflow": "GIMP/gimp-krita-flux1-fill-inpainting.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "flux_fill_inpaint_example",
+      "source_sidecar": "GIMP/gimp-krita-flux1-fill-inpainting.source.v1.json",
+      "options_sidecar": "GIMP/gimp-krita-flux1-fill-inpainting.options.v1.json",
+      "bytes": 29170,
+      "sha256": "c0657f09b190961261508d228c9e32feca0b369e08d196b60c16398da7a4595a",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "GIMP",
+      "workflow": "GIMP/gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "image_flux3_klein_image_edit",
+      "source_sidecar": "GIMP/gimp-krita-flux3-klein-image-to-image.source.v1.json",
+      "options_sidecar": "GIMP/gimp-krita-flux3-klein-image-to-image.options.v1.json",
+      "bytes": 39380,
+      "sha256": "b7382c32d9fd2ab805c43545db606411b5da0ec4cca9a5e44f91ee0d026dc60f",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    }
+  ]
+}

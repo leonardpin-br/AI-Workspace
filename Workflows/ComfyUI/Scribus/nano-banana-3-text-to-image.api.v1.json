@@ -1,0 +1,33 @@
+{
+  "5": {
+    "class_type": "GeminiNanoBanana3",
+    "inputs": {
+      "prompt": "Editorial photograph, restrained natural lighting, accurate materials, clean composition, no typography, no watermark",
+      "resolution": "1K",
+      "resolution.aspect_ratio": "auto",
+      "background": "auto",
+      "thinking_level": "MEDIUM",
+      "seed": 42,
+      "response_modalities": [
+        "IMAGE"
+      ],
+      "system_prompt": "Produce a professional editorial image; follow the prompt literally and do not add typography or watermarks."
+    },
+    "_meta": {
+      "title": "Nano Banana 3 Editorial Text to Image"
+    }
+  },
+  "2": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "scribus/nano-banana-3"
+    },
+    "_meta": {
+      "title": "Save Scribus Editorial Image"
+    }
+  }
+}

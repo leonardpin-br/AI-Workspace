@@ -2071,3 +2071,9 @@ For substantial design projects, include:
 - Errors or limitations.
 
 Include page dimensions, layers and object structure when relevant to the requested work.
+
+## 16. Comfy Cloud Integration
+
+For plugin development or use, read `Scripts/Inkscape/inkscape-comfy-cloud/README.md` and `Documentation/Architecture/comfy-cloud-integration.md`. Read `Documentation/Guidelines/comfy-cloud-model-selection.md` when selecting or benchmarking models. The extension uses the shared client in `Scripts/Common/comfy-cloud-client/` and exact node mappings from companion options; never guess node IDs or model input names.
+
+Store reusable graphs under `Workflows/ComfyUI/Inkscape/`. Keep manual-UI editor/save snapshots separate from API-submission graphs. Generated SVG must be validated, must contain real vector content rather than an embedded raster presented as vector, and must be reviewed in the rendered document. Do not overwrite the active SVG or accept generated logos/typography without human geometric and optical refinement. Require paid-run approval and retain workflow/job provenance.

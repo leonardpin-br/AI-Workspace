@@ -28,7 +28,11 @@ from comfy_cloud import (
     prepare_workflow,
 )
 from history import MAX_HISTORY_BYTES, MAX_HISTORY_ENTRIES, SessionHistory
-from workflows import WorkflowDefaults, load_workflow_catalog
+from workflows import (
+    WorkflowDefaults,
+    load_workflow_catalog,
+    load_workspace_workflow_catalog,
+)
 
 PLUGIN_DIR = Path(__file__).resolve().parent
 SAMPLERS = (
@@ -67,7 +71,14 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._elapsed_timer: int | None = None
         self._result_offset: tuple[int, int] | None = None
         self._history = SessionHistory()
-        self._local_workflows = load_workflow_catalog(PLUGIN_DIR)
+        self._bundled_workflows = load_workflow_catalog(PLUGIN_DIR)
+        self._workspace_error = None
+        try:
+            self._workspace_workflows = load_workspace_workflow_catalog()
+        except ComfyCloudError as error:
+            self._workspace_workflows = ()
+            self._workspace_error = str(error)
+        self._local_workflows = self._workspace_workflows + self._bundled_workflows
         self._workflows = self._local_workflows
         self._refreshing = False
         self._suspend_workflow_defaults = False
@@ -103,11 +114,20 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._add_sampler_controls(form)
         self._add_history_controls(form)
         self._workflow_combo.connect("changed", self._on_workflow_changed)
-        self._select_workflow(self._local_workflows[0].identifier)
+        self._select_workflow(self._bundled_workflows[0].identifier)
 
-        self._status = Gtk.Label(
-            label="Bundled workflows ready. Select Refresh to load Comfy Cloud workflows."
+        initial_status = (
+            "Bundled workflows ready. Select Refresh to load Comfy Cloud workflows."
+            if not self._workspace_workflows
+            else f"Loaded {len(self._workspace_workflows)} workspace workflow(s); "
+            "bundled workflows and explicit Cloud Refresh are also available."
         )
+        if self._workspace_error:
+            initial_status = (
+                f"Workspace catalog not loaded: {self._workspace_error} "
+                "Bundled workflows remain available."
+            )
+        self._status = Gtk.Label(label=initial_status)
         self._status.set_xalign(0)
         self._status.set_line_wrap(True)
         form.pack_start(self._status, False, False, 0)
@@ -226,20 +246,39 @@ class ComfyCloudDialog(GimpUi.Dialog):
         box.pack_start(self._workflow_description, False, False, 0)
 
     def _rebuild_workflow_model(self, remote_workflows: tuple) -> None:
-        """Rebuild Cloud-first groups while preserving the selected workflow."""
+        """Rebuild source groups while preserving the selected workflow."""
         selected_id = self._selected_workflow_id()
         self._workflows = remote_workflows + self._local_workflows
         self._suspend_workflow_defaults = True
         try:
             self._workflow_model.clear()
-            self._workflow_model.append(["Comfy Cloud", -1])
-            for index, definition in enumerate(remote_workflows):
-                self._workflow_model.append([definition.name, index])
-            self._workflow_model.append(["Bundled workflows", -1])
-            for index, definition in enumerate(
-                self._local_workflows, len(remote_workflows)
-            ):
-                self._workflow_model.append([definition.name, index])
+            groups = (
+                ("Comfy Cloud", remote_workflows),
+                (
+                    "Workspace — GIMP",
+                    tuple(
+                        item
+                        for item in self._workspace_workflows
+                        if item.source_label == "Workspace — GIMP"
+                    ),
+                ),
+                (
+                    "Workspace — Shared",
+                    tuple(
+                        item
+                        for item in self._workspace_workflows
+                        if item.source_label == "Workspace — Shared"
+                    ),
+                ),
+                ("Bundled workflows", self._bundled_workflows),
+            )
+            for label, definitions in groups:
+                if label.startswith("Workspace") and not definitions:
+                    continue
+                self._workflow_model.append([label, -1])
+                for definition in definitions:
+                    index = self._workflows.index(definition)
+                    self._workflow_model.append([definition.name, index])
             self._select_workflow(selected_id)
         finally:
             self._suspend_workflow_defaults = False
@@ -257,7 +296,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
 
     def _select_workflow(self, identifier: str | None) -> None:
         """Select a stable workflow identifier or the first bundled fallback."""
-        target = identifier or self._local_workflows[0].identifier
+        target = identifier or self._bundled_workflows[0].identifier
         for row_index, row in enumerate(self._workflow_model):
             definition_index = row[1]
             if (
@@ -574,7 +613,8 @@ class ComfyCloudDialog(GimpUi.Dialog):
         suffix = f" ({'; '.join(details)})" if details else ""
         self._status.set_text(
             f"Loaded {len(remote_workflows)} compatible Cloud workflow(s); "
-            f"bundled workflows are also available{suffix}. Refresh never generates."
+            f"workspace and bundled workflows are also available{suffix}. "
+            "Refresh never generates or reloads local files."
         )
         return False
 
@@ -584,7 +624,10 @@ class ComfyCloudDialog(GimpUi.Dialog):
         if definition is None:
             self._workflow_description.set_text("")
             return
-        self._workflow_description.set_text(definition.description)
+        self._workflow_description.set_text(
+            f"Source: {definition.source_label} · Version: {definition.version}\n"
+            f"{definition.description}"
+        )
         if not self._suspend_workflow_defaults:
             self._apply_workflow_defaults(definition.defaults)
             self._image_consent.set_active(False)

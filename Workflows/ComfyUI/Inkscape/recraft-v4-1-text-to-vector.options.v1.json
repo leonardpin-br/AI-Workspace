@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow": "recraft-v4-1-text-to-vector.workflow.v1.json",
+  "target_application": "Inkscape",
+  "review_status": "untested",
+  "editable_fields": [
+    {
+      "label": "Design prompt",
+      "value": null,
+      "purpose": "Replace the provider demo with an approved vector brief in Cloud UI."
+    },
+    {
+      "label": "Color controls",
+      "value": "review-in-ui",
+      "purpose": "Review optional Recraft color/control nodes; black RGB defaults are not an approved palette."
+    },
+    {
+      "label": "Output size",
+      "value": "1024x1024",
+      "purpose": "Baseline copied from the inspected snapshot; verify suitability for the design."
+    },
+    {
+      "label": "Seed",
+      "value": null,
+      "purpose": "Record an explicit seed only when reproducibility testing requires it."
+    }
+  ],
+  "expected_outputs": [
+    "SVG vector graphic"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Editor/save graph has six nodes and a SaveSVGNode output.",
+    "Provider demo prompt is retained only in the immutable official snapshot, not approved for execution."
+  ]
+}

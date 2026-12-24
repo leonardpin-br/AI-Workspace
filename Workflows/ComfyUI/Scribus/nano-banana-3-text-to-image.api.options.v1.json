@@ -1,0 +1,14 @@
+{
+  "prompt": {
+    "node": "5",
+    "input": "prompt"
+  },
+  "seed": {
+    "node": "5",
+    "input": "seed"
+  },
+  "metadata": {
+    "model": "Nano Banana 3",
+    "purpose": "Editorial asset generation"
+  }
+}

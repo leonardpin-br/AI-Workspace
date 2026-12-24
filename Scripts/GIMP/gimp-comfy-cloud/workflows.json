@@ -14,7 +14,8 @@
         "cfg": 7.0,
         "sampler_name": "euler",
         "scheduler": "normal"
-      }
+      },
+      "version": "1"
     },
     {
       "id": "sdxl-turbo-fast",
@@ -30,7 +31,8 @@
         "cfg": 1.0,
         "sampler_name": "euler",
         "scheduler": "normal"
-      }
+      },
+      "version": "1"
     }
   ]
 }

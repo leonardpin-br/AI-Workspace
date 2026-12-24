@@ -2,7 +2,7 @@
 
 A deliberately small GIMP 3 plugin for configurable text-to-image, image-to-image, and
 selection-mask inpainting with Comfy Cloud. It sends prompts and generation settings with
-a selected saved Cloud or bundled workflow, uploads image inputs only when required and
+a selected saved Cloud, workspace-local, or bundled workflow, uploads image inputs only when required and
 explicitly authorized, downloads one PNG, and inserts it as a new layer. Successfully
 downloaded results are also retained in bounded, dialog-local session history for preview
 and explicit reinsertion. The plugin does not depend on an AI agent, MCP server, local
@@ -188,9 +188,16 @@ exporting an image. Closing the dialog does not delete remote Cloud inputs or ou
 
 ## Workflow selection
 
-The selector opens with bundled workflows, so the dialog remains usable offline.
-Select **Refresh** to enumerate the saved Cloud library. Cloud choices appear first,
-then bundled choices. Loading runs in a worker thread; Generate is temporarily
+The selector opens with the first bundled workflow, so the dialog remains usable
+without a workspace catalog or Cloud access. Optional workspace entries are read once
+when the dialog opens. Cloud choices appear first, followed by **Workspace — GIMP**,
+**Workspace — Shared**, and **Bundled workflows** groups that contain entries. Every
+workflow description shows its source and version. Cloud uses `Latest saved content`
+because the current read API does not expose an immutable revision number.
+
+Select **Refresh** to enumerate the saved Cloud library. Refresh does not rescan local
+files; close and reopen the dialog after deliberately changing a local catalog. Cloud
+loading runs in a worker thread; Generate is temporarily
 unavailable until it finishes. A later explicit Refresh replaces only the Cloud group.
 Selection, listing, retrieval, and conversion do not submit jobs.
 
@@ -198,6 +205,83 @@ Changing the selection applies that workflow's generation defaults without clear
 either prompt. Refresh preserves both prompts and, when the same selection remains,
 the current control values. If Cloud fails, the existing selector and bundled fallbacks
 remain available. There is no automatic refresh or retry loop.
+
+### Workspace-local reusable catalog
+
+The optional workspace catalog root is `$AI_WORKSPACE/Workflows/ComfyUI` in the
+**GIMP process environment**, which is not necessarily the agent or terminal
+environment. Missing `AI_WORKSPACE`, missing directories, or missing manifests simply
+leave the workspace groups empty. An existing malformed catalog is reported and its
+entries are unavailable; bundled workflows remain usable and saved Cloud Refresh is
+unchanged. Local loading performs no network request, Cloud upload, or job submission.
+
+The directory contract is:
+
+```text
+Workflows/ComfyUI/
+├── GIMP/
+│   ├── workflows.json       # application-specific manifest
+│   └── example.json
+└── Shared/
+    ├── workflows.json       # reusable cross-application manifest
+    └── shared-example.json
+```
+
+Only these two directories and their explicit `workflows.json` manifests are read;
+arbitrary JSON files are not auto-discovered. Each manifest must contain exactly
+`schema_version: 1` and a `workflows` list. Empty lists are allowed. Each entry requires:
+
+- `id`: unique lowercase hyphenated identifier within that source directory; the plugin
+  namespaces runtime IDs as `workspace-gimp-...` or `workspace-shared-...`.
+- `name` and `description`: nonempty display/provenance text.
+- `file`: a `.json` filename beside the manifest, not an absolute or parent path. Resolved
+  files must remain inside that catalog directory, including when symlinks are used.
+- `version`: a nonempty, human-managed version label of at most 64 characters. Increment
+  it deliberately when changing graph structure, node/widget defaults, model, inputs, or
+  expected behavior. It is provenance metadata, not an automatic migration or hash.
+- Optional `defaults`: supported generation-control overrides. Omitted controls are
+  derived from the API node inputs or converted editor widgets. Random seed remains
+  enabled unless explicitly overridden by a valid manifest default.
+
+Example manifest entry:
+
+```json
+{
+  "schema_version": 1,
+  "workflows": [
+    {
+      "id": "product-sketch",
+      "name": "Product sketch",
+      "description": "Local product sketch graph maintained by the design team.",
+      "file": "product-sketch.json",
+      "version": "1.0.0",
+      "defaults": {"steps": 8, "cfg": 2.0}
+    }
+  ]
+}
+```
+
+To add a workflow manually, use ComfyUI's UI to **Export (API)** for API-format JSON,
+or save the ordinary editor document for the supported editor subset. Copy the inspected
+JSON into `GIMP` or `Shared`, add its manifest entry and version, then reopen the plugin
+dialog. The plugin does not install models, resolve custom nodes, copy workflow files,
+or automatically upload local files to Cloud. To make the same graph a saved Cloud
+workflow, manually import/open it in the Comfy Cloud UI and save it there, then use the
+plugin's explicit **Refresh**. Workspace and Cloud copies have independent provenance.
+
+The design is model-agnostic: model names remain ordinary graph inputs/manifest content;
+there is no model downloader or model-specific local-catalog adapter. The account must
+already have each referenced model, and Cloud validates actual node/model availability
+at submission. API JSON is accepted only when the existing `prepare_workflow` mapping
+and settings validation succeed. Editor JSON remains limited to the narrow structures
+listed below. Supporting a file on disk does not imply arbitrary ComfyUI/custom-node
+support, remote conversion, or guaranteed execution.
+
+The three modern `gimp-krita-*.workflow.v1.json` snapshots in the workflow library are
+for **manual Cloud UI import and file-based handoff only**. Their newer nodes/subgraphs
+do not pass this plugin's narrow converter. They are intentionally not listed in
+`Workflows/ComfyUI/GIMP/workflows.json`; see `Workflows/ComfyUI/GIMP/README.md` for the
+manual-import set and suggested shared Cloud names.
 
 The Cloud library uses the UUID-keyed store documented by the official Comfy CLI:
 `GET /api/workflows` with at most five 100-record pages, followed by
@@ -235,12 +319,14 @@ Model and sampler availability can only be confirmed by Cloud at submission time
 | SDXL Turbo - Reference | Original supplied graph: 1024 × 1024, 20 steps, CFG 7.0 |
 | SDXL Turbo - Fast | Same model and graph structure: 512 × 512, 4 steps, CFG 1.0 |
 
-`workflows.json` defines bundled display names, descriptions, filenames, and defaults.
+The bundled `workflows.json` defines display names, descriptions, filenames, defaults,
+and version `1` provenance. It is independent of either workspace manifest.
 `workflow.json` is the unchanged copy of the supplied reference;
 `workflow-fast.json` is a derivative with faster defaults. Both use
 `sd_xl_turbo_1.0_fp16.safetensors`, so the second choice adds no model dependency.
-No bundled inpainting graph is included; create a separate compatible private Cloud
-workflow such as `GIMP_Inpainting` and load it with explicit Refresh. Cloud may normalize
+No bundled inpainting graph is included; add a compatible workspace manifest entry or
+create a separate compatible private Cloud workflow such as `GIMP_Inpainting` and load it
+with explicit Refresh. Cloud may normalize
 the library display name, for example to `gimp-inpainting`.
 
 To add another compatible bundled workflow, place its API-format JSON file beside the
@@ -302,9 +388,9 @@ Run from this directory:
 python3 -m unittest discover -s tests -v
 ```
 
-The current 56 tests use mocks or synthetic in-memory values, require no API key, and do
-not contact Comfy Cloud. They cover generation controls, workflow catalogs and defaults,
-Cloud listing/retrieval, narrow text/image/inpainting editor conversion, unsupported graph
+The current 63 tests use mocks or synthetic in-memory values, require no API key, and do
+not contact Comfy Cloud. They cover generation controls, bundled/workspace workflow catalogs, source/version metadata, path and manifest rejection,
+missing workspace configuration, API/editor local loading, defaults, Cloud listing/retrieval, narrow text/image/inpainting editor conversion, unsupported graph
 rejection, source/mask preparation, upload order and failure behavior, bounded history and
 eviction, history cleanup and metadata boundaries, stage reporting, transport behavior, and
 cancellation semantics. Real Cloud library access and execution, real remote cancellation,

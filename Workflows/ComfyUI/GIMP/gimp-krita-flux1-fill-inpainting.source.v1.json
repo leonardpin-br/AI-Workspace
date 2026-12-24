@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "workflow": "gimp-krita-flux1-fill-inpainting.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/flux_fill_inpaint_example.json",
+  "retrieved_at": "2026-12-24T15:36:18Z",
+  "retrieval_method": "curl",
+  "official_template": "flux_fill_inpaint_example",
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "bytes": 29170,
+  "sha256": "c0657f09b190961261508d228c9e32feca0b369e08d196b60c16398da7a4595a",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_editor_nodes": "passed",
+    "node_count": 4,
+    "sha256_verified": true
+  },
+  "execution": "not-executed"
+}

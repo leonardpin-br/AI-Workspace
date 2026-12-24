@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "workflow": "recraft-v4-1-text-to-vector.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/api_recraft_v4_1_text_to_vector.json",
+  "retrieved_at": "2026-12-24T14:01:25Z",
+  "retrieval_method": "curl",
+  "official_template": "api_recraft_v4_1_text_to_vector",
+  "template_id": "dc0c4b4f-b566-42d0-9e41-5b80748b6dac",
+  "template_revision": 0,
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "bytes": 6314,
+  "sha256": "8f5a4edb9a3d1402f06a735f37a123e310fd5444c6e5ce9f79a3d33b739c9deb",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_object": "passed",
+    "node_count": 6,
+    "sha256_verified": true
+  },
+  "execution": "not-executed"
+}

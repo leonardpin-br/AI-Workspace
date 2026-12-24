@@ -1720,3 +1720,9 @@ The Blender Design Skill is application-focused and agent-independent.
 Do not assume that a particular AI client, MCP server, operating system or automation implementation is mandatory.
 
 Use the capabilities available in the current environment while preserving the principles and workflows defined in this skill.
+
+## 29. Comfy Cloud Integration
+
+For add-on development or use, read `Scripts/Blender/blender-comfy-cloud/README.md` and `Documentation/Architecture/comfy-cloud-integration.md`. Read `Documentation/Guidelines/comfy-cloud-model-selection.md` when selecting or benchmarking models. The add-on uses the shared client and exact companion mappings; it must not block Blender's UI or automatically repeat uncertain submissions.
+
+Store reusable graphs under `Workflows/ComfyUI/Blender/`. Import generated GLB assets into a distinct collection without replacing existing scene objects. Treat generated geometry as a starting point: inspect scale, orientation, topology, UVs, materials, textures, and intended deformation before production use. Preserve the `.blend`, require paid-run approval, record workflow hash/job ID, and visually and technically inspect imported output before claiming success.

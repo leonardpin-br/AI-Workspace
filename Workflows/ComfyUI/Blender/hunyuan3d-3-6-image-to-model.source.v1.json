@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "workflow": "hunyuan3d-3-6-image-to-model.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/api_hunyuan3d_3_6_image_to_model.json",
+  "retrieved_at": "2026-12-24T14:01:25Z",
+  "retrieval_method": "curl",
+  "official_template": "api_hunyuan3d_3_6_image_to_model",
+  "template_id": "d186ecad-b49b-424f-96a8-8188b21f1c9b",
+  "template_revision": 0,
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "bytes": 28810,
+  "sha256": "fbc94d42ed9a96fdc63aa81512ec6f2c64b83e27b0502ea1cb7be9ac9ad2d90a",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_object": "passed",
+    "node_count": 9,
+    "sha256_verified": true
+  },
+  "execution": "not-executed"
+}

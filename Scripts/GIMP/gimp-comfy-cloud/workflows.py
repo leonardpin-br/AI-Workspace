@@ -1,9 +1,10 @@
-"""Load and validate the plugin's bundled ComfyUI workflow catalog."""
+"""Load and validate bundled and workspace ComfyUI workflow catalogs."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any
@@ -65,7 +66,7 @@ class WorkflowDefaults:
 
 @dataclass(frozen=True)
 class WorkflowDefinition:
-    """Describe one validated bundled workflow and its interface defaults."""
+    """Describe one validated workflow, its provenance, and interface defaults."""
 
     identifier: str
     name: str
@@ -74,6 +75,8 @@ class WorkflowDefinition:
     workflow: dict[str, Any] = field(repr=False, compare=False)
     image_to_image: bool = False
     inpainting: bool = False
+    source_label: str = "Bundled workflows"
+    version: str = "1"
 
 
 def _read_json(path: Path, description: str) -> Any:
@@ -125,8 +128,23 @@ def _uses_inpainting(workflow: dict[str, Any]) -> bool:
     return _latent_encoder_type(workflow) == "VAEEncodeForInpaint"
 
 
+def _api_workflow_defaults(workflow: dict[str, Any]) -> WorkflowDefaults:
+    """Derive exposed controls from an API graph's current node inputs."""
+    return WorkflowDefaults(
+        width=_node_widget_default(workflow, "EmptyLatentImage", "width", 1024),
+        height=_node_widget_default(workflow, "EmptyLatentImage", "height", 1024),
+        steps=_node_widget_default(workflow, "KSampler", "steps", 20),
+        cfg=_node_widget_default(workflow, "KSampler", "cfg", 7.0),
+        sampler_name=_node_widget_default(
+            workflow, "KSampler", "sampler_name", "euler"
+        ),
+        scheduler=_node_widget_default(workflow, "KSampler", "scheduler", "normal"),
+        denoise=_node_widget_default(workflow, "KSampler", "denoise", 1.0),
+    )
+
+
 def _load_definition(entry: Any, plugin_dir: Path) -> WorkflowDefinition:
-    """Validate and load one catalog entry without following arbitrary paths."""
+    """Validate and load one bundled catalog entry from a safe local path."""
     if not isinstance(entry, dict):
         raise ComfyCloudError("Each workflow catalog entry must be an object.")
 
@@ -135,6 +153,7 @@ def _load_definition(entry: Any, plugin_dir: Path) -> WorkflowDefinition:
         raise ComfyCloudError(f"The workflow identifier '{identifier}' is invalid.")
     name = _text(entry.get("name"), "name", 100)
     description = _text(entry.get("description"), "description", 500)
+    version = _text(entry.get("version", "1"), "version", 64)
     filename = _text(entry.get("file"), "filename", 255)
     if Path(filename).name != filename or not filename.endswith(".json"):
         raise ComfyCloudError(
@@ -188,6 +207,7 @@ def _load_definition(entry: Any, plugin_dir: Path) -> WorkflowDefinition:
         workflow,
         _uses_image_input(workflow),
         _uses_inpainting(workflow),
+        version=version,
     )
 
 
@@ -470,17 +490,7 @@ def workflow_from_cloud_document(name: str, document: Any) -> WorkflowDefinition
         description = _cloud_description(graph, "editor")
     else:
         graph = document
-        defaults = WorkflowDefaults(
-            width=_node_widget_default(document, "EmptyLatentImage", "width", 1024),
-            height=_node_widget_default(document, "EmptyLatentImage", "height", 1024),
-            steps=_node_widget_default(document, "KSampler", "steps", 20),
-            cfg=_node_widget_default(document, "KSampler", "cfg", 7.0),
-            sampler_name=_node_widget_default(
-                document, "KSampler", "sampler_name", "euler"
-            ),
-            scheduler=_node_widget_default(document, "KSampler", "scheduler", "normal"),
-            denoise=_node_widget_default(document, "KSampler", "denoise", 1.0),
-        )
+        defaults = _api_workflow_defaults(document)
         description = _cloud_description(document, "API")
         validation = GenerationSettings(
             positive_prompt="Workflow validation",
@@ -506,6 +516,8 @@ def workflow_from_cloud_document(name: str, document: Any) -> WorkflowDefinition
         graph,
         _uses_image_input(graph),
         _uses_inpainting(graph),
+        source_label="Comfy Cloud",
+        version="Latest saved content",
     )
 
 
@@ -550,3 +562,155 @@ def load_workflow_catalog(plugin_dir: Path) -> tuple[WorkflowDefinition, ...]:
     if len(set(identifiers)) != len(identifiers) or len(set(names)) != len(names):
         raise ComfyCloudError("Workflow identifiers and names must be unique.")
     return definitions
+
+
+def _workspace_definition(
+    entry: Any, directory: Path, application: str
+) -> WorkflowDefinition:
+    """Load one manifest entry from GIMP or Shared without escaping its directory."""
+    if not isinstance(entry, dict) or set(entry) - {
+        "id",
+        "name",
+        "description",
+        "file",
+        "version",
+        "defaults",
+    }:
+        raise ComfyCloudError(
+            f"The workspace {application} catalog contains an invalid entry."
+        )
+    identifier = _text(entry.get("id"), "identifier", 64)
+    if not _IDENTIFIER.fullmatch(identifier):
+        raise ComfyCloudError(f"The workflow identifier '{identifier}' is invalid.")
+    name = _text(entry.get("name"), "name", 100)
+    description = _text(entry.get("description"), "description", 500)
+    version = _text(entry.get("version"), "version", 64)
+    filename = _text(entry.get("file"), "filename", 255)
+    if Path(filename).name != filename or not filename.endswith(".json"):
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' must reference a JSON file beside "
+            "its manifest."
+        )
+    root = directory.resolve()
+    path = (directory / filename).resolve()
+    try:
+        path.relative_to(root)
+    except ValueError:
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' resolves outside its catalog directory."
+        ) from None
+
+    document = _read_json(path, f"the workspace workflow '{name}'")
+    if not isinstance(document, dict):
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' must contain a JSON object."
+        )
+    if "nodes" in document or "links" in document:
+        graph, defaults = convert_editor_workflow(document)
+        source_format = "editor"
+    else:
+        graph = document
+        defaults = _api_workflow_defaults(document)
+        source_format = "API"
+
+    raw_defaults = entry.get("defaults", {})
+    if not isinstance(raw_defaults, dict):
+        raise ComfyCloudError(f"The workspace workflow '{name}' has invalid defaults.")
+    try:
+        defaults = replace(defaults, **raw_defaults)
+    except TypeError:
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' has unknown default settings."
+        ) from None
+    if type(defaults.random_seed) is not bool:
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' has an invalid random-seed default."
+        )
+    validation = GenerationSettings(
+        positive_prompt="Workflow validation",
+        width=defaults.width,
+        height=defaults.height,
+        seed=defaults.seed,
+        steps=defaults.steps,
+        cfg=defaults.cfg,
+        sampler_name=defaults.sampler_name,
+        scheduler=defaults.scheduler,
+        denoise=defaults.denoise,
+        input_image="workflow-validation.png" if _uses_image_input(graph) else None,
+        input_mask="mask-validation.png" if _uses_inpainting(graph) else None,
+    )
+    try:
+        prepare_workflow(graph, validation)
+    except ComfyCloudError as error:
+        raise ComfyCloudError(
+            f"The workspace workflow '{name}' is invalid: {error}"
+        ) from None
+    return WorkflowDefinition(
+        f"workspace-{application.lower()}-{identifier}",
+        name,
+        f"{description} Local {source_format}-format workflow; no files are uploaded "
+        "to the saved Cloud library by catalog loading.",
+        defaults,
+        graph,
+        _uses_image_input(graph),
+        _uses_inpainting(graph),
+        source_label=f"Workspace — {application}",
+        version=version,
+    )
+
+
+def load_workspace_workflow_catalog(
+    workspace: Path | None = None,
+) -> tuple[WorkflowDefinition, ...]:
+    """Load optional manifest-driven workflows from the workspace GIMP/Shared folders.
+
+    Missing ``AI_WORKSPACE``, workspace directories, or manifests produce an empty
+    catalog. Existing manifests are strict: malformed entries, unsafe paths, duplicate
+    identifiers, invalid defaults, and unsupported graphs reject the workspace catalog.
+    Bundled and Cloud loading are separate and remain available to callers on failure.
+
+    Args:
+        workspace: Optional workspace root, primarily for isolated tests. When omitted,
+            ``AI_WORKSPACE`` identifies the root in GIMP's own process environment.
+
+    Returns:
+        Validated GIMP entries followed by Shared entries, in manifest order.
+
+    Raises:
+        ComfyCloudError: If an existing manifest or referenced workflow is invalid.
+    """
+    if workspace is None:
+        workspace_value = os.environ.get("AI_WORKSPACE")
+        if not workspace_value:
+            return ()
+        workspace = Path(workspace_value).expanduser().resolve()
+    catalog_root = workspace / "Workflows" / "ComfyUI"
+    if not catalog_root.is_dir():
+        return ()
+
+    definitions = []
+    for application in ("GIMP", "Shared"):
+        directory = catalog_root / application
+        manifest = directory / "workflows.json"
+        if not manifest.is_file():
+            continue
+        catalog = _read_json(manifest, f"the workspace {application} workflow catalog")
+        if (
+            not isinstance(catalog, dict)
+            or set(catalog) != {"schema_version", "workflows"}
+            or type(catalog.get("schema_version")) is not int
+            or catalog["schema_version"] != 1
+            or not isinstance(catalog["workflows"], list)
+        ):
+            raise ComfyCloudError(
+                f"The workspace {application} catalog must contain schema_version 1 "
+                "and a workflows list."
+            )
+        definitions.extend(
+            _workspace_definition(entry, directory, application)
+            for entry in catalog["workflows"]
+        )
+    identifiers = [definition.identifier for definition in definitions]
+    if len(set(identifiers)) != len(identifiers):
+        raise ComfyCloudError("Workspace workflow identifiers must be unique.")
+    return tuple(definitions)

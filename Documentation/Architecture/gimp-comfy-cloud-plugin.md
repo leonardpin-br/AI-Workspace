@@ -12,7 +12,7 @@ plugin documentation.
 ## 2. Status and Scope
 
 The implementation provides configurable text-to-image, image-to-image, and
-selection-mask inpainting with a choice of saved Cloud workflows and bundled fallbacks:
+selection-mask inpainting with a choice of saved Cloud, optional workspace-local, and bundled workflows:
 
 1. The user selects a workflow, enters prompts, and adjusts generation controls in GIMP.
 2. The plugin validates the selection and prepares its ComfyUI API-format workflow.
@@ -30,8 +30,8 @@ selection-mask inpainting with a choice of saved Cloud workflows and bundled fal
 The dialog reports elapsed time and job stages, and can request cancellation of the
 specific submitted Cloud job. The plugin does not currently provide persistent history,
 persistent settings, local ComfyUI support, or general-purpose editor-workflow conversion.
-No bundled inpainting graph is included; a compatible separately saved Cloud workflow
-is required.
+No bundled inpainting graph is included; a compatible workspace-local or separately saved
+Cloud workflow is required.
 
 The implementation is independent of AI agent platforms and MCP clients. Its runtime
 dependencies are GIMP 3 with Python and GTK support, a Comfy Cloud account, and the
@@ -47,13 +47,14 @@ The authoritative source directory is:
 | --- | --- |
 | `gimp-comfy-cloud.py` | GIMP procedure registration, GTK dialog, thread coordination, and image import |
 | `comfy_cloud.py` | Workflow preparation, PNG upload, HTTPS transport, job polling, output extraction, and PNG validation |
-| `workflows.py` | Bundled catalog loading, narrow editor-to-API conversion, remote validation, workflow definitions, and generation defaults |
+| `workflows.py` | Bundled/workspace catalog loading, narrow editor-to-API conversion, remote validation, source/version metadata, workflow definitions, and generation defaults |
 | `history.py` | Immutable result metadata and bounded newest-first in-memory PNG retention |
 | `workflows.json` | Ordered display catalog mapping names and defaults to local JSON graphs |
 | `workflow.json` | Self-contained copy of the user-provided API-format workflow |
 | `workflow-fast.json` | Lower-step, smaller-default derivative of the supplied workflow |
 | `tests/test_comfy_cloud.py` | Offline workflow-preparation and HTTP-client tests |
-| `tests/test_workflows.py` | Offline catalog, selection, and graph-validation tests |
+| `tests/test_workflows.py` | Offline bundled catalog, Cloud selection, and graph-validation tests |
+| `tests/test_workspace_workflows.py` | Offline workspace manifests, path safety, provenance, API/editor loading, missing configuration, and compatibility tests |
 | `tests/test_history.py` | Offline history retention, eviction, metadata, and cleanup tests |
 | `README.md` | Installation, configuration, privacy, usage, and testing instructions |
 
@@ -151,6 +152,31 @@ subsequent mask upload fails. The client has no document-modification responsibi
 
 ### 4.4 Workflow catalog
 
+The dialog independently loads bundled definitions and the optional workspace catalog.
+It reads `$AI_WORKSPACE/Workflows/ComfyUI/GIMP/workflows.json` and
+`.../Shared/workflows.json` once at dialog construction, using GIMP's own environment.
+Missing environment configuration, directories, or manifests produce no workspace
+entries. An invalid existing manifest reports an error without replacing or disabling
+bundled definitions. Cloud Refresh neither reloads local files nor uploads them.
+
+Workspace manifests require exactly `schema_version` integer `1` and a `workflows` list.
+Entries have a lowercase identifier, name, description, same-directory JSON filename,
+human-managed `version`, and optional supported default overrides. Absolute, parent,
+nested, and resolved-outside file references are rejected. GIMP and Shared IDs receive
+separate runtime namespaces and duplicates are rejected. Empty manifest lists are valid.
+No directory scan, remote conversion, automatic upload, model installation, or Common
+client integration occurs. Manual ComfyUI export/save and Cloud UI import/save remain
+user-controlled operations documented in README.
+
+API documents derive defaults from node inputs; supported editor documents use the same
+narrow converter as Cloud. Both are checked through `prepare_workflow` before selection.
+This does not broaden API support to arbitrary custom-node graphs or claim preflight
+model availability. Model identifiers remain graph data, keeping catalog loading
+model-agnostic. `WorkflowDefinition.source_label` and `version` expose GIMP/Shared,
+bundled version `1`, or Cloud `Latest saved content` provenance in the UI. Cloud's current
+latest-content API is not represented as an immutable revision.
+
+
 `workflows.json` is the ordered catalog of bundled graphs. Each entry defines a unique
 identifier, display name, description, local JSON filename, and generation defaults.
 `load_workflow_catalog` loads and validates every entry when the dialog opens. It
@@ -159,7 +185,7 @@ settings, missing or malformed JSON, unsupported graph structures, and file refe
 outside the plugin directory.
 
 `WorkflowDefinition` combines the immutable metadata and defaults with the loaded graph.
-The dialog retains the catalog for one invocation and passes the selected definition's
+The dialog retains all three source catalogs for one invocation and passes the selected definition's
 graph to workflow preparation. No Cloud workflow-creation API is involved.
 
 Cloud saved records are loaded from `/api/workflows`, then their latest content is read
@@ -410,7 +436,7 @@ repair or layer recreation is attempted.
 
 The following checks have been completed:
 
-- Fifty-six offline unit tests pass, including generation controls, bounded history,
+- Sixty-three offline unit tests pass, including workspace-local catalog loading, source/version provenance, missing environment/path handling, manifest/path/graph rejection, bundled compatibility, generation controls, bounded history,
   workflow catalogs,
   saved-library pagination/content loading, narrow text/image-to-image/inpainting
   conversion, red-channel validation, current editor widget descriptors, WebSocket output
@@ -688,7 +714,10 @@ revision says otherwise:
     local or remote graph against the supported node contract before submission.
 12. Keep Cloud library access on explicit Refresh, preserve bundled fallbacks and prompts,
     and never submit jobs while listing, retrieving, converting, or selecting workflows.
-13. Require separate, explicit consent for source-layer and selection-mask uploads;
+13. Keep workspace catalogs optional, manifest-driven, path-validated, read-only, and
+    independent of bundled/Cloud loading; do not add automatic local-catalog retries or
+    implicit Cloud uploads.
+14. Require separate, explicit consent for source-layer and selection-mask uploads;
     preserve the source document and never retry either upload or submission automatically.
 
 Potential enhancements include a general editor-to-API converter, persistent user

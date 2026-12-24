@@ -30,3 +30,24 @@ applications:
     projects: Projects/Scribus
     exports: Exports/Scribus
     scripts: Scripts/Scribus
+
+workflows:
+  root: Workflows
+  comfyui:
+    root: Workflows/ComfyUI
+    shared: Workflows/ComfyUI/Shared
+    gimp: Workflows/ComfyUI/GIMP
+    krita: Workflows/ComfyUI/Krita
+    inkscape: Workflows/ComfyUI/Inkscape
+    blender: Workflows/ComfyUI/Blender
+    scribus: Workflows/ComfyUI/Scribus
+    schema: Workflows/ComfyUI/Schema
+    manifest: Workflows/ComfyUI/manifest.v1.json
+    editor_snapshots:
+      import_method: manual-cloud-ui
+      executed: false
+    api_graphs:
+      submission_method: comfy-cloud-api
+      executed: false
+      require_owned_job_id: true
+    paid_runs: require-explicit-user-approval

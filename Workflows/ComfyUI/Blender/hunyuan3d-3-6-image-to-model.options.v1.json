@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "workflow": "hunyuan3d-3-6-image-to-model.workflow.v1.json",
+  "target_application": "Blender",
+  "review_status": "untested",
+  "editable_fields": [
+    {
+      "label": "Front-view input",
+      "value": null,
+      "purpose": "Replace the referenced demo image with an authorized input; the input file is not bundled."
+    },
+    {
+      "label": "Additional views",
+      "value": null,
+      "purpose": "Optionally provide authorized left/right/back views after reviewing coverage benefit and extra cost."
+    },
+    {
+      "label": "Generation type",
+      "value": "Normal",
+      "purpose": "Baseline textured mesh; Geometry is an untextured alternative."
+    },
+    {
+      "label": "Texture resolution",
+      "value": "2k",
+      "purpose": "Cheaper template baseline; review 4k/8k only for a documented need."
+    },
+    {
+      "label": "PBR",
+      "value": false,
+      "purpose": "Keep baseline off; enable only when additional material maps are required."
+    },
+    {
+      "label": "Bake lighting",
+      "value": false,
+      "purpose": "Keep off so the asset can be relit correctly in Blender."
+    },
+    {
+      "label": "Approximate face count",
+      "value": 500000,
+      "purpose": "Template baseline target, not a guaranteed final mesh count."
+    }
+  ],
+  "expected_outputs": [
+    "GLB mesh",
+    "OBJ mesh with texture",
+    "Texture image",
+    "Optional PBR material images"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Editor/save graph has nine nodes and GLB/image save outputs.",
+    "Inspect actual geometry, UVs, scale, orientation, and textures after any authorized run."
+  ]
+}

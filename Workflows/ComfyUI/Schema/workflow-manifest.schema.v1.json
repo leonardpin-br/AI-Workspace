@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/comfyui/workflow-manifest.schema.v1.json",
+  "title": "ComfyUI local workflow library manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "execution_policy", "workflows"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "execution_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paid_runs", "editor_snapshots", "api_graphs", "snapshot_state"],
+      "properties": {
+        "paid_runs": { "const": "require-explicit-user-approval" },
+        "editor_snapshots": { "const": "manual-cloud-ui" },
+        "api_graphs": { "const": "api-submit-after-explicit-approval" },
+        "snapshot_state": { "const": "not-executed" }
+      }
+    },
+    "workflows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["application", "workflow", "format", "official_template", "options_sidecar", "options_contract", "bytes", "sha256", "execution"],
+        "properties": {
+          "application": { "enum": ["Shared", "GIMP", "Krita", "Inkscape", "Blender", "Scribus"] },
+          "workflow": {
+            "type": "string",
+            "pattern": "^(Shared|GIMP|Krita|Inkscape|Blender|Scribus)/[a-z0-9][a-z0-9-]*\\.(workflow|api)\\.v[1-9][0-9]*\\.json$"
+          },
+          "format": { "enum": ["comfyui-editor-save-json", "comfyui-api-json"] },
+          "official_template": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+          "source_sidecar": {
+            "type": "string",
+            "pattern": "^(Shared|GIMP|Krita|Inkscape|Blender|Scribus)/[a-z0-9][a-z0-9-]*\\.source\\.v1\\.json$"
+          },
+          "options_sidecar": {
+            "type": "string",
+            "pattern": "^(Shared|GIMP|Krita|Inkscape|Blender|Scribus)/[a-z0-9][a-z0-9-]*(\\.api)?\\.options\\.v1\\.json$"
+          },
+          "options_contract": { "enum": ["editor-review-v1", "api-node-input-v1"] },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "execution": { "const": "not-executed" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "format": { "const": "comfyui-editor-save-json" } } },
+            "then": { "required": ["source_sidecar"] }
+          }
+        ]
+      }
+    }
+  }
+}

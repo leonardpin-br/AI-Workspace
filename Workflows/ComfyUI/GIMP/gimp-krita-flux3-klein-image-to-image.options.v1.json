@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "workflow": "gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
+  "target_application": "Shared",
+  "review_status": "benchmark-pending",
+  "editable_fields": [
+    {
+      "label": "Source image",
+      "value": "fashion_portrait_blue_silk_gown_vis.png",
+      "purpose": "Replace LoadImage node 54 with one authorized source image."
+    },
+    {
+      "label": "Edit instruction",
+      "value": null,
+      "purpose": "Replace the demo dress-color instruction with one precise edit; request preservation of unrelated content."
+    },
+    {
+      "label": "Bounding boxes",
+      "value": "demo dress box",
+      "purpose": "Remove or replace the demo bounding box and its layout prompt; do not leave a dress constraint on an unrelated source."
+    },
+    {
+      "label": "Output size",
+      "value": "source-scaled approximately 1 MP baseline",
+      "purpose": "Inspect the reference resizing and output latent before generation; verify final dimensions."
+    },
+    {
+      "label": "Seed",
+      "value": 341993890347040,
+      "purpose": "Change or randomize deliberately and record it for comparisons."
+    },
+    {
+      "label": "Sampling",
+      "value": "50 steps; CFG 1; euler/simple",
+      "purpose": "Retain the inspected official graph baseline for the first controlled comparison; validate settings in Cloud UI."
+    }
+  ],
+  "expected_outputs": [
+    "PNG edited raster image",
+    "In-workflow source/output comparison preview"
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Suggested Cloud library name: GIMP-Krita | 03 Image to Image | FLUX 3 Klein.",
+    "The demo portrait, bounding box, and edit prompt must be replaced before any run.",
+    "This is instruction-based image editing, not the current GIMP plugin’s denoise-only VAEEncode path.",
+    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+  ]
+}
