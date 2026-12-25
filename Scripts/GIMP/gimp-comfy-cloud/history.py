@@ -19,6 +19,14 @@ class HistoryEntry:
     positive_prompt: str
     result_offset: tuple[int, int] | None
     created_at: str
+    job_id: str = ""
+    output_filename: str = ""
+    workflow_id: str = ""
+    workflow_version: str = ""
+    workflow_sha256: str = ""
+    source_png_sha256: str | None = None
+    mask_png_sha256: str | None = None
+    output_png_sha256: str = ""
 
     @property
     def label(self) -> str:
@@ -71,6 +79,14 @@ class SessionHistory:
         workflow_name: str,
         positive_prompt: str,
         result_offset: tuple[int, int] | None,
+        job_id: str = "",
+        output_filename: str = "",
+        workflow_id: str = "",
+        workflow_version: str = "",
+        workflow_sha256: str = "",
+        source_png_sha256: str | None = None,
+        mask_png_sha256: str | None = None,
+        output_png_sha256: str = "",
     ) -> HistoryEntry:
         """Add one verified PNG and evict oldest entries as necessary.
 
@@ -82,6 +98,14 @@ class SessionHistory:
             workflow_name: Display name of the workflow used for the result.
             positive_prompt: Prompt text used only as a local selector label.
             result_offset: Original source-layer offset, or None for centering.
+            job_id: Owned Cloud job identifier, empty only for legacy callers.
+            output_filename: Cloud output PNG filename.
+            workflow_id: Selected local or saved-Cloud workflow identifier.
+            workflow_version: Displayed workflow version/source revision.
+            workflow_sha256: Digest of the exact submitted API workflow.
+            source_png_sha256: Digest of the uploaded source PNG, when present.
+            mask_png_sha256: Digest of the uploaded mask PNG, when present.
+            output_png_sha256: Digest of the downloaded output PNG.
 
         Returns:
             The immutable newest history entry.
@@ -99,6 +123,14 @@ class SessionHistory:
             positive_prompt=positive_prompt,
             result_offset=result_offset,
             created_at=time.strftime("%H:%M:%S"),
+            job_id=job_id,
+            output_filename=output_filename,
+            workflow_id=workflow_id,
+            workflow_version=workflow_version,
+            workflow_sha256=workflow_sha256,
+            source_png_sha256=source_png_sha256,
+            mask_png_sha256=mask_png_sha256,
+            output_png_sha256=output_png_sha256,
         )
         self._entries.insert(0, entry)
         self._total_bytes += len(image_png)

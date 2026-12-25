@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "workflow": "quiver-arrow25-text-to-svg.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/api_quiver_arrow25_text_to_svg.json",
+  "retrieved_at": "2026-12-25T13:28:00Z",
+  "retrieval_method": "comfy-mcp-get-template-read-only",
+  "official_template": "api_quiver_arrow25_text_to_svg",
+  "template_id": "3b7c1f42-7d2e-4c08-9b6a-5c1e9f0a2d31",
+  "template_revision": 0,
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "frontend_version": "1.62.3",
+  "bytes": 3105,
+  "sha256": "4b55c78471fb9ece339100dce2a69f7e6b091db4d0c5a1bb470bac78e0476194",
+  "canonical_sha256": "600394b8fd971cf0ef46911956820a522fcd860a41cc7b7e84190e7161d2f1e4",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_object": "passed",
+    "node_count": 2,
+    "sha256_verified": true,
+    "offline_adapter_tests": "passed"
+  },
+  "execution": "not-executed",
+  "cloud_save": "user-saved-read-only-verified",
+  "cloud_workflow_id": "c428f8ff-47ab-4fc1-b640-cc98a08bce4b",
+  "cloud_normalized_canonical_sha256": "7b11980abe86ca66c69f2d0d9bc3434b935df40abf6e0e800a9c3f4c9d6c0202"
+}

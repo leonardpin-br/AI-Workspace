@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "protocol": "inkscape-svg-benchmark-protocol.v1.md",
+  "status": "three-preliminary-direct-baselines-normalized-controlled-comparison-pending",
+  "paid_execution_authorized": false,
+  "completed_direct_runs": [
+    {
+      "job_id": "f41adc39-4440-4383-9965-b7ef3053cbb8",
+      "candidate": "quiver-arrow2-text-to-svg",
+      "brief_id": "svg-icon-sailboat-001",
+      "record": "records/quiver-arrow2-f41adc39.v1.json",
+      "user_preference": "preferred-over-tested-recraft-and-arrow25-after-side-by-side-review-for-this-brief-only"
+    },
+    {
+      "job_id": "341c35c5-c931-4688-843f-5c4c386062cc",
+      "candidate": "recraft-v4-1-text-to-vector",
+      "brief_id": "svg-icon-sailboat-001",
+      "record": "records/recraft41-341c35c5.v1.json",
+      "user_preference": "not-preferred-for-this-brief"
+    },
+    {
+      "job_id": "b51950a4-ae94-43ac-8d90-4953c47825b5",
+      "candidate": "quiver-arrow25-text-to-svg",
+      "brief_id": "svg-icon-sailboat-001",
+      "record": "records/quiver-arrow25-b51950a4.v1.json",
+      "user_preference": "not-preferred-after-side-by-side-comparison-with-arrow2"
+    }
+  ],
+  "separate_operational_evidence": [
+    {
+      "job_id": "797d857d-ff54-48bb-9d84-b69e22618cbd",
+      "kind": "manual-browser-success",
+      "candidate": "recraft-v4-1-text-to-vector",
+      "counted_in_direct_pair": false
+    },
+    {
+      "job_ids": [
+        "6abd8575-bb42-434f-951a-ec6758cbf437",
+        "484ec896-f42b-4212-b088-d67ceba58824",
+        "ce1dc45d-b67d-4393-af24-b62736b66648"
+      ],
+      "kind": "failed-direct-recraft-authorization-before-client-correction",
+      "counted_as_quality_samples": false,
+      "billing": "unknown-execution-started"
+    },
+    {
+      "kind": "p2-native-document-handoff",
+      "job_id": "f41adc39-4440-4383-9965-b7ef3053cbb8",
+      "target": "Projects/Inkscape/drawing.svg",
+      "target_sha256": "f61dc3692634ad325cd2e8804133119fd40d9a7eddacd0990cbca7b221fde2ac",
+      "counted_as_generation_sample": false
+    }
+  ],
+  "pending_candidates": [
+    {
+      "candidate": "api_nano_banana_pro_3_svg_layering",
+      "execution": "initial-saved-cloud-output-structurally-visually-and-native-editing-reviewed",
+      "workflow": "../../Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.workflow.v1.json",
+      "api_workflow": "../../Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.api.v1.json",
+      "canonical_sha256": "4496036d532f2b9242241a0d7c4d78db651ca1c031decc3e4c856d844fc15dcf",
+      "cloud_workflow_id": "154b724a-0983-4ce0-9908-552c453a5814",
+      "cloud_normalized_canonical_sha256": "921cf68352fa89dcb2785caaedd255ecc859b1178db5c5c0f1e705b4f26a1c6c",
+      "output": "../../Exports/Inkscape/771e2581c4995722b517d65618ff2c68a836481c16620c7619c2f88769275e7f.svg",
+      "output_sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+      "preliminary_structure": {
+        "paths": 18,
+        "groups": 7,
+        "text_elements": 3,
+        "raster_images": 0,
+        "embedded_woff2_fonts": 1
+      },
+      "review_record": "records/nano-banana3-initial-output-review.v1.json",
+      "independent_render": "../../Exports/Inkscape/nano-banana3-svg-layering.independent-review.v1.png",
+      "independent_render_sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+      "comparison_render": "../../Exports/Inkscape/nano-banana3-svg-layering.comparison.v1.png",
+      "rendered_review": "1000x920 RGBA independent Inkscape render inspected; transparent background and working center cutouts confirmed; close overall Cloud-PNG composition but not pixel-identical typography or geometry",
+      "estimated_credits": "38-95 read-only estimate; not a fixed quote",
+      "limitation": "The saved Cloud record produced the SVG/PNG pair, but the local editor/API artifacts were not directly executed and no job ID or actual charge is recorded. This is not production acceptance or a general ranking. Center text requires mask/XML editing, no Inkscape layers exist, live text bounds are unreliable, multi-document auto-save remains unverified, and controlled multi-brief/repeated comparison remains required.",
+      "native_editing_working_copy": "../../Projects/Inkscape/nano-banana3-native-editing-review.v1.svg",
+      "native_editing_contact_sheet": "../../Exports/Inkscape/nano-banana3-native-editing-review.contact-sheet.v1.png",
+      "native_editing_persistence_render": "../../Exports/Inkscape/nano-banana3-native-editing-review.persistence-restored.v1.png",
+      "native_editing_review": "All three text structures passed controlled live FAKE-to-TEST rendering and explicit restoration; final render is pixel-identical to baseline. Three open documents initially caused saved:false. A separate single-window follow-up verified saved:true for edit and restoration, independent on-disk wording, and restored text/rendering after native document-revert."
+    }
+  ]
+}

@@ -58,6 +58,48 @@ class ClientTestCase(unittest.TestCase):
         return client, opener
 
 
+class SavedWorkflowTests(ClientTestCase):
+    def test_list_uses_read_only_paginated_requests(self):
+        client, opener = self.make_client(
+            FakeResponse(
+                {
+                    "data": [{"id": "one"}, "ignored"],
+                    "pagination": {"has_more": True},
+                }
+            ),
+            FakeResponse({"data": [{"id": "two"}], "pagination": {"has_more": False}}),
+        )
+        records, truncated = client.list_saved_workflows()
+        self.assertEqual(records, [{"id": "one"}, {"id": "two"}])
+        self.assertFalse(truncated)
+        self.assertEqual(len(opener.calls), 2)
+        for (request, _), offset in zip(opener.calls, (0, 2)):
+            self.assertEqual(request.get_method(), "GET")
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+            self.assertEqual(query["offset"], [str(offset)])
+
+    def test_get_returns_editor_graph_with_get(self):
+        graph = {"nodes": [], "links": []}
+        workflow_id = "18c8c751-adc8-490b-8b25-cbd65d309c57"
+        client, opener = self.make_client(FakeResponse({"workflow_json": graph}))
+        self.assertEqual(client.get_saved_workflow(workflow_id), graph)
+        request = opener.calls[0][0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(
+            request.full_url,
+            "https://cloud.comfy.org/api/workflows/{}/content".format(workflow_id),
+        )
+
+    def test_invalid_id_and_incomplete_content_are_rejected(self):
+        client, opener = self.make_client(FakeResponse({"workflow_json": {"nodes": None}}))
+        with self.assertRaisesRegex(ComfyCloudError, "identifier"):
+            client.get_saved_workflow("not-a-uuid")
+        self.assertEqual(opener.calls, [])
+        with self.assertRaisesRegex(ComfyCloudError, "incomplete"):
+            client.get_saved_workflow("18c8c751-adc8-490b-8b25-cbd65d309c57")
+        self.assertEqual(len(opener.calls), 1)
+
+
 class SubmissionTests(ClientTestCase):
     def test_submit_body_authentication_and_response(self):
         client, opener = self.make_client(FakeResponse({"prompt_id": "abc"}))
@@ -69,7 +111,14 @@ class SubmissionTests(ClientTestCase):
         self.assertEqual(request.full_url, "https://cloud.comfy.org/api/prompt")
         self.assertEqual(request.get_method(), "POST")
         self.assertEqual(request.get_header("X-api-key"), "secret-key")
-        self.assertEqual(json.loads(request.data), {"prompt": workflow})
+        self.assertEqual(
+            json.loads(request.data),
+            {
+                "prompt": workflow,
+                "extra_data": {"api_key_comfy_org": "secret-key"},
+            },
+        )
+        self.assertEqual(workflow, {"1": {"class_type": "Test", "inputs": {}}})
         self.assertEqual(timeout, 12.5)
         self.assertEqual(len(opener.calls), 1)
 
@@ -148,10 +197,80 @@ class WaitTests(ClientTestCase):
         self.assertEqual(statuses, ["pending", "in_progress", "completed"])
         self.assertEqual(sleep.call_count, 2)
 
-    def test_failed_job_raises_server_detail(self):
-        client, _ = self.make_client(FakeResponse({"status": "failed", "error": "OOM"}))
-        with self.assertRaisesRegex(ComfyCloudError, "OOM"):
-            client.wait_for_job("id")
+    def test_failed_job_raises_prompt_id_and_server_detail(self):
+        job = {
+            "status": "failed",
+            "error": {
+                "message": "Unauthorized: Please login first to use this node.\n",
+                "node_id": "13",
+                "node_type": "RecraftV4TextToVectorNode",
+                "traceback": ["must not be disclosed"],
+            },
+        }
+        client, _ = self.make_client(FakeResponse(job))
+        with self.assertRaises(ComfyCloudError) as raised:
+            client.wait_for_job("6abd8575-bb42-434f-951a-ec6758cbf437")
+        message = str(raised.exception)
+        self.assertIn("6abd8575-bb42-434f-951a-ec6758cbf437", message)
+        self.assertIn("Unauthorized: Please login first", message)
+        self.assertIn("node 13", message)
+        self.assertIn("RecraftV4TextToVectorNode", message)
+        self.assertNotIn("traceback", message)
+        self.assertNotIn("must not be disclosed", message)
+
+    def test_top_level_execution_error_is_reported_without_raw_payload(self):
+        job = {
+            "status": "failed",
+            "execution_error": {
+                "exception_message": "Unauthorized: Please login first to use this node.\n",
+                "exception_type": "Exception",
+                "node_id": "13",
+                "node_type": "RecraftV4TextToVectorNode",
+                "inputs": {"api_key": "must not be disclosed"},
+                "traceback": ["traceback must not be disclosed"],
+            },
+            "workflow": {"prompt": "raw workflow input must not be disclosed"},
+        }
+        client, _ = self.make_client(FakeResponse(job))
+        with self.assertRaises(ComfyCloudError) as raised:
+            client.wait_for_job("484ec896-f42b-4212-b088-d67ceba58824")
+        message = str(raised.exception)
+        self.assertIn("484ec896-f42b-4212-b088-d67ceba58824", message)
+        self.assertIn("Unauthorized: Please login first to use this node.", message)
+        self.assertIn("node 13", message)
+        self.assertIn("RecraftV4TextToVectorNode", message)
+        self.assertNotIn("api_key", message)
+        self.assertNotIn("must not be disclosed", message)
+        self.assertNotIn("traceback", message)
+        self.assertNotIn("raw workflow input", message)
+
+    def test_nested_execution_error_is_reported_without_raw_payload(self):
+        job = {
+            "status": {
+                "status_str": "failed",
+                "messages": [
+                    [
+                        "execution_error",
+                        {
+                            "exception_message": "Input validation failed",
+                            "node_id": "7",
+                            "node_type": "ExampleNode",
+                            "inputs": {"api_key": "must not be disclosed"},
+                        },
+                    ]
+                ],
+            }
+        }
+        client, _ = self.make_client(FakeResponse(job))
+        with self.assertRaises(ComfyCloudError) as raised:
+            client.wait_for_job("owned-job-id")
+        message = str(raised.exception)
+        self.assertIn("owned-job-id", message)
+        self.assertIn("Input validation failed", message)
+        self.assertIn("node 7", message)
+        self.assertIn("ExampleNode", message)
+        self.assertNotIn("api_key", message)
+        self.assertNotIn("must not be disclosed", message)
 
     def test_cancel_uses_bearer_once(self):
         client, opener = self.make_client(

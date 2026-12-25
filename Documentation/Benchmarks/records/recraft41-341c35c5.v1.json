@@ -1,0 +1,128 @@
+{
+  "record_schema_version": 1,
+  "job_id": "341c35c5-c931-4688-843f-5c4c386062cc",
+  "brief_id": "svg-icon-sailboat-001",
+  "workflow_file": "recraft-v4-1-text-to-vector.api.v1.json",
+  "workflow_sha256": "6b4c1bf1c31e8815a8b8622aa7dfb8a786a7436bb4a48ad4f509f7b6b1421fb1",
+  "artifact": {
+    "analysis_schema_version": 1,
+    "source_file": "f6549ce05b3c761869173af2d4f867bf897b36f787b2215ae79d908be174cf1f.svg",
+    "source_bytes": 11461,
+    "source_sha256": "9f186864e3cf022ecad0674e4fa925e583587573373b20dfe0f2f84a6a7e517b",
+    "canvas": {
+      "width": "1024",
+      "height": "1024",
+      "viewBox": "0 0 2048 2048"
+    },
+    "structure": {
+      "element_count": 15,
+      "vector_geometry_count": 7,
+      "path_count": 7,
+      "path_command_count": 136,
+      "closed_subpath_count": 7,
+      "group_count": 0,
+      "inkscape_layer_count": 0,
+      "text_element_count": 0,
+      "embedded_raster_count": 0,
+      "id_count": 1
+    },
+    "palette": {
+      "literal_color_count": 6,
+      "literal_colors": [
+        "#1C2375",
+        "#F1E6C9",
+        "#FC6158",
+        "#FFFEFE",
+        "#FFFFFE",
+        "#FFFFFF"
+      ],
+      "gradient_count": 1
+    },
+    "features": {
+      "clipPath": 0,
+      "filter": 0,
+      "foreignObject": 0,
+      "image": 0,
+      "linearGradient": 1,
+      "marker": 0,
+      "mask": 0,
+      "pattern": 0,
+      "radialGradient": 0,
+      "script": 0,
+      "text": 0
+    },
+    "event_handler_count": 0,
+    "measurement_scope": "Structural measurements only; visual quality, node economy, alpha distribution, semantic layer names, and editorial acceptance require separate review."
+  },
+  "evaluation_status": "preliminary-single-brief",
+  "subjective_scores": null,
+  "acceptance": "not-a-general-model-ranking",
+  "model": "recraftv4_1_vector",
+  "execution": {
+    "mode": "direct-inkscape-api",
+    "terminal_status": "completed",
+    "prompt_sha256": "db7a2dd70c3162e22edb25d541c5687b449bfda1b61e034e042513c919bde2e3",
+    "executed_workflow_canonical_sha256": "32ee0b196a0887fb24eacc04280b49eaaa87c3184b9d52a27563182e30cceb0e",
+    "executed_workflow": {
+      "13": {
+        "_meta": {
+          "title": "Recraft V4 Text to Vector"
+        },
+        "class_type": "RecraftV4TextToVectorNode",
+        "inputs": {
+          "model": "recraftv4_1_vector",
+          "model.size": "1024x1024",
+          "n": 1,
+          "negative_prompt": "",
+          "prompt": "Minimal flat vector icon of a navy-blue sailboat with one coral triangular sail and a small cream-colored hull, centered, bold geometric silhouette, clean editable paths, solid colors, balanced negative space, no text, no gradients, no shadows, transparent background",
+          "seed": 20261225,
+          "style_id": "",
+          "style_match": "precise"
+        }
+      },
+      "14": {
+        "_meta": {
+          "title": "Save SVG"
+        },
+        "class_type": "SaveSVGNode",
+        "inputs": {
+          "filename_prefix": "svg/Recraft_v4.1_t2v",
+          "svg": [
+            "13",
+            0
+          ]
+        }
+      }
+    }
+  },
+  "usage": {
+    "credits": 24.14,
+    "evidence": "temporal-only-no-job-id-in-billing-event",
+    "event_timestamp": "2026-12-25T13:02:14.043376Z",
+    "invoice_verified": false
+  },
+  "supplemental_review": {
+    "alpha_measurements": {
+      "transparent_pixels": 802817,
+      "opaque_pixels": 235848,
+      "partial_alpha_pixels": 9911,
+      "alpha_bbox": [
+        155,
+        85,
+        965,
+        829
+      ],
+      "render_size": [
+        1024,
+        1024
+      ]
+    },
+    "known_defects_and_limits": [
+      "One linear gradient conflicts with the no-gradients brief.",
+      "Unconventional hull requires design refinement.",
+      "C2PA metadata present but cryptographically unverified."
+    ],
+    "visual_review": "completed-single-brief",
+    "blind_review": false
+  }
+}

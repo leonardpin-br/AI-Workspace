@@ -1,0 +1,344 @@
+{
+  "config": {},
+  "extra": {
+    "ds": {
+      "offset": [
+        604.1219328444774,
+        285.9654268965129
+      ],
+      "scale": 0.7921034519770888
+    },
+    "frontendVersion": "1.62.3"
+  },
+  "groups": [],
+  "id": "ae0d6fce-9524-40b8-b062-4864c426d1ad",
+  "last_link_id": 3,
+  "last_node_id": 5,
+  "links": [
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "SVG"
+    ],
+    [
+      3,
+      2,
+      1,
+      4,
+      0,
+      "IMAGE"
+    ],
+    [
+      1,
+      1,
+      0,
+      2,
+      1,
+      "IMAGE"
+    ]
+  ],
+  "nodes": [
+    {
+      "flags": {},
+      "id": 1,
+      "inputs": [
+        {
+          "link": null,
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 0,
+      "outputs": [
+        {
+          "links": [
+            1
+          ],
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE"
+        },
+        {
+          "links": null,
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK"
+        }
+      ],
+      "pos": [
+        0,
+        0
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "size": [
+        340,
+        460
+      ],
+      "type": "LoadImage",
+      "widgets_values": [
+        "strelitzia.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "strelitzia.png",
+        "upload": "image"
+      }
+    },
+    {
+      "bgcolor": "#653",
+      "color": "#432",
+      "flags": {},
+      "id": 2,
+      "inputs": [
+        {
+          "link": null,
+          "name": "images",
+          "type": "COMFY_AUTOGROW_V3"
+        },
+        {
+          "link": 1,
+          "localized_name": "image_1",
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE"
+        },
+        {
+          "link": null,
+          "localized_name": "image_2",
+          "name": "images.image_2",
+          "shape": 7,
+          "type": "IMAGE"
+        },
+        {
+          "link": null,
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "resolution",
+          "name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "thinking_level",
+          "name": "thinking_level",
+          "type": "COMBO",
+          "widget": {
+            "name": "thinking_level"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "system_prompt",
+          "name": "system_prompt",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "system_prompt"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 2,
+      "outputs": [
+        {
+          "links": [
+            2
+          ],
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        },
+        {
+          "links": [
+            3
+          ],
+          "localized_name": "image",
+          "name": "image",
+          "shape": 6,
+          "type": "IMAGE"
+        }
+      ],
+      "pos": [
+        480,
+        0
+      ],
+      "properties": {
+        "Node name for S&R": "GeminiNanoBanana3SVG"
+      },
+      "size": [
+        420,
+        470
+      ],
+      "type": "GeminiNanoBanana3SVG",
+      "widgets_values": [
+        "Recreate the botanical print faithfully as clean editable native SVG paths with flat solid fills. Use four separate top-level groups with descriptive IDs: background (ivory), sun (complete burnt orange circle), monstera (leaf with cutouts and veins), strelitzia (flower with stem and navy accents). Preserve exact proportions, smooth curves and the reference colors. No raster, texture, gradients or text.",
+        "1K",
+        "MEDIUM",
+        42,
+        "fixed",
+        "You are an expert image-generation engine. You must ALWAYS produce an image.\nInterpret all user input—regardless of format, intent, or abstraction—as literal visual directives for image composition.\nIf a prompt is conversational or lacks specific visual details, you must creatively invent a concrete visual scenario that depicts the concept.\nPrioritize generating the visual representation above any text, formatting, or conversational requests."
+      ],
+      "widgets_values_named": {
+        "control_after_generate": "fixed",
+        "prompt": "Recreate the botanical print faithfully as clean editable native SVG paths with flat solid fills. Use four separate top-level groups with descriptive IDs: background (ivory), sun (complete burnt orange circle), monstera (leaf with cutouts and veins), strelitzia (flower with stem and navy accents). Preserve exact proportions, smooth curves and the reference colors. No raster, texture, gradients or text.",
+        "resolution": "1K",
+        "seed": 42,
+        "system_prompt": "You are an expert image-generation engine. You must ALWAYS produce an image.\nInterpret all user input—regardless of format, intent, or abstraction—as literal visual directives for image composition.\nIf a prompt is conversational or lacks specific visual details, you must creatively invent a concrete visual scenario that depicts the concept.\nPrioritize generating the visual representation above any text, formatting, or conversational requests.",
+        "thinking_level": "MEDIUM"
+      }
+    },
+    {
+      "flags": {},
+      "id": 3,
+      "inputs": [
+        {
+          "link": 2,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        },
+        {
+          "link": null,
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 3,
+      "outputs": [
+        {
+          "links": null,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        }
+      ],
+      "pos": [
+        980,
+        0
+      ],
+      "properties": {},
+      "size": [
+        400,
+        453.8630881499412
+      ],
+      "type": "SaveSVGNode",
+      "widgets_values": [
+        "svg/api_nano_banana_pro_3_svg_layering"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "svg/api_nano_banana_pro_3_svg_layering"
+      }
+    },
+    {
+      "flags": {},
+      "id": 4,
+      "inputs": [
+        {
+          "link": 3,
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE"
+        },
+        {
+          "link": null,
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 4,
+      "outputs": [
+        {
+          "links": null,
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE"
+        }
+      ],
+      "pos": [
+        980,
+        500
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "size": [
+        400,
+        453.8630881499412
+      ],
+      "type": "SaveImage",
+      "widgets_values": [
+        "api_nano_banana_pro_3_svg_layering"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "api_nano_banana_pro_3_svg_layering"
+      }
+    },
+    {
+      "bgcolor": "#000",
+      "color": "#222",
+      "flags": {},
+      "id": 5,
+      "inputs": [],
+      "mode": 0,
+      "order": 1,
+      "outputs": [],
+      "pos": [
+        -520,
+        0
+      ],
+      "properties": {},
+      "size": [
+        400,
+        530
+      ],
+      "type": "MarkdownNote",
+      "widgets_values": [
+        "# Nano Banana 3 · layered SVG\n## Input Asset\n- [strelitzia.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/strelitzia.png)\n\n## About this workflow\nRecreate a botanical print as four editable groups for the background, sun, monstera leaf and flower. Open the SVG in a vector editor to toggle the layers.\n\n## How to use\n1. Put a flat design in `Load Image` (poster, logo or label) and describe the vector file you want in `prompt`.\n2. Run the workflow: `Save SVG` writes the editable layered file and `Save Image` writes the model's own render.\n3. To change only wording or colours, keep the image and ask for that change. To draw something new, remove `Load Image` and describe the artwork.\n\nFlat graphics come back as real paths with editable text and named layers; photos inside the design stay as embedded images. Dense artwork can simplify, so ask for dense vector detail and set `thinking_level` to `HIGH`. SVG runs take several minutes. Use `resolution` `2K` to keep embedded photos sharp when zoomed."
+      ],
+      "widgets_values_named": {
+        "text": "# Nano Banana 3 · layered SVG\n## Input Asset\n- [strelitzia.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/strelitzia.png)\n\n## About this workflow\nRecreate a botanical print as four editable groups for the background, sun, monstera leaf and flower. Open the SVG in a vector editor to toggle the layers.\n\n## How to use\n1. Put a flat design in `Load Image` (poster, logo or label) and describe the vector file you want in `prompt`.\n2. Run the workflow: `Save SVG` writes the editable layered file and `Save Image` writes the model's own render.\n3. To change only wording or colours, keep the image and ask for that change. To draw something new, remove `Load Image` and describe the artwork.\n\nFlat graphics come back as real paths with editable text and named layers; photos inside the design stay as embedded images. Dense artwork can simplify, so ask for dense vector detail and set `thinking_level` to `HIGH`. SVG runs take several minutes. Use `resolution` `2K` to keep embedded photos sharp when zoomed."
+      }
+    }
+  ],
+  "revision": 0,
+  "version": 0.4
+}

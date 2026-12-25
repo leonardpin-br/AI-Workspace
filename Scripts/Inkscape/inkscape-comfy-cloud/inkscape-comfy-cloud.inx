@@ -2,12 +2,13 @@
 <inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
     <name>Comfy Cloud SVG</name>
     <id>org.ai_workspace.inkscape.comfy_cloud</id>
-    <param name="workflow" type="path" gui-text="Local API workflow JSON path" gui-description="ComfyUI API-format JSON. A sibling .options.json or .api.options.v1.json can define explicit input mappings.">$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/recraft-v4-1-text-to-vector.api.v1.json</param>
+    <param name="workflow_browser" type="bool" gui-text="Use workflow selector with saved-Cloud Refresh" gui-description="Opens a separate local/Cloud selector. Cloud is contacted only by Refresh; Generate submits one paid job. Uncheck to use the direct local API path below.">true</param>
+    <param name="workflow" type="path" gui-text="Direct local API workflow JSON path (selector disabled)" gui-description="ComfyUI API-format JSON. A sibling .options.json or .api.options.v1.json can define explicit input mappings.">$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/recraft-v4-1-text-to-vector.api.v1.json</param>
     <param name="prompt" type="string" gui-text="Prompt override (optional)" gui-description="Applied only to an explicitly mapped prompt input."> </param>
     <param name="seed" type="string" gui-text="Seed override (optional)" gui-description="Integer from 0 to 2^53-1; blank keeps the workflow seed."> </param>
     <param name="output_dir" type="path" gui-text="Output directory" gui-description="Generated SVG is saved without overwriting existing files.">$AI_WORKSPACE/Exports/Inkscape</param>
     <param name="input_image" type="path" gui-text="Input image path (optional)" gui-description="Applied only to an explicitly mapped image input; upload is handled by the shared client."> </param>
-    <effect needs-document="false">
+    <effect needs-document="false" needs-live-preview="false">
         <object-type>all</object-type>
         <effects-menu>
             <submenu name="Generate"/>

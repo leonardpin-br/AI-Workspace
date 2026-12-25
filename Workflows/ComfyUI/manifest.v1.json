@@ -33,6 +33,30 @@
       "options_contract": "editor-review-v1"
     },
     {
+      "application": "Inkscape",
+      "workflow": "Inkscape/quiver-arrow25-text-to-svg.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "api_quiver_arrow25_text_to_svg",
+      "source_sidecar": "Inkscape/quiver-arrow25-text-to-svg.source.v1.json",
+      "options_sidecar": "Inkscape/quiver-arrow25-text-to-svg.options.v1.json",
+      "bytes": 3105,
+      "sha256": "4b55c78471fb9ece339100dce2a69f7e6b091db4d0c5a1bb470bac78e0476194",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/nano-banana3-svg-layering.workflow.v1.json",
+      "format": "comfyui-editor-save-json",
+      "official_template": "api_nano_banana_pro_3_svg_layering",
+      "source_sidecar": "Inkscape/nano-banana3-svg-layering.source.v1.json",
+      "options_sidecar": "Inkscape/nano-banana3-svg-layering.options.v1.json",
+      "bytes": 7140,
+      "sha256": "9bb0232dca82e88a7ac70d99537d70281506b93c41526ed88e05e3c4a55ee72a",
+      "execution": "not-executed",
+      "options_contract": "editor-review-v1"
+    },
+    {
       "application": "Blender",
       "workflow": "Blender/hunyuan3d-3-6-image-to-model.workflow.v1.json",
       "format": "comfyui-editor-save-json",
@@ -52,6 +76,42 @@
       "options_sidecar": "Inkscape/recraft-v4-1-text-to-vector.api.options.v1.json",
       "bytes": 658,
       "sha256": "6b4c1bf1c31e8815a8b8622aa7dfb8a786a7436bb4a48ad4f509f7b6b1421fb1",
+      "execution": "completed",
+      "last_job_id": "341c35c5-c931-4688-843f-5c4c386062cc",
+      "options_contract": "api-node-input-v1"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/quiver-arrow2-text-to-svg.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_quiver_arrow2_text_to_svg",
+      "options_sidecar": "Inkscape/quiver-arrow2-text-to-svg.api.options.v1.json",
+      "bytes": 693,
+      "sha256": "9c09433bd38641ecf7383a02e79eeeecabf5c17dbe9eaf13e07139e482cfc1e5",
+      "execution": "completed",
+      "last_job_id": "f41adc39-4440-4383-9965-b7ef3053cbb8",
+      "options_contract": "api-node-input-v1"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/quiver-arrow25-text-to-svg.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_quiver_arrow25_text_to_svg",
+      "options_sidecar": "Inkscape/quiver-arrow25-text-to-svg.api.options.v1.json",
+      "bytes": 696,
+      "sha256": "96e13cfd94c08f8004da81cab6a79d81ccf18c9d233f9dc5fbce37c53eb0aa31",
+      "execution": "completed",
+      "options_contract": "api-node-input-v1",
+      "last_job_id": "b51950a4-ae94-43ac-8d90-4953c47825b5"
+    },
+    {
+      "application": "Inkscape",
+      "workflow": "Inkscape/nano-banana3-svg-layering.api.v1.json",
+      "format": "comfyui-api-json",
+      "official_template": "api_nano_banana_pro_3_svg_layering",
+      "options_sidecar": "Inkscape/nano-banana3-svg-layering.api.options.v1.json",
+      "bytes": 1467,
+      "sha256": "d4be2bbd50e2c727eaca4c02f27750cacabe44c27b2211caddbdb18b60b527c4",
       "execution": "not-executed",
       "options_contract": "api-node-input-v1"
     },
@@ -86,7 +146,7 @@
       "options_sidecar": "GIMP/gimp-krita-flux3-klein-text-to-image.options.v1.json",
       "bytes": 57341,
       "sha256": "16645f3f4fa2859b5530e024cb4a6fb2e3eb23ee498780c91eac422831c59693",
-      "execution": "not-executed",
+      "execution": "completed",
       "options_contract": "editor-review-v1"
     },
     {
@@ -98,7 +158,7 @@
       "options_sidecar": "GIMP/gimp-krita-flux1-fill-inpainting.options.v1.json",
       "bytes": 29170,
       "sha256": "c0657f09b190961261508d228c9e32feca0b369e08d196b60c16398da7a4595a",
-      "execution": "not-executed",
+      "execution": "completed",
       "options_contract": "editor-review-v1"
     },
     {
@@ -110,7 +170,7 @@
       "options_sidecar": "GIMP/gimp-krita-flux3-klein-image-to-image.options.v1.json",
       "bytes": 39380,
       "sha256": "b7382c32d9fd2ab805c43545db606411b5da0ec4cca9a5e44f91ee0d026dc60f",
-      "execution": "not-executed",
+      "execution": "completed",
       "options_contract": "editor-review-v1"
     }
   ]

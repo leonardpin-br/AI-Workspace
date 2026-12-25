@@ -53,17 +53,28 @@ When the workspace wrapper profile is required, invoke:
 "$AI_WORKSPACE/Scripts/Inkscape/start_inkscape.sh"
 ```
 
-Verify that the wrapper exists and is executable and that Flatpak is available. When installation verification is needed:
+Verify that the wrapper exists and is executable and that Flatpak, `secret-tool`, and `readlink` are available. When installation verification is needed:
 
 ```bash
 flatpak info org.inkscape.Inkscape
 ```
 
-The wrapper executes:
+The wrapper resolves its own path, including the `/home/john/bin/inkscape` symbolic link, and derives `AI_WORKSPACE` from the resulting `Scripts/Inkscape` location. It retrieves `COMFY_CLOUD_API_KEY` from the same GNOME Keyring entry used by GIMP:
 
 ```bash
-flatpak run --command=inkscape org.inkscape.Inkscape "$@"
+secret-tool lookup service comfy-cloud key api
 ```
+
+It then passes both values explicitly into the Flatpak sandbox:
+
+```bash
+flatpak run \
+    --env=AI_WORKSPACE="$AI_WORKSPACE" \
+    --env=COMFY_CLOUD_API_KEY="$COMFY_CLOUD_API_KEY" \
+    --command=inkscape org.inkscape.Inkscape "$@"
+```
+
+`AI_WORKSPACE` is derived workspace configuration, not a keyring secret. The wrapper does not print the API key or store it in a file. A missing key, unavailable keyring, or missing required command stops launch with a terminal error and, when `notify-send` is available, a desktop notification. Restart Inkscape through this wrapper after installing or changing it; an already-running process does not acquire the new environment.
 
 Pass document paths and other arguments to the wrapper:
 

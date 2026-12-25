@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow": "quiver-arrow25-text-to-svg.workflow.v1.json",
+  "target_application": "Inkscape",
+  "review_status": "one-controlled-run-reviewed",
+  "editable_fields": [
+    {
+      "label": "Design prompt",
+      "value": null,
+      "purpose": "Replace the provider demo with an approved structured-SVG brief in Cloud UI."
+    },
+    {
+      "label": "Model variant",
+      "value": "arrow-2.5",
+      "purpose": "Separate benchmark candidate; do not overwrite or infer superiority over the user-preferred Arrow 2 baseline."
+    },
+    {
+      "label": "Quality",
+      "value": "high",
+      "purpose": "Baseline copied from the inspected official snapshot; confirm current cost before running."
+    },
+    {
+      "label": "Seed",
+      "value": null,
+      "purpose": "Record an explicit seed for run comparison, but do not claim determinism: the current node catalog states results are nondeterministic regardless of seed."
+    }
+  ],
+  "expected_outputs": ["SVG vector graphic"],
+  "execution": {
+    "mode": "manual-cloud-ui",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "Editor/save graph has two nodes and a SaveSVGNode output.",
+    "Official template revision 0 was vendored unchanged in executable content. The user saved it to Cloud, and one authorized controlled run completed as job b51950a4-ae94-43ac-8d90-4953c47825b5.",
+    "Nano Banana 3 layered SVG is a separate unverified candidate and is not represented by this workflow."
+  ]
+}

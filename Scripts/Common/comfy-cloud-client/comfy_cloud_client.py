@@ -91,6 +91,71 @@ class ComfyCloudClient:
             _CredentialStrippingRedirectHandler()
         )
 
+    def list_saved_workflows(self) -> Tuple[List[Dict[str, Any]], bool]:
+        """List up to 500 saved workflows without executing or modifying them.
+
+        Returns:
+            A tuple containing valid record mappings and whether Cloud reports
+            that additional records remain beyond the bounded retrieval.
+
+        Raises:
+            ComfyCloudError: If a response or its pagination is malformed.
+        """
+        records: List[Dict[str, Any]] = []
+        offset = 0
+        for _page in range(5):
+            query = urllib.parse.urlencode(
+                {
+                    "limit": 100,
+                    "offset": offset,
+                    "sort": "update_time",
+                    "order": "desc",
+                }
+            )
+            response = self._request_json("/api/workflows?" + query)
+            rows = response.get("data", [])
+            if not isinstance(rows, list):
+                raise ComfyCloudError("Cloud's saved-workflow listing is malformed.")
+            records.extend(row for row in rows if isinstance(row, dict))
+            pagination = response.get("pagination")
+            has_more = (
+                pagination.get("has_more") is True
+                if isinstance(pagination, dict)
+                else len(rows) == 100
+            )
+            if not has_more:
+                return records, False
+            if not rows:
+                raise ComfyCloudError("Cloud's saved-workflow pagination is invalid.")
+            offset += len(rows)
+        return records, True
+
+    def get_saved_workflow(self, workflow_id: str) -> Dict[str, Any]:
+        """Retrieve one saved editor workflow by UUID without executing it.
+
+        Args:
+            workflow_id: Canonical saved-workflow UUID.
+
+        Returns:
+            The saved editor/save JSON object.
+
+        Raises:
+            ComfyCloudError: If the UUID or returned content is invalid.
+        """
+        try:
+            canonical_id = str(uuid.UUID(workflow_id))
+        except (ValueError, AttributeError):
+            raise ComfyCloudError("Cloud returned an invalid workflow identifier.") from None
+        response = self._request_json(
+            "/api/workflows/{}/content".format(
+                urllib.parse.quote(canonical_id, safe="")
+            )
+        )
+        workflow = response.get("workflow_json")
+        if not isinstance(workflow, dict) or not isinstance(workflow.get("nodes"), list):
+            raise ComfyCloudError("Cloud returned incomplete saved-workflow content.")
+        return workflow
+
     def upload_file(self, path: os.PathLike[str], content_type: Optional[str] = None) -> str:
         """Upload a PNG, JPEG, or WEBP image using a unique safe remote name.
 
@@ -163,7 +228,14 @@ class ComfyCloudClient:
         if not isinstance(workflow, Mapping):
             raise ComfyCloudError("workflow must be a mapping in ComfyUI API format.")
         try:
-            body = json.dumps({"prompt": workflow}).encode("utf-8")
+            # Partner nodes require the Comfy credential in the request body as
+            # well as the X-API-Key header. Keep it outside the reusable graph.
+            body = json.dumps(
+                {
+                    "prompt": workflow,
+                    "extra_data": {"api_key_comfy_org": self._api_key},
+                }
+            ).encode("utf-8")
         except (TypeError, ValueError) as exc:
             raise ComfyCloudError("workflow must contain JSON-serializable values.") from exc
         response = self._request_json(
@@ -223,7 +295,7 @@ class ComfyCloudClient:
             if status == "completed":
                 return dict(job)
             if status == "failed":
-                raise ComfyCloudError(self._job_failure_message(job))
+                raise ComfyCloudError(self._job_failure_message(job, prompt_id))
             if status in ("cancelled", "canceled"):
                 raise ComfyCloudError("Comfy Cloud job {} was cancelled.".format(prompt_id))
             if status not in ("pending", "in_progress"):
@@ -492,13 +564,50 @@ class ComfyCloudClient:
         return status.strip().lower()
 
     @staticmethod
-    def _job_failure_message(job: Mapping[str, Any]) -> str:
-        message = job.get("error") or job.get("message")
-        if isinstance(message, Mapping):
-            message = message.get("message")
-        if isinstance(message, str) and message.strip():
-            return "Comfy Cloud job failed: {}".format(message.strip()[:500])
-        return "Comfy Cloud job failed. Inspect the job in Comfy Cloud for details."
+    def _job_failure_message(job: Mapping[str, Any], prompt_id: str) -> str:
+        """Return bounded failure details without serializing the raw job.
+
+        Only provider message fields and node identifiers are included. Top-level
+        and nested ``execution_error`` payloads are supported without exposing
+        inputs, tracebacks, or other potentially sensitive diagnostic members.
+        """
+        candidates = [job.get("error") or job.get("message")]
+
+        def collect_execution_errors(value: Any) -> None:
+            if isinstance(value, Mapping):
+                if "execution_error" in value:
+                    candidates.append(value["execution_error"])
+                for child in value.values():
+                    collect_execution_errors(child)
+            elif isinstance(value, (list, tuple)):
+                if len(value) >= 2 and value[0] == "execution_error":
+                    candidates.append(value[1])
+                for child in value:
+                    collect_execution_errors(child)
+
+        # Raw job responses may put execution_error beside status rather than
+        # nested within it. Search the structure, but serialize only allowlisted
+        # message and node fields below.
+        collect_execution_errors(job)
+        for candidate in candidates:
+            message = candidate
+            if isinstance(candidate, Mapping):
+                message = candidate.get("message") or candidate.get("exception_message")
+            if not isinstance(message, str) or not message.strip():
+                continue
+            detail = re.sub(r"\s+", " ", message).strip()[:500]
+            if isinstance(candidate, Mapping):
+                node_id = candidate.get("node_id")
+                node_type = candidate.get("node_type")
+                if isinstance(node_id, (str, int)) and isinstance(node_type, str):
+                    detail += " (node {}, {})".format(
+                        str(node_id)[:100], node_type[:100]
+                    )
+            return "Comfy Cloud job {} failed: {}".format(prompt_id, detail)
+        return (
+            "Comfy Cloud job {} failed. Inspect the job in Comfy Cloud "
+            "for details before retrying.".format(prompt_id)
+        )
 
     @classmethod
     def _find_output_descriptors(

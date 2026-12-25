@@ -18,6 +18,7 @@ PACKAGE_FILES = (
     "workflows.py",
     "modern_workflows.py",
     "history.py",
+    "native_results.py",
     "workflows.json",
     "workflow.json",
     "workflow-fast.json",

@@ -1,0 +1,126 @@
+{
+  "record_schema_version": 1,
+  "job_id": "f41adc39-4440-4383-9965-b7ef3053cbb8",
+  "brief_id": "svg-icon-sailboat-001",
+  "workflow_file": "quiver-arrow2-text-to-svg.api.v1.json",
+  "workflow_sha256": "9c09433bd38641ecf7383a02e79eeeecabf5c17dbe9eaf13e07139e482cfc1e5",
+  "artifact": {
+    "analysis_schema_version": 1,
+    "source_file": "29707d749556bbd68c3381ef15eee9aa1680a18eb41da5fb82047bafb8ceb628.svg",
+    "source_bytes": 1746,
+    "source_sha256": "85fe1f12f769a2f681cce05ee484fc1ef4d6c4f845d29c865b40e8ecd57cead9",
+    "canvas": {
+      "width": "512",
+      "height": "512",
+      "viewBox": "0 0 512 512"
+    },
+    "structure": {
+      "element_count": 6,
+      "vector_geometry_count": 4,
+      "path_count": 4,
+      "path_command_count": 26,
+      "closed_subpath_count": 4,
+      "group_count": 0,
+      "inkscape_layer_count": 0,
+      "text_element_count": 0,
+      "embedded_raster_count": 0,
+      "id_count": 0
+    },
+    "palette": {
+      "literal_color_count": 3,
+      "literal_colors": [
+        "#063574",
+        "#F3E1C3",
+        "#FB6452"
+      ],
+      "gradient_count": 0
+    },
+    "features": {
+      "clipPath": 0,
+      "filter": 0,
+      "foreignObject": 0,
+      "image": 0,
+      "linearGradient": 0,
+      "marker": 0,
+      "mask": 0,
+      "pattern": 0,
+      "radialGradient": 0,
+      "script": 0,
+      "text": 0
+    },
+    "event_handler_count": 0,
+    "measurement_scope": "Structural measurements only; visual quality, node economy, alpha distribution, semantic layer names, and editorial acceptance require separate review."
+  },
+  "evaluation_status": "preliminary-single-brief",
+  "subjective_scores": null,
+  "acceptance": "not-a-general-model-ranking",
+  "model": "arrow-2",
+  "execution": {
+    "mode": "direct-inkscape-api",
+    "terminal_status": "completed",
+    "prompt_sha256": "db7a2dd70c3162e22edb25d541c5687b449bfda1b61e034e042513c919bde2e3",
+    "executed_workflow_canonical_sha256": "e7a9cd8e817339c2abcc672ae41b97a516a3b19c673e72cce20fef55c9680006",
+    "executed_workflow": {
+      "5": {
+        "_meta": {
+          "title": "Save SVG"
+        },
+        "class_type": "SaveSVGNode",
+        "inputs": {
+          "filename_prefix": "svg/quiver_arrow2",
+          "svg": [
+            "6",
+            0
+          ]
+        }
+      },
+      "6": {
+        "_meta": {
+          "title": "Quiver Text to SVG"
+        },
+        "class_type": "QuiverTextToSVGNodeV2",
+        "inputs": {
+          "model": "arrow-2",
+          "model.height": 0,
+          "model.instructions": "",
+          "model.presence_penalty": 0,
+          "model.prompt": "Minimal flat vector icon of a navy-blue sailboat with one coral triangular sail and a small cream-colored hull, centered, bold geometric silhouette, clean editable paths, solid colors, balanced negative space, no text, no gradients, no shadows, transparent background",
+          "model.reasoning_effort": "high",
+          "model.seed": 20261225,
+          "model.temperature": 1,
+          "model.top_p": 1,
+          "model.width": 0
+        }
+      }
+    }
+  },
+  "usage": {
+    "credits": 19.31,
+    "evidence": "direct-job-id",
+    "event_timestamp": "2026-12-25T13:09:32.961036Z",
+    "invoice_verified": false
+  },
+  "supplemental_review": {
+    "alpha_measurements": {
+      "transparent_pixels": 755667,
+      "opaque_pixels": 288254,
+      "partial_alpha_pixels": 4655,
+      "alpha_bbox": [
+        122,
+        54,
+        901,
+        969
+      ],
+      "render_size": [
+        1024,
+        1024
+      ]
+    },
+    "known_defects_and_limits": [
+      "User prefers this result over the tested Recraft result for this brief.",
+      "No source IDs or Inkscape layers; external job/output provenance required."
+    ],
+    "visual_review": "completed-single-brief",
+    "blind_review": false
+  }
+}

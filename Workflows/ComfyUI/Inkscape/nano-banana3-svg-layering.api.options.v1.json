@@ -1,0 +1,6 @@
+{
+  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.api.v1.json",
+  "prompt": {"node_id": "2", "input": "prompt"},
+  "image": {"node_id": "1", "input": "image"},
+  "seed": {"node_id": "2", "input": "seed"}
+}

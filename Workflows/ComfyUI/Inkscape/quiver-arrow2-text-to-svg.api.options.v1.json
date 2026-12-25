@@ -1,0 +1,5 @@
+{
+  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/quiver-arrow2-text-to-svg.api.v1.json",
+  "prompt": {"node_id": "6", "input": "model.prompt"},
+  "seed": {"node_id": "6", "input": "model.seed"}
+}

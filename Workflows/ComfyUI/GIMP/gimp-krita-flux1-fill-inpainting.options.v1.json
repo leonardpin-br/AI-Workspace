@@ -2,7 +2,7 @@
   "schema_version": 1,
   "workflow": "gimp-krita-flux1-fill-inpainting.workflow.v1.json",
   "target_application": "Shared",
-  "review_status": "benchmark-pending",
+  "review_status": "live-run-user-confirmed-provenance-incomplete-benchmark-pending",
   "editable_fields": [
     {
       "label": "Source image and mask",
@@ -29,7 +29,7 @@
     "PNG inpainted raster image"
   ],
   "execution": {
-    "mode": "manual-cloud-ui",
+    "mode": "manual-cloud-ui-or-plugin-adapter",
     "auto_run": false,
     "paid_run_authorized": false,
     "require_cost_confirmation": true
@@ -38,6 +38,6 @@
     "Suggested Cloud library name: GIMP-Krita | 02 Inpainting | FLUX.1 Fill.",
     "White mask areas request replacement; verify the actual mask behavior in the UI before running.",
     "The demo image is not authorized source material. Replace it before any run.",
-    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+    "The exact vendored and observed Cloud-normalized snapshots are supported by GIMP's template-specific adapter, which supplies separate source and red-channel selection-mask uploads. Manual Cloud UI remains available with separately reviewed inputs; Krita uses the documented file-based handoff."
   ]
 }

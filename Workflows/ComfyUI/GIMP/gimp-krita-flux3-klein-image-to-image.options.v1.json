@@ -2,7 +2,7 @@
   "schema_version": 1,
   "workflow": "gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
   "target_application": "Shared",
-  "review_status": "benchmark-pending",
+  "review_status": "p1-live-run-verified-benchmark-pending",
   "editable_fields": [
     {
       "label": "Source image",
@@ -21,8 +21,8 @@
     },
     {
       "label": "Output size",
-      "value": "source-scaled approximately 1 MP baseline",
-      "purpose": "Inspect the reference resizing and output latent before generation; verify final dimensions."
+      "value": "exact uploaded-source dimensions",
+      "purpose": "The plugin adapter disables the demo one-megapixel resize and restores exact source dimensions after VAE decoding; verify the returned layer."
     },
     {
       "label": "Seed",
@@ -40,15 +40,29 @@
     "In-workflow source/output comparison preview"
   ],
   "execution": {
-    "mode": "manual-cloud-ui",
+    "mode": "manual-cloud-ui-or-plugin-adapter",
     "auto_run": false,
     "paid_run_authorized": false,
-    "require_cost_confirmation": true
+    "require_cost_confirmation": true,
+    "p1_validation": {
+      "job_id": "db293f8d-95b0-4ca8-bd61-75e5ba7d926a",
+      "status": "completed",
+      "seed": 20261225,
+      "source_width": 1920,
+      "source_height": 1080,
+      "returned_layer": "Comfy Cloud #9",
+      "returned_width": 1920,
+      "returned_height": 1080,
+      "returned_offset": [0, 0],
+      "gpu_seconds": 25.544929,
+      "gpu_type": "rtx_pro_6000",
+      "credits_used": 6.98
+    }
   },
   "notes": [
     "Suggested Cloud library name: GIMP-Krita | 03 Image to Image | FLUX 3 Klein.",
     "The demo portrait, bounding box, and edit prompt must be replaced before any run.",
     "This is instruction-based image editing, not the current GIMP plugin’s denoise-only VAEEncode path.",
-    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+    "The exact vendored and observed Cloud-normalized snapshots are supported by GIMP's template-specific adapter, including exact source-size restoration after VAE decoding. Manual Cloud UI remains available with separately reviewed inputs; Krita uses the documented file-based handoff."
   ]
 }

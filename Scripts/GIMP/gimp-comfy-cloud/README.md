@@ -60,7 +60,9 @@ Linux launcher requires Flatpak, GNOME Keyring, and `secret-tool`.
 
 ### Installable ZIP
 
-The installable archive is `Exports/GIMP/gimp-comfy-cloud.zip`. Extract it into a GIMP 3
+The previous installable archive is `Exports/GIMP/gimp-comfy-cloud.zip`; it predates the
+modern adapter. The completed P2 build is `Exports/GIMP/gimp-comfy-cloud-p2-complete.v1.zip` and
+includes `modern_workflows.py` plus `native_results.py`. The P1 and earlier packages remain preserved. Extract the selected archive into a GIMP 3
 plug-ins folder shown in **Edit > Preferences > Folders > Plug-ins**. The archive contains
 one complete `gimp-comfy-cloud` folder with the plugin, its standard-library modules, both
 bundled workflows, the workflow catalog, and this README. It contains no API key, account
@@ -73,13 +75,13 @@ update that installation rather than extracting over it blindly.
 Workspace maintainers can build a new archive with only Python's standard library:
 
 ```bash
-python3 "$AI_WORKSPACE/Scripts/GIMP/package_comfy_cloud.py"
+python3 "$AI_WORKSPACE/Scripts/GIMP/package_comfy_cloud.py" --output "$AI_WORKSPACE/Exports/GIMP/gimp-comfy-cloud-p2-complete.v1.zip"
 ```
 
 The script requires `AI_WORKSPACE`, creates `Exports/GIMP` when necessary, preserves the
 main plugin's executable permission, checks archive integrity and safe relative paths, and
-refuses to overwrite an existing ZIP. Remove or deliberately rename an older package before
-building another one.
+refuses to overwrite an existing ZIP. Use a new versioned output path or deliberately rename
+an older package before building another one.
 
 ### Manual installation
 
@@ -137,11 +139,20 @@ the structure only if several related commands are added later.
 9. Expand **Session history** to preview results downloaded during this dialog. Select
    an entry and click **Insert selected result** to insert it again locally. This does
    not contact Cloud, create another job, restore prompts, or change sampler settings.
+10. Click **Export selected PNG + provenance…** and choose a new `.png` destination.
+    The plugin exclusively creates both the PNG and `<filename>.provenance.json`; if
+    either already exists, it refuses the export without overwriting anything. Export
+    and history insertion are local operations and do not contact Cloud.
 
 For image-input workflows, the source layer's dimensions are used and the width/height
 controls are disabled. The result is placed at the source layer's original offset.
-Text-to-image results are centered. Results are inserted as a new `Comfy Cloud` layer;
-if no image was active, the result opens as a new image. Existing layers are not replaced.
+Text-to-image results are centered. Results are inserted as a new regular root layer named
+`Comfy Cloud <job-id>`; if no image was active, the result opens as a new image. Existing
+layers and groups are not replaced or used as implicit insertion containers. A persistent
+`comfy-cloud-provenance` parasite stores canonical JSON linking the owned job ID, output
+filename/hash, exact submitted workflow hash, source/mask PNG hashes when applicable,
+prompt, placement, dimensions, alpha state, and reviewer decision. Network generation
+finishes before the separate one-undo-group GIMP insertion transaction begins.
 
 Cancellation targets only the submitted job through Comfy API v2. If cancellation or
 another request fails, or the attempt times out, the Cloud job may still be running.
@@ -172,8 +183,10 @@ has already been sent and remains remote Cloud content.
 
 Each successfully downloaded result is retained before its first GIMP import, so an
 import failure can be retried explicitly from history. Entries contain the compressed PNG,
-workflow display name, positive-prompt label, creation time, and original result offset.
-They do not contain the Cloud client, API key, account identifier, or other credentials.
+workflow display name/identifier/version, positive-prompt label, creation time, original
+result offset, owned job ID, output filename, exact submitted workflow SHA-256, and
+source/mask/output PNG SHA-256 values when applicable. They do not contain the Cloud
+client, API key, account identifier, or other credentials.
 
 The selector is newest-first and shows a small preview decoded directly from memory.
 Insertion writes only the temporary PNG needed by GIMP, removes it afterward, and uses the
@@ -291,7 +304,9 @@ the entered prompt directly to the text encoder. This avoids the observed AIMDO
 prompt-upsampler failure and omits demo layout/bounding-box paths. Image-to-image uses
 one authorized active-layer upload through `ReferenceMultiLatent` with
 `resolution="keep resolution"`; it does not apply the official demo's one-megapixel
-resize target. FLUX Fill flattens
+resize target. `GetImageSize` reads the uploaded layer and non-cropping Lanczos
+`ImageScale` restores its exact dimensions after VAE decoding, including when latent
+rounding would otherwise reduce 1920 × 1080 to 1920 × 1072. FLUX Fill flattens
 its official subgraph and connects separate source and red-channel `LoadImageMask`
 uploads to `InpaintModelConditioning`; its negative conditioning is derived by the
 official graph, so leave the optional negative prompt empty for this workflow.
@@ -400,6 +415,75 @@ and inpainting require compatible workspace-local or separately saved Cloud work
 the three exact modern snapshots provide the additional catalog choices documented above.
 Krita_Test is text-to-image only.
 
+## P1 live-validation status: complete
+
+- Adapted FLUX 3 text-to-image and adapted FLUX Fill inpainting have user-confirmed live successes. The earlier documentation that called FLUX Fill untested was stale; no reliable job ID or actual charge is recorded for those earlier runs.
+- The initial 1920 × 1080 image edit returned 1360 × 768. Later saved layers measured 1920 × 1072, so `keep resolution` removed the demo downscale but did not preserve the exact source height.
+- The adapter derives output dimensions from the uploaded source with `GetImageSize` and restores them with non-cropping Lanczos `ImageScale`. All 76 offline tests, Python compilation, Black checks, and a Cloud dry-run pass.
+- User-controlled live job `db293f8d-95b0-4ca8-bd61-75e5ba7d926a` completed successfully with the revised 12-node graph and seed 20261225. GIMP independently verified new `Comfy Cloud #9` at exactly 1920 × 1080 and offset (0,0); the golden-jacket edit was visible and all ten previous layers remained present. Billing activity records 25.544929 GPU seconds on RTX Pro 6000 and 6.98 credits.
+- Cloud's pre-run estimator had reported “not estimated” because GPU time cannot be prequoted; the 6.98-credit figure is the subsequent usage record, not an advance quote.
+- GIMP MCP was independently rechecked on GIMP 3.2.8: plugin 0.12.0 and server 0.12.0 match.
+- P1 completion covers the three modern workflow pilots, not full P2 native-document acceptance, production readiness, or P3 benchmarking. The XCF remains open with an unsaved generated layer; no automatic save or further generation is implied.
+
+## P2 native-document status: complete
+
+P2 reuses P1 job `db293f8d-95b0-4ca8-bd61-75e5ba7d926a`; no new Cloud generation or
+charge occurred. The controlled project is
+`Projects/GIMP/girl-red-hair-makeup-outdoors-p2-acceptance.v1.xcf`. Fresh native loads
+verified all 11 layers, the regular root result at 1920 × 1080 and offset (0,0), and the
+persistent accepted provenance parasite. The source layer has no alpha channel, so a
+transparency-halo test is not applicable; no alpha halo was introduced by import/export.
+Both native and Cloud PNGs are RGB without an embedded ICC profile, and independent
+pixel comparison found zero channel differences. Visual inspection confirmed the
+recognizable golden-jacket edit.
+
+The collision-checked derivative is `Exports/GIMP/gimp-p2-db293f8d-layer.v1.png`, with
+its linked `.provenance.json` sidecar. A deliberate second export to the same path was
+refused and the file hash stayed unchanged. The original on-disk XCF remains SHA-256
+`902df430fd9544666328d63a8616c46804d7c0d3abdd7170b54e3641fcfebf94`; the original
+11-layer document remains open and dirty, with its existing `Comfy Cloud #9` label and
+no retrospectively attached parasite. P1 did not retain the exact uploaded source PNG,
+so the retrospective acceptance record uses a null source-PNG hash and records the
+source-document hash and Cloud input filename instead. New P2 generations retain the
+exact source/mask hashes automatically.
+
+Machine-readable evidence is `Documentation/Workflows/gimp-p2-validation.v1.json`.
+P2 completion is not production readiness or P3 benchmarking. After acceptance, the user
+restarted GIMP. MCP reports GIMP 3.2.8 with matching plugin/server 0.12.0; the original
+1920 × 1080 document is open and clean with all 11 layers. Runtime loading is verified,
+but not every new dialog control was clicked. The original's observed post-restart disk
+SHA-256 is `86d5b734e515a84357f3e65c36eb214a2ac0961d6f4a56f06de897947b45b436`, which
+differs from the controlled P2 checkpoint; no save attribution is inferred. The separate
+acceptance XCF and P2 package retain their verified hashes.
+
+## P3 first paired manual-export review
+
+The user supplied one Nano Banana 3 export set and one Seedream 5.0 Pro export set for
+`raster-layer-poster-001`; the agent submitted no Cloud generation. Nano returned four
+registered 1152 × 864 layers, not the 1200 × 900 source dimensions. Seedream Pro returned
+five registered 1200 × 900 layers, splitting the background into two strata. Both controlled
+XCFs reconstruct closely, preserve legible required text, and passed an independent
+tree-opacity edit/restoration. Initial black/white/checker inspection found no obvious
+destructive halo, but Seedream's broad partial-alpha masks need more demanding cases.
+
+A no-spend randomized Candidate A/B package and neutral native XCF copies were reviewed by a
+fresh-context AI subagent without the mapping. It preferred Candidate A, revealed as Seedream Pro,
+matching the user's non-blinded slight preference; Nano again failed source-dimension Gate 5.
+The user subsequently accepted Seedream Pro for this poster only. Nano remains unaccepted, and
+no general ranking is claimed. The poster-only Seedream cost per accepted result is 57.95 credits,
+not a suite-wide estimate. Stochastic repeats and the other representative briefs remain missing. The reviewer did not directly inspect
+the neutral per-layer PNGs, using contact/halo sheets, reconstructions, and native metadata instead.
+Read-only Cloud verification confirmed Nano job `5eac2aae-212d-489d-8de9-d1540ee2eac2` at
+34 seconds/44.01 credits and Seedream job `286fd6b5-899b-417a-8016-f9e042594d04` at
+90 seconds/57.95 total credits. See `gimp-layer-decomposition-poster-001.nano.run.v3.json`,
+`gimp-layer-decomposition-poster-001.seedream-pro.run.v4.json`, and
+`gimp-layer-decomposition-poster-001.paired-review.v4.json` under `Documentation/Benchmarks/`.
+The separate `gimp-layer-decomposition-user-product-spend.v1.json` preserves the user's rounded
+product-line report, including `$0.08` for Nano's direct product row and `$0.16` for Seedream Pro;
+these totals and shared Gemini token rows are not assigned as exact run charges.
+These manual exports do not add either workflow to the plugin's reviewed adapter or exact
+snapshot allowlist.
+
 ## Offline tests
 
 Run from this directory:
@@ -408,16 +492,19 @@ Run from this directory:
 python3 -m unittest discover -s tests -v
 ```
 
-The current 76 tests use mocks, synthetic in-memory values, the real vendored modern
-workflow snapshots, and their observed Cloud-normalized regression fixtures. They require no API key and do not contact Comfy Cloud. They cover
-the 1920 × 1080 source-resolution regression, generation controls, bundled/workspace workflow catalogs, source/version metadata, path
+The current 102 tests use mocks, synthetic in-memory values, the real vendored modern
+workflow snapshots, observed Cloud-normalized regression fixtures, and deterministic P3
+PNG/aggregation fixtures. They require no API key and do not contact Comfy Cloud. They cover
+the 1920 × 1080 source-resolution and exact-output-size regressions, generation controls, bundled/workspace workflow catalogs, source/version metadata, path
 and manifest rejection, missing workspace configuration, API/editor local loading,
 defaults, Cloud listing/retrieval, legacy and exact-snapshot modern conversion, identical
 adaptation of vendored/Cloud-normalized documents, modern local-catalog/Cloud Refresh
 dispatch, direct-prompt wiring, independent FLUX Fill
 source/mask preparation, modified-snapshot and malformed-graph rejection, legacy
 preparation independence, upload order and failure behavior, bounded history and eviction,
-history cleanup and metadata boundaries, stage reporting, transport behavior, and
+history cleanup and metadata boundaries, job/workflow/source/mask/output linkage,
+canonical native-layer provenance, PNG dimension/alpha inspection, exclusive PNG/sidecar
+creation and collision refusal, stage reporting, transport behavior, and
 cancellation semantics. Real Cloud library access and execution, real remote cancellation,
 GTK control behavior, menu integration, and image insertion require separate local tests.
 

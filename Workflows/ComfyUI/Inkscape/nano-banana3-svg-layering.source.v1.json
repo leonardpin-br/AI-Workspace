@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "workflow": "nano-banana3-svg-layering.workflow.v1.json",
+  "source_url": "https://cloud.comfy.org/templates/api_nano_banana_pro_3_svg_layering.json",
+  "retrieved_at": "2026-12-25T13:49:00Z",
+  "retrieval_method": "comfy-mcp-get-template-and-node-schema-read-only",
+  "official_template": "api_nano_banana_pro_3_svg_layering",
+  "template_id": "ae0d6fce-9524-40b8-b062-4864c426d1ad",
+  "template_revision": 0,
+  "format": "comfyui-editor-save-json",
+  "format_version": 0.4,
+  "frontend_version": "1.62.3",
+  "bytes": 7140,
+  "sha256": "9bb0232dca82e88a7ac70d99537d70281506b93c41526ed88e05e3c4a55ee72a",
+  "canonical_sha256": "4496036d532f2b9242241a0d7c4d78db651ca1c031decc3e4c856d844fc15dcf",
+  "validation": {
+    "json_parse": "passed",
+    "nonempty_object": "passed",
+    "node_count": 5,
+    "executable_node_count": 4,
+    "full_graph_review": "passed",
+    "node_schema_review": "passed",
+    "sha256_verified": true,
+    "offline_adapter_tests": "passed"
+  },
+  "execution": "saved-cloud-record-executed-local-snapshot-not-directly-executed",
+  "initial_output": {
+    "file": "../../../Exports/Inkscape/771e2581c4995722b517d65618ff2c68a836481c16620c7619c2f88769275e7f.svg",
+    "bytes": 26751,
+    "sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "job_id": null,
+    "review_status": "independent-structural-rendered-controlled-native-editing-and-single-document-persistence-review-complete",
+    "review_record": "../../../Documentation/Benchmarks/records/nano-banana3-initial-output-review.v1.json"
+  },
+  "cloud_save": "user-saved-read-only-verified",
+  "cloud_workflow_id": "154b724a-0983-4ce0-9908-552c453a5814",
+  "cloud_normalized_fixture": "nano-banana3-svg-layering.cloud-normalized.v1.json",
+  "cloud_normalized_byte_sha256": "835840405bdeec79173f0339f5f8cddf454739c9b6f3785329c91805d631f396",
+  "cloud_normalized_canonical_sha256": "921cf68352fa89dcb2785caaedd255ecc859b1178db5c5c0f1e705b4f26a1c6c",
+  "vendor_claims_unverified": [
+    "Consistent practical editing quality across other inputs and repeated outputs.",
+    "Faithful reproduction of the original reference input; the ancillary model render is not the reference or ground truth.",
+    "Convenient ordinary GUI editing of center text inside a mask and reliable persistence in a multi-document Inkscape session."
+  ],
+  "known_limitations": [
+    "Vendor notes explicitly permit embedded images for photographic content.",
+    "The node schema states that the model ignores the seed.",
+    "The second output is a raster model render and is not proof of SVG fidelity.",
+    "Controlled live text edits rendered and restored correctly. Three open documents initially caused auto-save to be declined; a separate single-window follow-up verified saved edit/restoration and native reload. Multi-document persistence remains unverified."
+  ]
+}

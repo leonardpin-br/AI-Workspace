@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import hashlib
 import json
 import math
 import secrets
@@ -61,6 +62,23 @@ class GenerationSettings:
     denoise: float = 1.0
     input_image: str | None = None
     input_mask: str | None = None
+
+
+@dataclass(frozen=True)
+class GenerationResult:
+    """Contain one downloaded PNG and its non-secret job/source provenance."""
+
+    image_png: bytes = field(repr=False)
+    job_id: str
+    output_filename: str
+    workflow_sha256: str
+    source_png_sha256: str | None = None
+    mask_png_sha256: str | None = None
+
+    @property
+    def output_png_sha256(self) -> str:
+        """Return the digest of the exact downloaded PNG bytes."""
+        return hashlib.sha256(self.image_png).hexdigest()
 
 
 def _linked_input_node(
@@ -454,12 +472,34 @@ class ComfyCloudClient:
         input_image_png: bytes | None = None,
         mask_image_png: bytes | None = None,
     ) -> bytes:
-        """Upload optional source/mask PNGs, submit once, and download one PNG.
+        """Return only PNG bytes for compatibility with the original public API."""
+        return self.generate_result(
+            workflow,
+            total_timeout=total_timeout,
+            poll_interval=poll_interval,
+            progress=progress,
+            cancel_requested=cancel_requested,
+            input_image_png=input_image_png,
+            mask_image_png=mask_image_png,
+        ).image_png
+
+    def generate_result(
+        self,
+        workflow: dict[str, Any],
+        total_timeout: float = 900.0,
+        poll_interval: float = 2.0,
+        progress: Callable[[str], None] | None = None,
+        cancel_requested: Callable[[], bool] | None = None,
+        input_image_png: bytes | None = None,
+        mask_image_png: bytes | None = None,
+    ) -> GenerationResult:
+        """Submit once and return the downloaded PNG with linked provenance.
 
         Submission, uploads, and cancellation are never automatically retried. When
         requested, cancellation is sent once for the submitted job, then polling
         continues until Cloud confirms a terminal state. Any request failure ends
-        this attempt.
+        this attempt. The workflow digest covers the exact submitted graph, including
+        uploaded input filenames; source/mask digests cover only their PNG bytes.
         """
         load_images = [
             node
@@ -500,6 +540,11 @@ class ComfyCloudClient:
                 progress("Cancellation will be sent after submission…")
         if progress is not None:
             progress("Submitting generation to Comfy Cloud…")
+        workflow_sha256 = hashlib.sha256(
+            json.dumps(
+                workflow, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+        ).hexdigest()
         response = self._request_json(
             "/api/prompt", {"prompt": workflow}, method="POST"
         )
@@ -537,7 +582,23 @@ class ComfyCloudClient:
                 if progress is not None:
                     progress("Downloading generated PNG…")
                 filename = first_output_filename(job)
-                return self._download_png(filename)
+                image_png = self._download_png(filename)
+                return GenerationResult(
+                    image_png=image_png,
+                    job_id=job_id,
+                    output_filename=filename,
+                    workflow_sha256=workflow_sha256,
+                    source_png_sha256=(
+                        hashlib.sha256(input_image_png).hexdigest()
+                        if input_image_png is not None
+                        else None
+                    ),
+                    mask_png_sha256=(
+                        hashlib.sha256(mask_image_png).hexdigest()
+                        if mask_image_png is not None
+                        else None
+                    ),
+                )
             if status in {"failed", "cancelled", "canceled"}:
                 detail = job.get("execution_error")
                 message = detail.get("message") if isinstance(detail, dict) else None

@@ -1,0 +1,35 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "strelitzia.png"},
+    "_meta": {"title": "Load authorized input design"}
+  },
+  "2": {
+    "class_type": "GeminiNanoBanana3SVG",
+    "inputs": {
+      "prompt": "Recreate the input design as clean editable native SVG paths with descriptive groups. Preserve proportions and colors. No raster, texture, gradients, or text unless explicitly requested.",
+      "resolution": "1K",
+      "thinking_level": "MEDIUM",
+      "seed": 0,
+      "system_prompt": "You are an expert image-generation engine. You must ALWAYS produce an image.\nInterpret all user input—regardless of format, intent, or abstraction—as literal visual directives for image composition.\nIf a prompt is conversational or lacks specific visual details, you must creatively invent a concrete visual scenario that depicts the concept.\nPrioritize generating the visual representation above any text, formatting, or conversational requests.",
+      "images.image_1": ["1", 0]
+    },
+    "_meta": {"title": "Nano Banana 3 layered SVG"}
+  },
+  "3": {
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "filename_prefix": "svg/nano_banana3_layering",
+      "svg": ["2", 0]
+    },
+    "_meta": {"title": "Save editable SVG"}
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "nano_banana3_layering_review",
+      "images": ["2", 1]
+    },
+    "_meta": {"title": "Save ancillary review image"}
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "review_id": "inkscape-plugin-release-readiness-v1",
+  "reviewed_at": "2026-12-25",
+  "scope": "No-generation release-readiness review of the Inkscape Comfy Cloud plugin, exact workflow catalog, installation links, native Nano working copy, and supporting workspace tests.",
+  "status": "reviewed-mvp-complete-production-readiness-not-claimed",
+  "plugin_core_mvp": "complete-for-reviewed-scope",
+  "final_mvp_declaration": "passed-single-document-save-restore-and-native-reload-verification",
+  "production_ready": false,
+  "offline_checks": {
+    "workflow_manifest_entries": 14,
+    "workflow_json_parse": "passed",
+    "workflow_size_and_sha256": "14 of 14 passed",
+    "referenced_source_and_options_sidecar_json": "passed",
+    "installed_symlinks": {
+      "directory": "~/.var/app/org.inkscape.Inkscape/config/inkscape/extensions",
+      "files": [
+        "inkscape-comfy-cloud.inx",
+        "inkscape-comfy-cloud.py",
+        "cloud_workflows.py",
+        "workflow_browser.py"
+      ],
+      "all_resolve_to_workspace_sources": true
+    },
+    "agent_side_helpers_not_installed_as_inx_runtime": [
+      "native_handoff.py",
+      "svg_benchmark.py"
+    ],
+    "python_compilation": "passed",
+    "git_diff_check": "passed",
+    "tests": {
+      "Inkscape": 61,
+      "shared_client": 25,
+      "GIMP": 76,
+      "Blender": 13,
+      "Scribus": 17,
+      "total": 192,
+      "result": "passed"
+    },
+    "cloud_or_paid_operations": false
+  },
+  "native_review": {
+    "working_copy": "Projects/Inkscape/nano-banana3-native-editing-review.v1.svg",
+    "preserved_source": "Exports/Inkscape/771e2581c4995722b517d65618ff2c68a836481c16620c7619c2f88769275e7f.svg",
+    "initial_sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "initially_byte_identical_to_source": true,
+    "final_saved_bytes": 29361,
+    "final_saved_sha256": "ca80544f846dc2f73bfbdeaee08988a5a7999d90acf3077ae96ca67fc0675d96",
+    "final_byte_identical_to_source": false,
+    "previous_live_edit_render_and_restore_review": "completed",
+    "previous_multi_document_auto_save": "declined-saved-false",
+    "single_document_followup": {
+      "status": "completed-save-restore-and-native-reload-verified",
+      "open_window_count": 1,
+      "active_document": "nano-banana3-native-editing-review.v1.svg",
+      "root_id": "svg21",
+      "controlled_edit": {
+        "target_id": "textPath20",
+        "initial_text": "FAKE",
+        "test_text": "TEST",
+        "saved": true,
+        "edited_disk_bytes": 29361,
+        "edited_disk_sha256": "61242be55ed2f22e0bb02e41747a7d5e934057debef22557719a5e4e0e660783",
+        "other_labels_remained_fake": true,
+        "rendered_change_verified": true,
+        "edited_render_sha256": "c2d69cfa08c28910762cdc1c827baaadc109203e09f2aba9a34e0cd18a223349"
+      },
+      "restoration": {
+        "test_text": "FAKE",
+        "saved": true,
+        "all_three_disk_labels": "FAKE",
+        "baseline_render_sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+        "restored_render_sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+        "pixel_identical_to_baseline": true,
+        "difference_bbox": null
+      },
+      "native_reload": {
+        "action": "document-revert",
+        "success": true,
+        "document_identity_reconfirmed": true,
+        "all_three_live_labels": "FAKE",
+        "render_sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+        "pixel_identical_to_baseline": true,
+        "evidence": "Exports/Inkscape/nano-banana3-native-editing-review.persistence-restored.v1.png"
+      },
+      "serialization_note": "Inkscape saved native editor metadata and stable element IDs, so the authorized working copy is not byte-identical to the preserved source. Wording and rendered artwork were restored exactly.",
+      "automatic_restart_or_document_close": false
+    },
+    "headless_validation": {
+      "working_copy": "passed-before-native-save",
+      "preserved_source_parallel_invocation": "tooling-error-not-content-specific",
+      "error": "Inkscape command failed with return code 1: Failed to register: GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod: No such interface org.gtk.Actions on object at path /org/inkscape/Inkscape/mcp",
+      "interpretation": "During the earlier offline review, two simultaneous Inkscape CLI validations were issued. The working-copy invocation passed and the then-byte-identical source invocation encountered a D-Bus registration failure. No retry loop was entered. This historical tooling/concurrency result is not proof of arbitrary SVG safety."
+    }
+  },
+  "preservation": {
+    "working_copy_modified_by_authorized_persistence_test": true,
+    "working_copy_wording_and_render_restored": true,
+    "preserved_source_modified": false,
+    "preserved_source_sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "drawing_svg_modified": false,
+    "drawing_svg_sha256": "7b1ee045b3bbd18c26e4c4f4f201c5558205e96e3842e452ab44a215ab47758a"
+  },
+  "remaining_work": [
+    "Keep the P2 target-wide-style exclusion unchanged unless a separate safe Nano handoff design is reviewed and authorized.",
+    "Complete P3 controlled multi-brief/repeated comparisons separately; every paid run requires fresh explicit approval.",
+    "Avoid presenting the single reviewed Nano output or the preferred Arrow 2 sailboat baseline as a general model ranking.",
+    "Treat the reviewed MVP declaration as limited to the tested scope; production acceptance still requires the remaining compatibility, safety, and benchmarking work."
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "record_schema_version": 1,
+  "review_id": "nano-banana3-initial-output-review-v1",
+  "reviewed_at": "2026-12-25",
+  "candidate": "api_nano_banana_pro_3_svg_layering",
+  "execution": {
+    "mode": "separately-authorized-user-run-through-saved-cloud-record",
+    "cloud_workflow_id": "154b724a-0983-4ce0-9908-552c453a5814",
+    "job_id": null,
+    "actual_charge": null,
+    "local_editor_artifact_directly_executed": false,
+    "local_api_artifact_directly_executed": false
+  },
+  "source": {
+    "file": "../../../Exports/Inkscape/771e2581c4995722b517d65618ff2c68a836481c16620c7619c2f88769275e7f.svg",
+    "bytes": 26751,
+    "sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "canvas": [
+      1000,
+      920
+    ],
+    "viewBox": "0 0 1000 920",
+    "structure": {
+      "elements": 44,
+      "vector_geometries": 26,
+      "paths": 18,
+      "path_commands": 180,
+      "closed_subpaths": 16,
+      "groups": 7,
+      "text_elements": 3,
+      "ids": 11,
+      "inkscape_layers": 0,
+      "raster_images": 0,
+      "literal_colors": [
+        "#000000",
+        "#B80A08",
+        "#FFFFFF"
+      ],
+      "gradients": 0,
+      "masks": 2,
+      "embedded_woff2_fonts": 1
+    },
+    "named_children_of_stamp": [
+      "concentric-rings",
+      "outer-stars",
+      "inner-top-stars",
+      "inner-bottom-stars",
+      "curved-labels",
+      "center-banner"
+    ],
+    "standalone_validator": "passed-unchanged-with-narrow-validated-woff2-exception",
+    "security_certification": false
+  },
+  "independent_render": {
+    "file": "../../../Exports/Inkscape/nano-banana3-svg-layering.independent-review.v1.png",
+    "bytes": 147424,
+    "sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+    "method": "inkscape_mcp inkscape_file convert-to-png; isolated headless source review",
+    "size": [
+      1000,
+      920
+    ],
+    "mode": "RGBA",
+    "transparent_pixels": 660943,
+    "partial_alpha_pixels": 27952,
+    "opaque_pixels": 231105,
+    "alpha_bbox": [
+      49,
+      58,
+      951,
+      862
+    ],
+    "visual_inspection": "completed",
+    "findings": [
+      "The complete stamp renders without clipping at the page edges.",
+      "The SVG background is transparent; all four corners have alpha zero.",
+      "The center FAKE lettering and banner stars are transparent cutouts produced by banner-cutout-mask, not missing red lettering.",
+      "Top and bottom FAKE labels render on their text paths."
+    ]
+  },
+  "cloud_model_render": {
+    "file": "../../../Exports/Inkscape/62933c00003a1b596785ac128204e8753ed2b75a799dbf9693638966a477fab6.png",
+    "bytes": 604896,
+    "sha256": "be67b315db3fc7d613b815482d7b00ee597dd23982ff702fbc8d13d313d83e27",
+    "size": [
+      1000,
+      920
+    ],
+    "mode": "RGB",
+    "background": "opaque-white",
+    "role": "ancillary-model-render-not-svg-fidelity-proof"
+  },
+  "comparison": {
+    "file": "../../../Exports/Inkscape/nano-banana3-svg-layering.comparison.v1.png",
+    "bytes": 752743,
+    "sha256": "011550a0b65f041e4adb30f937a76160ab5434166ea75904fcfe7264873cd0f8",
+    "size": [
+      2020,
+      970
+    ],
+    "method": "visual side-by-side plus deterministic pixel comparison after compositing the SVG render over white",
+    "overall_composition": "closely-matched",
+    "pixel_identical": false,
+    "white_composite_difference": {
+      "mean_absolute_rgb_channel_error": [
+        2.4266,
+        7.5398,
+        7.4823
+      ],
+      "pixels_with_any_channel_delta_greater_than_8": 43045,
+      "percent_pixels_with_any_channel_delta_greater_than_8": 4.679
+    },
+    "thresholded_red_geometry_iou": 0.894888,
+    "central_light_cutout_iou": 0.622083,
+    "interpretation": "The main layout, palette intent, rings, stars, banner, and exact FAKE wording agree. Glyph contours/spacing and edge geometry differ measurably, and the Cloud raster contains subtle color variation absent from the flat SVG. These metrics compare two model outputs; they do not establish fidelity to the original reference input or provide a visual-quality score."
+  },
+  "editability_review": {
+    "semantic_grouping": "six descriptive component groups under stamp verified structurally and individually selectable through live Inkscape MCP",
+    "visible_editable_text": "top and bottom FAKE labels are text elements using textPath; controlled live FAKE-to-TEST edits rendered correctly and explicit reverse edits restored FAKE",
+    "center_text": "FAKE is editable text inside banner-cutout-mask, not ordinary foreground text; a controlled live FAKE-to-TEST edit changed the transparent cutouts correctly and an explicit reverse edit restored FAKE",
+    "font": "one valid embedded PT Serif bold WOFF2; standalone render completed without removing the font",
+    "practical_limits": [
+      "No Inkscape layers are present; named SVG groups are not layers.",
+      "The visible center banner is one masked rectangle, so ordinary object selection does not expose center lettering as ordinary foreground text; deliberate mask/XML editing was required for the test.",
+      "Live inspection reported zero-width/zero-height bounds for both curved text elements and zero width/height for center mask text despite correct rendering, limiting the usefulness of those selection metrics.",
+      "The root stamp rotation and mask dependencies require preserving references during edits.",
+      "Three documents were open. Every edit_xml call returned saved:false because the active document could not be matched to a window for saving; live edit/restoration is verified, but successful multi-document disk persistence is not.",
+      "P2 native handoff retains its separate target-wide-style exclusion; standalone SVG acceptance and direct live editing do not prove native handoff compatibility."
+    ]
+  },
+  "acceptance": {
+    "initial_structural_and_rendered_review": "completed",
+    "production_accepted": false,
+    "general_model_ranking": false,
+    "controlled_multi_brief_repeated_comparison": "pending",
+    "interactive_native_editing_review": "completed-live-edit-render-restoration-single-document-persistence-and-native-reload-verified"
+  },
+  "preservation": {
+    "source_svg_modified": false,
+    "source_svg_sha256_after_review": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "drawing_svg_modified": false,
+    "drawing_svg_sha256_after_review": "7b1ee045b3bbd18c26e4c4f4f201c5558205e96e3842e452ab44a215ab47758a",
+    "new_paid_generation": false,
+    "working_copy_disk_modified": false,
+    "working_copy_sha256_after_review": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "live_review_document_opened": true,
+    "live_review_document_modified_and_restored": true,
+    "live_review_document_saved": false
+  },
+  "native_editing_review": {
+    "status": "completed-live-edit-render-restore-and-disk-verification",
+    "working_copy": "../../../Projects/Inkscape/nano-banana3-native-editing-review.v1.svg",
+    "working_copy_initial_bytes": 26751,
+    "working_copy_initial_sha256": "a41a835f772ebebc9b4af7d96f23c23b4f765e3c55b105504f1bef98880723da",
+    "method": "inkscape_live open_file, selection/element inspection, edit_xml set_text, rasterize, and explicit reverse edits; no undo and no external modification of the open document",
+    "active_document": {
+      "docname": "nano-banana3-native-editing-review.v1.svg",
+      "reported_path": "",
+      "root_id": "svg21"
+    },
+    "open_window_count": 3,
+    "group_selection": "concentric-rings, outer-stars, inner-top-stars, inner-bottom-stars, curved-labels, and center-banner individually selected; selection was cleared between groups because selection actions are additive",
+    "single_document_persistence_followup": {
+      "status": "completed-save-restore-and-native-reload-verified",
+      "release_readiness_record": "../../Workflows/inkscape-plugin-release-readiness.v1.json",
+      "open_window_count": 1,
+      "controlled_edit": "textPath20 changed from FAKE to TEST with saved:true; independent disk inspection confirmed TEST while textPath21 and text3 remained FAKE; rendered change verified",
+      "edited_disk_sha256": "61242be55ed2f22e0bb02e41747a7d5e934057debef22557719a5e4e0e660783",
+      "restoration": "textPath20 restored to FAKE with saved:true; independent disk inspection confirmed all three labels as FAKE",
+      "final_saved_bytes": 29361,
+      "final_saved_sha256": "ca80544f846dc2f73bfbdeaee08988a5a7999d90acf3077ae96ca67fc0675d96",
+      "native_reload": "document-revert succeeded; document identity and all three restored live labels were confirmed",
+      "baseline_restored_and_reloaded_render_sha256": "4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc",
+      "pixel_identical_to_baseline": true,
+      "evidence": "../../../Exports/Inkscape/nano-banana3-native-editing-review.persistence-restored.v1.png",
+      "automatic_restart_or_document_close": false
+    },
+    "tests": [
+      {
+        "target_id": "textPath20",
+        "location": "top curved label",
+        "test_text": "TEST",
+        "live_text_verified": true,
+        "rendered_change_verified": true,
+        "restored_text": "FAKE",
+        "restoration_verified": true
+      },
+      {
+        "target_id": "textPath21",
+        "location": "bottom curved label",
+        "test_text": "TEST",
+        "live_text_verified": true,
+        "rendered_change_verified": true,
+        "restored_text": "FAKE",
+        "restoration_verified": true
+      },
+      {
+        "target_id": "text3",
+        "location": "banner-cutout-mask center lettering",
+        "test_text": "TEST",
+        "live_text_verified": true,
+        "rendered_change_verified": true,
+        "restored_text": "FAKE",
+        "restoration_verified": true
+      }
+    ],
+    "auto_save": {
+      "saved": false,
+      "reason": "3 documents are open, so the edited active document cannot be matched to a window for saving",
+      "disk_file_changed": false
+    },
+    "final_live_structure": {
+      "textPath20": "FAKE",
+      "textPath21": "FAKE",
+      "text3": "FAKE",
+      "ids": 45,
+      "unique_ids": 45,
+      "masks": [
+        "rings-banner-mask",
+        "banner-cutout-mask"
+      ],
+      "raster_images": 0
+    },
+    "baseline_render": {
+      "temporary_file": "raster-6080bb25.png",
+      "bytes": 147423,
+      "sha256": "f1774d740fedcb1fae81c6d5a84e0215b5a439fdeb66895a514ff953c9aeca32",
+      "size": [
+        1000,
+        920
+      ]
+    },
+    "edited_state_render_sha256": {
+      "textPath20_TEST": "2fce1a1813c6e9f2ff5d523b16db8b4841a8f6af5cc2b8239747b223d2783337",
+      "textPath21_TEST": "0dfd08c379ecf03499d36cc002a98df491337fdb08710e7486dce33b41280297",
+      "text3_TEST": "c5f739a2ca77d7cf05a3dfd08b6750365d4f9c2712da5ef37ca17b89e7b13982"
+    },
+    "restored_render": {
+      "file": "../../../Exports/Inkscape/nano-banana3-native-editing-review.restored.v1.png",
+      "bytes": 147423,
+      "sha256": "f1774d740fedcb1fae81c6d5a84e0215b5a439fdeb66895a514ff953c9aeca32",
+      "size": [
+        1000,
+        920
+      ],
+      "pixel_identical_to_baseline": true,
+      "difference_bbox": null
+    },
+    "contact_sheet": {
+      "file": "../../../Exports/Inkscape/nano-banana3-native-editing-review.contact-sheet.v1.png",
+      "bytes": 128669,
+      "sha256": "6ab97b26a49dbef522fd061147e298ec43fbd7dc832f18c2ae749d3aca25fd9a",
+      "size": [
+        2000,
+        406
+      ],
+      "background": "white-composited-for-review",
+      "visual_inspection": "completed"
+    },
+    "interpretation": "Direct native SVG text editing works for all three text structures and the final live artwork exactly matches its baseline. This does not establish convenient ordinary GUI editing of mask content, general production fitness, or successful persistence while several documents are open."
+  }
+}

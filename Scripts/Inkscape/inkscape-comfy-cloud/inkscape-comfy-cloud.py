@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import copy
 from dataclasses import dataclass
 import importlib.util
@@ -10,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 import xml.etree.ElementTree as ET
@@ -17,9 +20,23 @@ import xml.etree.ElementTree as ET
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 MAX_SVG_BYTES = 25 * 1024 * 1024
 MAX_WORKFLOW_BYTES = 10 * 1024 * 1024
+MAX_EMBEDDED_FONT_BYTES = 5 * 1024 * 1024
 MAPPING_KINDS = ("prompt", "image", "seed")
 MARKER_RE = re.compile(r"^ComfyCloud:(prompt|image|seed):([A-Za-z_][A-Za-z0-9_]*)$")
 URL_RE = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE)
+FONT_FACE_RE = re.compile(r"@font-face\s*\{([^{}]*)\}", re.IGNORECASE | re.DOTALL)
+FONT_SOURCE_RE = re.compile(
+    r"\bsrc\s*:(?:url\([^)]*\)|[^;{}])*", re.IGNORECASE
+)
+WOFF2_DATA_RE = re.compile(
+    r"data:font/woff2;base64,([A-Za-z0-9+/]+={0,2})", re.IGNORECASE
+)
+BOOLEAN_VALUES = {"true": True, "false": False, "1": True, "0": False}
+DEFAULT_WORKFLOW = (
+    "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/"
+    "recraft-v4-1-text-to-vector.api.v1.json"
+)
+DEFAULT_OUTPUT_DIR = "$AI_WORKSPACE/Exports/Inkscape"
 EXTERNAL_REFERENCE_ATTRIBUTES = {
     "href",
     "src",
@@ -30,8 +47,32 @@ EXTERNAL_REFERENCE_ATTRIBUTES = {
 }
 
 
+def parse_bool(value: str) -> bool:
+    """Parse Inkscape's textual boolean values without Python's bool pitfall."""
+    try:
+        return BOOLEAN_VALUES[value.strip().lower()]
+    except (AttributeError, KeyError):
+        raise ValueError("Expected true/false or 1/0.") from None
+
+
 class ExtensionError(RuntimeError):
     """Report an actionable configuration, input, client, or output error."""
+
+
+class DocumentIndependentSvgMixin:
+    """Adapt a no-input INX effect to Inkex's normal SVG output lifecycle."""
+
+    def load_raw(self) -> None:
+        """Skip SVG parsing because Inkscape supplies no document on stdin."""
+        self.document = b""
+
+    def has_changed(self, _result: Any) -> bool:
+        """Write output only after effect() has supplied generated SVG bytes."""
+        return bool(self.document)
+
+    def emit_svg(self, path: Path) -> None:
+        """Set an already validated SVG file as Inkex's output document."""
+        self.document = path.read_bytes()
 
 
 @dataclass(frozen=True)
@@ -332,12 +373,60 @@ def _local_name(name: str) -> str:
     return name.rsplit("}", 1)[-1].lower()
 
 
-def _check_url_value(value: str, context: str) -> None:
-    """Allow internal fragment URLs and reject all external URL references."""
+def _font_source_url_spans(css: str) -> list[range]:
+    """Return URL spans occurring only in @font-face src declarations."""
+    spans = []
+    for font_face in FONT_FACE_RE.finditer(css):
+        body = font_face.group(1)
+        body_offset = font_face.start(1)
+        for source in FONT_SOURCE_RE.finditer(body):
+            for url in URL_RE.finditer(source.group(0)):
+                spans.append(
+                    range(
+                        body_offset + source.start() + url.start(),
+                        body_offset + source.start() + url.end(),
+                    )
+                )
+    return spans
+
+
+def _is_valid_embedded_woff2(value: str) -> bool:
+    """Check a bounded Base64 WOFF2 payload and its internal length field."""
+    match = WOFF2_DATA_RE.fullmatch(value)
+    if match is None:
+        return False
+    payload = match.group(1)
+    if len(payload) > ((MAX_EMBEDDED_FONT_BYTES + 2) // 3) * 4:
+        return False
+    try:
+        decoded = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return (
+        48 <= len(decoded) <= MAX_EMBEDDED_FONT_BYTES
+        and decoded[:4] == b"wOF2"
+        and int.from_bytes(decoded[8:12], "big") == len(decoded)
+    )
+
+
+def _check_url_value(
+    value: str, context: str, allow_embedded_woff2: bool = False
+) -> None:
+    """Allow fragments and tightly validated fonts only in font-face sources."""
+    font_source_spans = (
+        _font_source_url_spans(value) if allow_embedded_woff2 else []
+    )
     for match in URL_RE.finditer(value):
         target = match.group(2).strip()
-        if not target.startswith("#") or len(target) == 1:
-            raise ExtensionError(f"External or invalid CSS reference in {context}.")
+        if target.startswith("#") and len(target) > 1:
+            continue
+        in_font_source = any(
+            url_span.start == match.start() and url_span.stop == match.end()
+            for url_span in font_source_spans
+        )
+        if in_font_source and _is_valid_embedded_woff2(target):
+            continue
+        raise ExtensionError(f"External or invalid CSS reference in {context}.")
     without_urls = URL_RE.sub("", value)
     if re.search(r"@import|javascript\s*:|data\s*:", without_urls, re.IGNORECASE):
         raise ExtensionError(f"Unsafe CSS or URI in {context}.")
@@ -347,8 +436,10 @@ def validate_svg(data: bytes) -> ET.Element:
     """Validate a generated SVG root and reject active/external content.
 
     Internal ``#fragment`` and ``url(#fragment)`` references are allowed.
-    Scripts, event handlers, XML entities, external resources, and stylesheet
-    imports are rejected before the SVG can reach Inkscape.
+    A bounded, structurally valid WOFF2 data URI is allowed only in a style
+    element's ``@font-face`` ``src`` declaration. Scripts, event handlers, XML
+    entities, external resources, and stylesheet imports are rejected before
+    the SVG can reach Inkscape.
     """
     if not data or len(data) > MAX_SVG_BYTES:
         raise ExtensionError("Generated SVG is empty or exceeds the 25 MB limit.")
@@ -366,8 +457,15 @@ def validate_svg(data: bytes) -> ET.Element:
         name = _local_name(element.tag)
         if name == "script":
             raise ExtensionError("Generated SVG contains a forbidden script element.")
+        if name == "image":
+            raise ExtensionError(
+                "Generated SVG contains a raster image element; native-vector "
+                "output is required."
+            )
         if name == "style":
-            _check_url_value(element.text or "", "style element")
+            _check_url_value(
+                element.text or "", "style element", allow_embedded_woff2=True
+            )
         for attribute, value in element.attrib.items():
             attribute_name = _local_name(attribute)
             if attribute_name.startswith("on"):
@@ -408,51 +506,131 @@ def validate_downloaded_svg(outputs: list[Path], output_dir: Path) -> Path:
     return path
 
 
+def choose_browser_workflow(
+    workspace: Path, options: Any
+) -> tuple[Any, dict[str, Any], Path, str, str, Path, Path | None]:
+    """Open the local/Cloud selector without submitting a workflow."""
+    client = bootstrap_client(workspace)
+    helper = Path(__file__).with_name("workflow_browser.py")
+    command = [
+        sys.executable,
+        str(helper),
+        "--prompt",
+        options.prompt,
+        "--seed",
+        options.seed,
+        "--output-dir",
+        options.output_dir,
+        "--input-image",
+        options.input_image,
+    ]
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError as error:
+        raise ExtensionError(f"Could not open the workflow selector: {error}") from None
+    if completed.returncode == 2:
+        raise ExtensionError("Workflow selection cancelled; no job was submitted.")
+    if completed.returncode != 0:
+        detail = completed.stderr.strip()[-1000:]
+        raise ExtensionError(f"Workflow selector failed: {detail}")
+    try:
+        choice = json.loads(completed.stdout)
+    except json.JSONDecodeError:
+        raise ExtensionError("Workflow selector returned invalid data.") from None
+    graph = choice.get("graph")
+    sys.path.insert(0, str(Path(__file__).parent))
+    try:
+        from cloud_workflows import prepare_workflow
+
+        spec, workflow = prepare_workflow(graph)
+    except (ImportError, ValueError) as error:
+        raise ExtensionError(f"Selected workflow is unsupported: {error}") from None
+    finally:
+        sys.path.pop(0)
+    workflow_path = (
+        workspace
+        / "Workflows"
+        / "ComfyUI"
+        / "Inkscape"
+        / (spec.basename + ".api.v1.json")
+    )
+    output_dir = resolve_path(choice["output_dir"], workspace, "Output directory")
+    image_text = choice.get("input_image", "")
+    if spec.requires_input and not image_text.strip():
+        raise ExtensionError("This workflow requires an input image; no job was submitted.")
+    image = (
+        resolve_path(image_text, workspace, "Input image")
+        if image_text.strip()
+        else None
+    )
+    return (
+        client,
+        workflow,
+        workflow_path,
+        choice.get("prompt", ""),
+        choice.get("seed", ""),
+        output_dir,
+        image,
+    )
+
+
 def execute(options: Any) -> Path:
     """Validate options, run one Cloud job, and validate its downloaded SVG."""
     workspace = require_workspace()
-    workflow_path = resolve_path(options.workflow, workspace, "Workflow path")
-    output_dir = resolve_path(options.output_dir, workspace, "Output directory")
     image = (
         resolve_path(options.input_image, workspace, "Input image")
         if options.input_image.strip()
         else None
     )
-    workflow = load_workflow(workflow_path)
+    client = None
+    if getattr(options, "workflow_browser", False):
+        client, workflow, workflow_path, prompt, seed, output_dir, image = (
+            choose_browser_workflow(workspace, options)
+        )
+    else:
+        workflow_path = resolve_path(options.workflow, workspace, "Workflow path")
+        output_dir = resolve_path(options.output_dir, workspace, "Output directory")
+        prompt = options.prompt
+        seed = options.seed
+        workflow = load_workflow(workflow_path)
     mappings = load_mappings(workflow, workflow_path, workspace)
-    prepared = apply_overrides(
-        workflow, mappings, options.prompt, options.seed, image
-    )
+    prepared = apply_overrides(workflow, mappings, prompt, seed, image)
     uploads = None
     if image is not None:
         target = mappings["image"]
         uploads = {(target.node_id, target.input_name): image}
-    client = bootstrap_client(workspace)
+    if client is None:
+        client = bootstrap_client(workspace)
     outputs = run_generation(client, prepared, output_dir, uploads)
     return validate_downloaded_svg(outputs, output_dir)
+
+
+def add_effect_arguments(parser: Any) -> None:
+    """Register arguments with fallbacks matching the INX declared defaults."""
+    parser.add_argument("--workflow", type=str, default=DEFAULT_WORKFLOW)
+    parser.add_argument("--workflow_browser", type=parse_bool, default=True)
+    parser.add_argument("--prompt", type=str, default="")
+    parser.add_argument("--seed", type=str, default="")
+    parser.add_argument("--output_dir", type=str, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--input_image", type=str, default="")
 
 
 def main() -> None:
     """Run as a document-independent Inkscape effect emitting a new SVG."""
     import inkex
 
-    class ComfyCloudEffect(inkex.Effect):
-        """Define Inkscape options without reading or changing a current document."""
+    class ComfyCloudEffect(DocumentIndependentSvgMixin, inkex.Effect):
+        """Define options and emit SVG without reading a current document."""
 
         def add_arguments(self, parser: Any) -> None:
             """Add options matching inkscape-comfy-cloud.inx."""
-            parser.add_argument("--workflow", type=str, default="")
-            parser.add_argument("--prompt", type=str, default="")
-            parser.add_argument("--seed", type=str, default="")
-            parser.add_argument("--output_dir", type=str, default="")
-            parser.add_argument("--input_image", type=str, default="")
+            add_effect_arguments(parser)
 
         def effect(self) -> None:
-            """Generate, save, report, and return the SVG through stdout."""
+            """Generate, save, report, and return the SVG through Inkex."""
             path = execute(self.options)
-            inkex.msg(f"Comfy Cloud SVG saved to: {path}")
-            with path.open("rb") as generated:
-                sys.stdout.buffer.write(generated.read())
+            inkex.utils.errormsg(f"Comfy Cloud SVG saved to: {path}")
+            self.emit_svg(path)
 
     try:
         ComfyCloudEffect().run()

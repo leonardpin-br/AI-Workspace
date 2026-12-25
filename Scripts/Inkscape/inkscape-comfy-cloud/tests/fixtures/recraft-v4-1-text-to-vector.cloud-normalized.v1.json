@@ -1,0 +1,493 @@
+{
+  "config": {},
+  "extra": {
+    "VHS_KeepIntermediate": true,
+    "VHS_MetadataImage": true,
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "ds": {
+      "offset": [
+        209.22996971943388,
+        93.43345237450895
+      ],
+      "scale": 0.8521378559533023
+    },
+    "frontendVersion": "1.49.0",
+    "workflowRendererVersion": "LG"
+  },
+  "groups": [
+    {
+      "bounding": [
+        220,
+        180,
+        590,
+        480
+      ],
+      "color": "#3f789e",
+      "flags": {},
+      "id": 1,
+      "title": "Recraft Toolset(Select and Ctrl-B to enable)"
+    }
+  ],
+  "id": "dc0c4b4f-b566-42d0-9e41-5b80748b6dac",
+  "last_link_id": 10,
+  "last_node_id": 14,
+  "links": [
+    [
+      4,
+      6,
+      0,
+      4,
+      1,
+      "RECRAFT_COLOR"
+    ],
+    [
+      5,
+      7,
+      0,
+      4,
+      0,
+      "RECRAFT_COLOR"
+    ],
+    [
+      9,
+      13,
+      0,
+      14,
+      0,
+      "SVG"
+    ],
+    [
+      10,
+      4,
+      0,
+      13,
+      6,
+      "RECRAFT_CONTROLS"
+    ]
+  ],
+  "nodes": [
+    {
+      "flags": {},
+      "id": 7,
+      "inputs": [
+        {
+          "link": null,
+          "localized_name": "r",
+          "name": "r",
+          "type": "INT",
+          "widget": {
+            "name": "r"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "g",
+          "name": "g",
+          "type": "INT",
+          "widget": {
+            "name": "g"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "b",
+          "name": "b",
+          "type": "INT",
+          "widget": {
+            "name": "b"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "recraft_color",
+          "name": "recraft_color",
+          "shape": 7,
+          "type": "RECRAFT_COLOR"
+        }
+      ],
+      "mode": 4,
+      "order": 0,
+      "outputs": [
+        {
+          "links": [
+            5
+          ],
+          "localized_name": "recraft_color",
+          "name": "recraft_color",
+          "type": "RECRAFT_COLOR"
+        }
+      ],
+      "pos": [
+        230,
+        260
+      ],
+      "properties": {
+        "Node name for S&R": "RecraftColorRGB"
+      },
+      "size": [
+        270,
+        150
+      ],
+      "type": "RecraftColorRGB",
+      "widgets_values": [
+        0,
+        0,
+        0
+      ],
+      "widgets_values_named": {
+        "b": 0,
+        "g": 0,
+        "r": 0
+      }
+    },
+    {
+      "flags": {},
+      "id": 6,
+      "inputs": [
+        {
+          "link": null,
+          "localized_name": "r",
+          "name": "r",
+          "type": "INT",
+          "widget": {
+            "name": "r"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "g",
+          "name": "g",
+          "type": "INT",
+          "widget": {
+            "name": "g"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "b",
+          "name": "b",
+          "type": "INT",
+          "widget": {
+            "name": "b"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "recraft_color",
+          "name": "recraft_color",
+          "shape": 7,
+          "type": "RECRAFT_COLOR"
+        }
+      ],
+      "mode": 4,
+      "order": 1,
+      "outputs": [
+        {
+          "links": [
+            4
+          ],
+          "localized_name": "recraft_color",
+          "name": "recraft_color",
+          "type": "RECRAFT_COLOR"
+        }
+      ],
+      "pos": [
+        230,
+        460
+      ],
+      "properties": {
+        "Node name for S&R": "RecraftColorRGB"
+      },
+      "size": [
+        270,
+        150
+      ],
+      "type": "RecraftColorRGB",
+      "widgets_values": [
+        0,
+        0,
+        0
+      ],
+      "widgets_values_named": {
+        "b": 0,
+        "g": 0,
+        "r": 0
+      }
+    },
+    {
+      "flags": {},
+      "id": 4,
+      "inputs": [
+        {
+          "link": 5,
+          "localized_name": "colors",
+          "name": "colors",
+          "shape": 7,
+          "type": "RECRAFT_COLOR"
+        },
+        {
+          "link": 4,
+          "localized_name": "background_color",
+          "name": "background_color",
+          "shape": 7,
+          "type": "RECRAFT_COLOR"
+        }
+      ],
+      "mode": 4,
+      "order": 3,
+      "outputs": [
+        {
+          "links": [
+            10
+          ],
+          "localized_name": "recraft_controls",
+          "name": "recraft_controls",
+          "type": "RECRAFT_CONTROLS"
+        }
+      ],
+      "pos": [
+        520,
+        260
+      ],
+      "properties": {
+        "Node name for S&R": "RecraftControls"
+      },
+      "size": [
+        250,
+        80
+      ],
+      "type": "RecraftControls"
+    },
+    {
+      "bgcolor": "#000",
+      "color": "#222",
+      "flags": {},
+      "id": 11,
+      "inputs": [],
+      "mode": 0,
+      "order": 2,
+      "outputs": [],
+      "pos": [
+        530,
+        410
+      ],
+      "properties": {},
+      "size": [
+        250,
+        230
+      ],
+      "type": "MarkdownNote",
+      "widgets_values": [
+        "If you want more precise control over the image:\n- Use the `Recraft Controls` node for more precise color control.\n- You can chain multiple `Recraft Color RGB` nodes to provide multiple control colors."
+      ],
+      "widgets_values_named": {
+        "text": "If you want more precise control over the image:\n- Use the `Recraft Controls` node for more precise color control.\n- You can chain multiple `Recraft Color RGB` nodes to provide multiple control colors."
+      }
+    },
+    {
+      "flags": {},
+      "id": 14,
+      "inputs": [
+        {
+          "link": 9,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        },
+        {
+          "link": null,
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 5,
+      "outputs": [
+        {
+          "links": null,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        }
+      ],
+      "pos": [
+        1290,
+        260
+      ],
+      "properties": {
+        "Node name for S&R": "SaveSVGNode"
+      },
+      "size": [
+        620,
+        410
+      ],
+      "type": "SaveSVGNode",
+      "widgets_values": [
+        "svg/Recraft_v4.1_t2v"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "svg/Recraft_v4.1_t2v"
+      }
+    },
+    {
+      "bgcolor": "#653",
+      "color": "#432",
+      "flags": {},
+      "id": 13,
+      "inputs": [
+        {
+          "link": null,
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "negative_prompt",
+          "name": "negative_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "negative_prompt"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "size",
+          "name": "model.size",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.size"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "n",
+          "name": "n",
+          "type": "INT",
+          "widget": {
+            "name": "n"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          }
+        },
+        {
+          "link": 10,
+          "localized_name": "recraft_controls",
+          "name": "recraft_controls",
+          "shape": 7,
+          "type": "RECRAFT_CONTROLS"
+        },
+        {
+          "link": null,
+          "localized_name": "style_id",
+          "name": "style_id",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "style_id"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "style_match",
+          "name": "style_match",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "style_match"
+          }
+        },
+        {
+          "link": null,
+          "name": "style_references",
+          "type": "COMFY_AUTOGROW_V3"
+        },
+        {
+          "link": null,
+          "localized_name": "style_reference0",
+          "name": "style_references.style_reference0",
+          "shape": 7,
+          "type": "IMAGE"
+        }
+      ],
+      "mode": 0,
+      "order": 4,
+      "outputs": [
+        {
+          "links": [
+            9
+          ],
+          "localized_name": "SVG",
+          "name": "SVG",
+          "type": "SVG"
+        },
+        {
+          "links": null,
+          "localized_name": "style_id",
+          "name": "style_id",
+          "type": "STRING"
+        }
+      ],
+      "pos": [
+        840,
+        260
+      ],
+      "properties": {
+        "Node name for S&R": "RecraftV4TextToVectorNode"
+      },
+      "size": [
+        400,
+        350
+      ],
+      "type": "RecraftV4TextToVectorNode",
+      "widgets_values": [
+        "SVG vector graphic, flat geometric whimsical illustration, centered full-body young creative girl, she is focused working on open laptop on lap, shoulder-length blue hair, gentle smile, simple stylized facial features, oversized colorful casual outfit, thick clean black contour lines, pure solid color blocks, NO gradients, no soft shadows, vibrant bold saturated color palette, bright hot pink background.\nSurreal imaginative creative workspace scene, abundant floating surrounding elements swirling around character: wireless laptop, graphic drawing tablet, stylus pens, stacked sketch notebooks, paper documents, coffee mug, glowing idea lightbulbs, curve cloud doodles, twisted colorful ribbon streamers, small cute puppy, tiny rainbow, confetti dots, curved squiggle lines, geometric ring decorations, plant sprigs, erasers, paint tubes.\nBalanced dense composition without clutter, elements orbit around the girl, retro screen print texture, modern folk graphic illustration, crisp vector shapes, sharp outlines, suitable for SVG export, lively inspirational creative office vibe",
+        "",
+        "recraftv4_1_vector",
+        "1024x1024",
+        1,
+        517164800406508,
+        "randomize",
+        "",
+        "precise"
+      ],
+      "widgets_values_named": {
+        "control_after_generate": "randomize",
+        "model": "recraftv4_1_vector",
+        "model.size": "1024x1024",
+        "n": 1,
+        "negative_prompt": "",
+        "prompt": "SVG vector graphic, flat geometric whimsical illustration, centered full-body young creative girl, she is focused working on open laptop on lap, shoulder-length blue hair, gentle smile, simple stylized facial features, oversized colorful casual outfit, thick clean black contour lines, pure solid color blocks, NO gradients, no soft shadows, vibrant bold saturated color palette, bright hot pink background.\nSurreal imaginative creative workspace scene, abundant floating surrounding elements swirling around character: wireless laptop, graphic drawing tablet, stylus pens, stacked sketch notebooks, paper documents, coffee mug, glowing idea lightbulbs, curve cloud doodles, twisted colorful ribbon streamers, small cute puppy, tiny rainbow, confetti dots, curved squiggle lines, geometric ring decorations, plant sprigs, erasers, paint tubes.\nBalanced dense composition without clutter, elements orbit around the girl, retro screen print texture, modern folk graphic illustration, crisp vector shapes, sharp outlines, suitable for SVG export, lively inspirational creative office vibe",
+        "seed": 517164800406508,
+        "style_id": "",
+        "style_match": "precise"
+      }
+    }
+  ],
+  "revision": 0,
+  "version": 0.4
+}

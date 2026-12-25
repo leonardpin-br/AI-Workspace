@@ -24,9 +24,18 @@ from gi.repository import Gdk, GdkPixbuf, Gegl, Gimp, GimpUi, Gio, GLib, Gtk
 from comfy_cloud import (
     ComfyCloudClient,
     ComfyCloudError,
+    GenerationResult,
     GenerationSettings,
 )
-from history import MAX_HISTORY_BYTES, MAX_HISTORY_ENTRIES, SessionHistory
+from history import MAX_HISTORY_BYTES, MAX_HISTORY_ENTRIES, HistoryEntry, SessionHistory
+from native_results import (
+    PROVENANCE_PARASITE,
+    canonical_json_bytes,
+    export_result_png,
+    inspect_png,
+    make_layer_provenance,
+    result_layer_name,
+)
 from workflows import (
     WorkflowDefaults,
     prepare_catalog_workflow,
@@ -446,18 +455,35 @@ class ComfyCloudDialog(GimpUi.Dialog):
         )
         self._history_insert.connect("clicked", self._insert_history_result)
         box.pack_start(self._history_insert, False, False, 0)
+        self._history_export = Gtk.Button.new_with_label(
+            "Export selected PNG + provenance…"
+        )
+        self._history_export.set_tooltip_text(
+            "Choose a new PNG path; existing PNG and JSON sidecar files are refused"
+        )
+        self._history_export.connect("clicked", self._export_history_result)
+        box.pack_start(self._history_export, False, False, 0)
         self._update_history_sensitivity()
 
-    def _remember_result(self, image_png: bytes) -> None:
-        """Retain one downloaded result before attempting its first import."""
+    def _remember_result(self, result: GenerationResult) -> HistoryEntry:
+        """Retain one downloaded result and its provenance before first import."""
         definition = self._selected_workflow()
-        self._history.add(
-            image_png=image_png,
+        entry = self._history.add(
+            image_png=result.image_png,
             workflow_name=definition.name if definition else "Unknown workflow",
+            workflow_id=definition.identifier if definition else "unknown",
+            workflow_version=definition.version if definition else "unknown",
             positive_prompt=self._text(self._positive_prompt),
             result_offset=self._result_offset,
+            job_id=result.job_id,
+            output_filename=result.output_filename,
+            workflow_sha256=result.workflow_sha256,
+            source_png_sha256=result.source_png_sha256,
+            mask_png_sha256=result.mask_png_sha256,
+            output_png_sha256=result.output_png_sha256,
         )
         self._reload_history_choices()
+        return entry
 
     def _reload_history_choices(self) -> None:
         """Rebuild newest-first labels after a result is retained or evicted."""
@@ -478,6 +504,78 @@ class ComfyCloudDialog(GimpUi.Dialog):
         index = self._history_combo.get_active()
         entries = self._history.entries
         return entries[index] if 0 <= index < len(entries) else None
+
+    def _entry_provenance(
+        self,
+        entry: HistoryEntry,
+        width: int,
+        height: int,
+        has_alpha: bool,
+        document_path: str | None,
+    ) -> dict:
+        """Link retained Cloud and source identities to native-layer metadata."""
+        return make_layer_provenance(
+            job_id=entry.job_id,
+            output_filename=entry.output_filename,
+            workflow_id=entry.workflow_id,
+            workflow_name=entry.workflow_name,
+            workflow_version=entry.workflow_version,
+            workflow_sha256=entry.workflow_sha256,
+            output_png_sha256=entry.output_png_sha256,
+            source_png_sha256=entry.source_png_sha256,
+            mask_png_sha256=entry.mask_png_sha256,
+            positive_prompt=entry.positive_prompt,
+            result_offset=entry.result_offset,
+            width=width,
+            height=height,
+            has_alpha=has_alpha,
+            created_at=entry.created_at,
+            document_path=document_path,
+        )
+
+    def _export_history_result(self, _button: Gtk.Button) -> None:
+        """Export retained PNG bytes and provenance without any Cloud request."""
+        entry = self._selected_history_entry()
+        if entry is None or self._busy or self._refreshing:
+            return
+        chooser = Gtk.FileChooserDialog(
+            title="Export generated PNG and provenance",
+            transient_for=self,
+            action=Gtk.FileChooserAction.SAVE,
+        )
+        chooser.add_buttons(
+            "_Cancel", Gtk.ResponseType.CANCEL, "_Export", Gtk.ResponseType.ACCEPT
+        )
+        chooser.set_do_overwrite_confirmation(False)
+        suggested = Path(entry.output_filename).name
+        chooser.set_current_name(
+            suggested if suggested.endswith(".png") else "comfy-cloud-result.png"
+        )
+        try:
+            if chooser.run() != Gtk.ResponseType.ACCEPT:
+                return
+            filename = chooser.get_filename()
+            if not filename:
+                raise ValueError("Choose an export destination.")
+            width, height, has_alpha = inspect_png(entry.image_png)
+            document = self._image.get_file() if self._image is not None else None
+            provenance = self._entry_provenance(
+                entry,
+                width,
+                height,
+                has_alpha,
+                document.get_path() if document is not None else None,
+            )
+            destination, sidecar = export_result_png(
+                Path(filename), entry.image_png, provenance
+            )
+            self._status.set_text(
+                f"Exported {destination.name} and {sidecar.name}; no Cloud request was made."
+            )
+        except Exception as error:
+            self._status.set_text(f"Export refused or incomplete: {error}")
+        finally:
+            chooser.destroy()
 
     def _on_history_changed(self, _combo: Gtk.ComboBoxText) -> None:
         """Preview the selected in-memory PNG without filesystem or network access."""
@@ -513,6 +611,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
         )
         self._history_combo.set_sensitive(enabled)
         self._history_insert.set_sensitive(enabled)
+        self._history_export.set_sensitive(enabled)
 
     def _insert_history_result(self, _button: Gtk.Button) -> None:
         """Insert the selected retained PNG without a Cloud request."""
@@ -527,7 +626,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
                 output.write(entry.image_png)
                 temporary_path = Path(output.name)
             self._result_offset = entry.result_offset
-            self._insert_result(temporary_path)
+            self._insert_result(temporary_path, entry)
             self._status.set_text(
                 "History result opened in GIMP; no Cloud request was made."
                 if self._image is None
@@ -978,7 +1077,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
     ) -> None:
         """Execute upload and Cloud requests without making GTK or GIMP calls."""
         try:
-            image_bytes = self._client.generate(
+            result = self._client.generate_result(
                 workflow,
                 progress=lambda text: GLib.idle_add(self._generation_progress, text),
                 cancel_requested=cancel_event.is_set,
@@ -988,7 +1087,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
         except Exception as error:
             GLib.idle_add(self._generation_failed, str(error))
         else:
-            GLib.idle_add(self._generation_succeeded, image_bytes)
+            GLib.idle_add(self._generation_succeeded, result)
 
     def _generation_failed(self, message: str) -> bool:
         """Show a failure on the main thread without changing the document."""
@@ -997,19 +1096,28 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._status.set_text(message or "Generation failed.")
         return False
 
-    def _generation_succeeded(self, image_bytes: bytes) -> bool:
+    def _generation_succeeded(self, result: GenerationResult) -> bool:
         """Retain and import a verified PNG on GIMP's main thread."""
-        self._remember_result(image_bytes)
+        image_bytes = result.image_png
+        entry = self._remember_result(result)
         temporary_path: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as output:
                 output.write(image_bytes)
                 temporary_path = Path(output.name)
-            self._insert_result(temporary_path)
+            self._insert_result(temporary_path, entry)
+            alpha_note = (
+                "Alpha channel present; review transparent edges and halos."
+                if inspect_png(image_bytes)[2]
+                else "No alpha channel; transparency-halo review is not applicable."
+            )
             self._status.set_text(
-                "Completed: image opened in GIMP."
-                if self._image is None
-                else "Completed: image added as a new layer."
+                (
+                    "Completed: image opened in GIMP. "
+                    if self._image is None
+                    else "Completed: image added as a new regular layer. "
+                )
+                + alpha_note
             )
         except Exception as error:
             self._status.set_text(
@@ -1026,28 +1134,67 @@ class ComfyCloudDialog(GimpUi.Dialog):
                     pass
         return False
 
-    def _insert_result(self, path: Path) -> None:
-        """Insert into the original image or create a new GIMP image."""
+    def _insert_result(self, path: Path, entry: HistoryEntry | None = None) -> None:
+        """Insert a labeled regular root layer and attach persistent provenance.
+
+        Generation remains outside this GIMP undo transaction. Existing layers and
+        groups are neither selected as input containers nor replaced.
+        """
         source = Gio.File.new_for_path(str(path))
         if self._image is None:
             image = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, source)
-            image.get_layers()[0].set_name("Comfy Cloud")
+            layer = image.get_layers()[0]
+            layer.set_name(result_layer_name(entry.job_id) if entry else "Comfy Cloud")
+            if entry is not None:
+                provenance = self._entry_provenance(
+                    entry,
+                    layer.get_width(),
+                    layer.get_height(),
+                    layer.has_alpha(),
+                    None,
+                )
+                layer.attach_parasite(
+                    Gimp.Parasite.new(
+                        PROVENANCE_PARASITE,
+                        Gimp.PARASITE_PERSISTENT,
+                        canonical_json_bytes(provenance),
+                    )
+                )
             Gimp.Display.new(image)
             Gimp.displays_flush()
             return
 
+        document = self._image.get_file()
+        document_path = document.get_path() if document is not None else None
         self._image.undo_group_start()
         try:
             layer = Gimp.file_load_layer(
                 Gimp.RunMode.NONINTERACTIVE, self._image, source
             )
-            layer.set_name("Comfy Cloud")
+            if layer.is_group():
+                raise ComfyCloudError("Cloud PNG import unexpectedly produced a group.")
+            layer.set_name(result_layer_name(entry.job_id) if entry else "Comfy Cloud")
             if self._result_offset is not None:
                 layer.set_offsets(*self._result_offset)
             else:
                 layer.set_offsets(
                     (self._image.get_width() - layer.get_width()) // 2,
                     (self._image.get_height() - layer.get_height()) // 2,
+                )
+            if entry is not None:
+                provenance = self._entry_provenance(
+                    entry,
+                    layer.get_width(),
+                    layer.get_height(),
+                    layer.has_alpha(),
+                    document_path,
+                )
+                layer.attach_parasite(
+                    Gimp.Parasite.new(
+                        PROVENANCE_PARASITE,
+                        Gimp.PARASITE_PERSISTENT,
+                        canonical_json_bytes(provenance),
+                    )
                 )
             self._image.insert_layer(layer, None, 0)
         finally:

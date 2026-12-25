@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "stage": "P1",
+  "status": "complete",
+  "scope": "Three reviewed modern FLUX editor snapshots through the GIMP plugin",
+  "production_ready": false,
+  "package": {
+    "path": "Exports/GIMP/gimp-comfy-cloud-p1-complete.v1.zip",
+    "bytes": 46506,
+    "sha256": "dd2d0d0808b8cbb28b576e4e6469a25a78834dc1fc5ce3e4ceeb1132db6ccdca",
+    "contains_modern_workflows": true,
+    "verification": "zip-integrity-safe-paths-source-byte-identity-and-stored-executable-mode-passed"
+  },
+  "p2_native_document_acceptance_complete": false,
+  "p3_benchmarking_complete": false,
+  "offline_validation": {
+    "tests_passed": 76,
+    "python_compilation": "passed",
+    "black_check": "passed",
+    "git_diff_check": "passed",
+    "cloud_dry_run": "passed-no-job-no-credits",
+    "pre_run_credit_estimate": "not-estimated-gpu-time-excluded"
+  },
+  "runtime": {
+    "gimp_version": "3.2.8",
+    "gimp_mcp_plugin_version": "0.12.0",
+    "gimp_mcp_server_version": "0.12.0",
+    "versions_match": true
+  },
+  "workflow_results": {
+    "text_to_image": {
+      "workflow": "gimp-krita-flux3-klein-text-to-image.workflow.v1.json",
+      "result": "user-confirmed-live-success",
+      "job_id": null,
+      "credits_used": null,
+      "provenance_note": "No reliable job ID or actual charge was recorded; neither is invented."
+    },
+    "inpainting": {
+      "workflow": "gimp-krita-flux1-fill-inpainting.workflow.v1.json",
+      "result": "user-confirmed-live-success",
+      "job_id": null,
+      "credits_used": null,
+      "provenance_note": "Adapted FLUX Fill success is distinct from the separately documented legacy SDXL Turbo vase inpainting run. No reliable job ID or actual charge was recorded."
+    },
+    "image_to_image": {
+      "workflow": "gimp-krita-flux3-klein-image-to-image.workflow.v1.json",
+      "result": "independently-verified-live-success",
+      "job_id": "db293f8d-95b0-4ca8-bd61-75e5ba7d926a",
+      "job_status": "completed",
+      "job_node_count": 12,
+      "job_node_types_include": [
+        "ReferenceMultiLatent",
+        "GetImageSize",
+        "ImageScale",
+        "SaveImage"
+      ],
+      "seed": 20261225,
+      "steps": 50,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "positive_prompt": "Change only the denim jacket to a saturated golden yellow. Preserve the woman, face, hair, pose, other clothing, background, lighting, framing, and all unrelated details.",
+      "negative_prompt": "Do not change the person, identity, anatomy, hair, pose, background, camera angle, framing, or image dimensions.",
+      "source_layer_in_instructions": "girl-red-hair-makeup-outdoors.jpg",
+      "source_dimensions": [1920, 1080],
+      "upload_name_from_job": "b7c4819534836d0c959fc55368f78a720fea95910ddac5d95b1800d9cddc4ba5.png",
+      "returned_layer": "Comfy Cloud #9",
+      "returned_layer_id": 117,
+      "returned_dimensions": [1920, 1080],
+      "returned_offset": [0, 0],
+      "previous_layer_count": 10,
+      "resulting_layer_count": 11,
+      "previous_layers_preserved": true,
+      "visual_inspection": "Golden-yellow jacket visible; woman and overall composition remain recognizable. This is not a controlled visual-quality benchmark.",
+      "gpu_seconds": 25.544929,
+      "gpu_type": "rtx_pro_6000",
+      "credits_used": 6.98,
+      "billing_event_type": "cloud_workflow_executed",
+      "billing_event_created_at": "2026-12-25T15:51:13.588522Z"
+    }
+  },
+  "document_state": {
+    "xcf": "Projects/GIMP/girl-red-hair-makeup-outdoors.xcf",
+    "canvas_dimensions": [1920, 1080],
+    "color_mode": "RGB",
+    "dirty_after_expected_layer_insertion": true,
+    "automatically_saved": false,
+    "disk_sha256_before_run": "902df430fd9544666328d63a8616c46804d7c0d3abdd7170b54e3641fcfebf94",
+    "disk_sha256_after_run": "902df430fd9544666328d63a8616c46804d7c0d3abdd7170b54e3641fcfebf94"
+  },
+  "historical_dimension_evidence": {
+    "initial_image_edit_layers": {
+      "names": ["Comfy Cloud #4", "Comfy Cloud #5"],
+      "dimensions": [1360, 768],
+      "offset": [0, 0]
+    },
+    "keep_resolution_layers": {
+      "names": ["Comfy Cloud #6", "Comfy Cloud #7"],
+      "dimensions": [1920, 1072],
+      "offset": [0, 0],
+      "limitation": "Saved layers contain no job-linked provenance; they are dimensional evidence, not proof of a particular job or prompt."
+    },
+    "final_correction": "GetImageSize reads the uploaded source and non-cropping Lanczos ImageScale restores exact source dimensions after VAE decoding."
+  },
+  "future_paid_run_authorized": false
+}

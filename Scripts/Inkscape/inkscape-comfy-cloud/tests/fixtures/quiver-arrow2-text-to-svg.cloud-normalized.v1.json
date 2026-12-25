@@ -1,0 +1,254 @@
+{
+  "config": {},
+  "extra": {
+    "VHS_KeepIntermediate": true,
+    "VHS_MetadataImage": true,
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "ds": {
+      "offset": [
+        -1038.354763454861,
+        -1783.0380437403546
+      ],
+      "scale": 1.456179775280899
+    },
+    "frontendVersion": "1.55.14",
+    "links_added_by_ue": [],
+    "ue_links": []
+  },
+  "groups": [],
+  "id": "6df82507-668a-4ee0-83b3-9dfadc5336dc",
+  "last_link_id": 4,
+  "last_node_id": 6,
+  "links": [
+    [
+      4,
+      6,
+      0,
+      5,
+      0,
+      "SVG"
+    ]
+  ],
+  "nodes": [
+    {
+      "flags": {},
+      "id": 5,
+      "inputs": [
+        {
+          "link": 4,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        },
+        {
+          "link": null,
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "mode": 0,
+      "order": 1,
+      "outputs": [
+        {
+          "links": null,
+          "localized_name": "svg",
+          "name": "svg",
+          "type": "SVG"
+        }
+      ],
+      "pos": [
+        1730,
+        1950
+      ],
+      "properties": {
+        "Node name for S&R": "SaveSVGNode",
+        "cnr_id": "comfy-core",
+        "ue_properties": {
+          "input_ue_unconnectable": {},
+          "widget_ue_connectable": {}
+        },
+        "ver": "0.18.1"
+      },
+      "size": [
+        430,
+        410
+      ],
+      "type": "SaveSVGNode",
+      "widgets_values": [
+        "svg/quiver_arrow2"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "svg/quiver_arrow2"
+      }
+    },
+    {
+      "bgcolor": "#653",
+      "color": "#432",
+      "flags": {},
+      "id": 6,
+      "inputs": [
+        {
+          "link": null,
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "prompt",
+          "name": "model.prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "model.prompt"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "reasoning_effort",
+          "name": "model.reasoning_effort",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.reasoning_effort"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "temperature",
+          "name": "model.temperature",
+          "type": "FLOAT",
+          "widget": {
+            "name": "model.temperature"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "top_p",
+          "name": "model.top_p",
+          "type": "FLOAT",
+          "widget": {
+            "name": "model.top_p"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "presence_penalty",
+          "name": "model.presence_penalty",
+          "type": "FLOAT",
+          "widget": {
+            "name": "model.presence_penalty"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "width",
+          "name": "model.width",
+          "type": "INT",
+          "widget": {
+            "name": "model.width"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "height",
+          "name": "model.height",
+          "type": "INT",
+          "widget": {
+            "name": "model.height"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "seed",
+          "name": "model.seed",
+          "type": "INT",
+          "widget": {
+            "name": "model.seed"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "instructions",
+          "name": "model.instructions",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "model.instructions"
+          }
+        },
+        {
+          "link": null,
+          "localized_name": "reference_images",
+          "name": "model.reference_images",
+          "type": "COMFY_AUTOGROW_V3"
+        },
+        {
+          "link": null,
+          "localized_name": "ref_0",
+          "name": "model.reference_images.ref_0",
+          "shape": 7,
+          "type": "IMAGE"
+        }
+      ],
+      "mode": 0,
+      "order": 0,
+      "outputs": [
+        {
+          "links": [
+            4
+          ],
+          "localized_name": "SVG",
+          "name": "SVG",
+          "type": "SVG"
+        }
+      ],
+      "pos": [
+        1292.990421248071,
+        1951.3235737364969
+      ],
+      "properties": {
+        "Node name for S&R": "QuiverTextToSVGNodeV2"
+      },
+      "size": [
+        400,
+        378
+      ],
+      "type": "QuiverTextToSVGNodeV2",
+      "widgets_values": [
+        "arrow-2",
+        "1:1 square composition, vintage 1970s art deco postage stamp, a cyclist racing on a road bicycle, bold flat geometric vector illustration, sharp clean edges, limited color palette of gold, teal, burnt red, cream. Art deco angular city buildings background, perforated stamp border, retro french postal typography \"POSTES, REPUBLIQUE, CENTS\", graphic print style, high contrast, crisp lines, no blur, sharp details, stamp texture, clean graphic art, no extra elements",
+        "high",
+        1,
+        1,
+        0,
+        0,
+        0,
+        42,
+        "randomize",
+        ""
+      ],
+      "widgets_values_named": {
+        "control_after_generate": "randomize",
+        "model": "arrow-2",
+        "model.height": 0,
+        "model.instructions": "",
+        "model.presence_penalty": 0,
+        "model.prompt": "1:1 square composition, vintage 1970s art deco postage stamp, a cyclist racing on a road bicycle, bold flat geometric vector illustration, sharp clean edges, limited color palette of gold, teal, burnt red, cream. Art deco angular city buildings background, perforated stamp border, retro french postal typography \"POSTES, REPUBLIQUE, CENTS\", graphic print style, high contrast, crisp lines, no blur, sharp details, stamp texture, clean graphic art, no extra elements",
+        "model.reasoning_effort": "high",
+        "model.seed": 42,
+        "model.temperature": 1,
+        "model.top_p": 1,
+        "model.width": 0
+      }
+    }
+  ],
+  "revision": 0,
+  "version": 0.4
+}

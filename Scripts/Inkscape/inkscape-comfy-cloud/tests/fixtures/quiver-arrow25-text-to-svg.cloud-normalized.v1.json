@@ -1,0 +1,88 @@
+{
+  "config": {},
+  "extra": {
+    "VHS_KeepIntermediate": true,
+    "VHS_MetadataImage": true,
+    "VHS_latentpreview": false,
+    "ds": {"offset": [-950, -950], "scale": 1},
+    "frontendVersion": "1.62.3",
+    "links_added_by_ue": [],
+    "ue_links": []
+  },
+  "groups": [],
+  "id": "3b7c1f42-7d2e-4c08-9b6a-5c1e9f0a2d31",
+  "last_link_id": 4,
+  "last_node_id": 6,
+  "links": [[4, 6, 0, 5, 0, "SVG"]],
+  "nodes": [
+    {
+      "flags": {},
+      "id": 5,
+      "inputs": [
+        {"link": 4, "localized_name": "svg", "name": "svg", "type": "SVG"},
+        {"link": null, "localized_name": "filename_prefix", "name": "filename_prefix", "type": "STRING", "widget": {"name": "filename_prefix"}}
+      ],
+      "mode": 0,
+      "order": 1,
+      "outputs": [{"links": null, "localized_name": "svg", "name": "svg", "type": "SVG"}],
+      "pos": [1540, 1000],
+      "properties": {
+        "Node name for S&R": "SaveSVGNode",
+        "cnr_id": "comfy-core",
+        "ue_properties": {"input_ue_unconnectable": {}, "widget_ue_connectable": {}},
+        "ver": "0.18.1"
+      },
+      "size": [430, 410],
+      "type": "SaveSVGNode",
+      "widgets_values": ["svg/quiver_arrow25"],
+      "widgets_values_named": {"filename_prefix": "svg/quiver_arrow25"}
+    },
+    {
+      "bgcolor": "#653",
+      "color": "#432",
+      "flags": {},
+      "id": 6,
+      "inputs": [
+        {"link": null, "localized_name": "model", "name": "model", "type": "COMFY_DYNAMICCOMBO_V3", "widget": {"name": "model"}},
+        {"link": null, "localized_name": "prompt", "name": "model.prompt", "type": "STRING", "widget": {"name": "model.prompt"}},
+        {"link": null, "localized_name": "reasoning_effort", "name": "model.reasoning_effort", "type": "COMBO", "widget": {"name": "model.reasoning_effort"}},
+        {"link": null, "localized_name": "temperature", "name": "model.temperature", "type": "FLOAT", "widget": {"name": "model.temperature"}},
+        {"link": null, "localized_name": "top_p", "name": "model.top_p", "type": "FLOAT", "widget": {"name": "model.top_p"}},
+        {"link": null, "localized_name": "presence_penalty", "name": "model.presence_penalty", "type": "FLOAT", "widget": {"name": "model.presence_penalty"}},
+        {"link": null, "localized_name": "width", "name": "model.width", "type": "INT", "widget": {"name": "model.width"}},
+        {"link": null, "localized_name": "height", "name": "model.height", "type": "INT", "widget": {"name": "model.height"}},
+        {"link": null, "localized_name": "seed", "name": "model.seed", "type": "INT", "widget": {"name": "model.seed"}},
+        {"link": null, "localized_name": "instructions", "name": "model.instructions", "shape": 7, "type": "STRING", "widget": {"name": "model.instructions"}},
+        {"link": null, "localized_name": "reference_images", "name": "model.reference_images", "type": "COMFY_AUTOGROW_V3"},
+        {"link": null, "localized_name": "ref_0", "name": "model.reference_images.ref_0", "shape": 7, "type": "IMAGE"}
+      ],
+      "mode": 0,
+      "order": 0,
+      "outputs": [{"links": [4], "localized_name": "SVG", "name": "SVG", "type": "SVG"}],
+      "pos": [1000, 1000],
+      "properties": {"Node name for S&R": "QuiverTextToSVGNodeV2"},
+      "size": [400, 378],
+      "type": "QuiverTextToSVGNodeV2",
+      "widgets_values": [
+        "arrow-2.5",
+        "Circular heraldic badge emblem: a lighthouse on a rocky cliff in the center, three stylized waves below, a small sailboat on the left wave, a crescent moon and four four-point stars in the night sky above, a rope ring border with a ribbon banner shape at the bottom left empty. Flat vector logo style, bold geometric shapes, crisp clean edges, exactly two flat colors plus cream background: deep navy and muted gold, strong symmetrical composition, no text, no letters, no gradients, no blur.",
+        "high", 1, 1, 0, 0, 0, 42, "randomize", ""
+      ],
+      "widgets_values_named": {
+        "control_after_generate": "randomize",
+        "model": "arrow-2.5",
+        "model.height": 0,
+        "model.instructions": "",
+        "model.presence_penalty": 0,
+        "model.prompt": "Circular heraldic badge emblem: a lighthouse on a rocky cliff in the center, three stylized waves below, a small sailboat on the left wave, a crescent moon and four four-point stars in the night sky above, a rope ring border with a ribbon banner shape at the bottom left empty. Flat vector logo style, bold geometric shapes, crisp clean edges, exactly two flat colors plus cream background: deep navy and muted gold, strong symmetrical composition, no text, no letters, no gradients, no blur.",
+        "model.reasoning_effort": "high",
+        "model.seed": 42,
+        "model.temperature": 1,
+        "model.top_p": 1,
+        "model.width": 0
+      }
+    }
+  ],
+  "revision": 0,
+  "version": 0.4
+}

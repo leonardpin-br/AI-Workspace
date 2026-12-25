@@ -6,10 +6,16 @@ Scribus, and other desktop-application plugins.
 
 ## Features
 
+- Read-only saved-workflow listing (bounded to 500 records) and editor-content retrieval by UUID. These methods use GET and never submit jobs.
 - PNG, JPEG, and WEBP multipart uploads with generated collision-resistant names.
 - Single-attempt workflow submission; failed or ambiguous submissions are never
-  automatically retried.
+  automatically retried. Partner-node requests include `api_key_comfy_org` in
+  `extra_data` as required by Comfy's API-key integration, while reusable workflow
+  graphs remain credential-free.
 - Job polling, progress callbacks, cooperative cancellation, and bounded timeouts.
+- Failed-job errors retain the owned prompt ID and bounded provider/node details,
+  including top-level and nested `execution_error` messages, without serializing
+  raw inputs or tracebacks.
 - Recursive output discovery across varying job schemas, with deduplication.
 - Authenticated downloads limited to 100 MB per output.
 - Safe local filenames that preserve extensions and never overwrite existing files.
@@ -38,6 +44,10 @@ except ComfyCloudError as error:
 `run` deep-copies the supplied workflow. Each uploads key identifies a node's
 `inputs` entry, and each value is a local file path. The input is uploaded before
 the workflow is submitted exactly once.
+
+For read-only saved-workflow discovery, call `list_saved_workflows()` and then
+`get_saved_workflow(workflow_id)`. Validate and adapt returned editor/save JSON
+in the application adapter; neither method submits a job.
 
 For finer control, call `upload_file`, `submit`, `wait_for_job`, and
 `download_outputs` separately:

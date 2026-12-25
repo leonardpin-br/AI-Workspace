@@ -1,0 +1,116 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-ai-review-form.v1",
+  "brief_id": "raster-layer-poster-001",
+  "replicate": 0,
+  "reviewer_type": "fresh-context AI reviewer",
+  "candidate_mapping_provided": false,
+  "required_text": [
+    "COMMUNITY GARDEN DAY",
+    "GARDEN HALL",
+    "SATURDAY • 10:00",
+    "MUSIC • FOOD • NATURE",
+    "Bring a friend. Grow together."
+  ],
+  "rubric": {
+    "brief_compliance": "1–5: fidelity to the requested four semantic components, positions, dimensions, colors, and overall composition.",
+    "edit_integrity": "1–5: independence of tree, cyclist/bicycle, and sign from the background and from one another; absence of residual duplicates.",
+    "production_editability": "1–5: practical layer organization, registration, mask/alpha usability, and suitability for controlled editing.",
+    "typography_accessibility": "1–5: preservation and legibility of every required text string and graphic distinction.",
+    "operational_fit": "1–5: structural reliability, output dimensions, layer count/organization, and observed latency for this brief.",
+    "economics": "1–5: value for this brief using the supplied candidate-neutral credit and latency facts; do not infer a general price ranking."
+  },
+  "candidate_facts": {
+    "candidate-b": {
+      "native_dimensions": [
+        1152,
+        864
+      ],
+      "layer_count": 4,
+      "credits_used": 44.01,
+      "latency_seconds": 34,
+      "common_canvas_note": "The common-canvas reconstruction is a review derivative resized to 1200×900 only when needed. Native dimensions govern the dimension gate.",
+      "native_xcf": "Projects/GIMP/gimp-layer-poster-001.blinded-candidate-b.v1.xcf"
+    },
+    "candidate-a": {
+      "native_dimensions": [
+        1200,
+        900
+      ],
+      "layer_count": 5,
+      "credits_used": 57.95,
+      "latency_seconds": 90,
+      "common_canvas_note": "The common-canvas reconstruction is a review derivative resized to 1200×900 only when needed. Native dimensions govern the dimension gate.",
+      "native_xcf": "Projects/GIMP/gimp-layer-poster-001.blinded-candidate-a.v1.xcf"
+    }
+  },
+  "candidates": {
+    "candidate-b": {
+      "hard_gates": {
+        "gate_1": null,
+        "gate_2": null,
+        "gate_3": null,
+        "gate_4": null,
+        "gate_5": null,
+        "gate_6": null,
+        "gate_7": null,
+        "gate_8": null
+      },
+      "hard_gate_notes": "",
+      "scores": {
+        "brief_compliance": null,
+        "edit_integrity": null,
+        "production_editability": null,
+        "typography_accessibility": null,
+        "operational_fit": null,
+        "economics": null
+      },
+      "score_notes": {
+        "brief_compliance": "",
+        "edit_integrity": "",
+        "production_editability": "",
+        "typography_accessibility": "",
+        "operational_fit": "",
+        "economics": ""
+      },
+      "overall_preference": "",
+      "acceptance_recommendation": null,
+      "confidence": "",
+      "observed_limitations": []
+    },
+    "candidate-a": {
+      "hard_gates": {
+        "gate_1": null,
+        "gate_2": null,
+        "gate_3": null,
+        "gate_4": null,
+        "gate_5": null,
+        "gate_6": null,
+        "gate_7": null,
+        "gate_8": null
+      },
+      "hard_gate_notes": "",
+      "scores": {
+        "brief_compliance": null,
+        "edit_integrity": null,
+        "production_editability": null,
+        "typography_accessibility": null,
+        "operational_fit": null,
+        "economics": null
+      },
+      "score_notes": {
+        "brief_compliance": "",
+        "edit_integrity": "",
+        "production_editability": "",
+        "typography_accessibility": "",
+        "operational_fit": "",
+        "economics": ""
+      },
+      "overall_preference": "",
+      "acceptance_recommendation": null,
+      "confidence": "",
+      "observed_limitations": []
+    }
+  },
+  "reviewer_disagreement_note": "Only one blinded AI reviewer is used in this round. Zero numeric disagreement must not be interpreted as independent agreement.",
+  "acceptance_note": "This AI review does not satisfy the protocol requirement for human visual/native-edit acceptance and does not establish production readiness."
+}

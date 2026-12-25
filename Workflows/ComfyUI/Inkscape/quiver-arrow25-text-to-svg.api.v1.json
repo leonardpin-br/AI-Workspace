@@ -1,0 +1,26 @@
+{
+  "5": {
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "filename_prefix": "svg/quiver_arrow25",
+      "svg": ["6", 0]
+    },
+    "_meta": {"title": "Save SVG"}
+  },
+  "6": {
+    "class_type": "QuiverTextToSVGNodeV2",
+    "inputs": {
+      "model": "arrow-2.5",
+      "model.prompt": "A clean editable vector illustration with crisp paths, balanced composition, and a restrained color palette.",
+      "model.reasoning_effort": "high",
+      "model.temperature": 1,
+      "model.top_p": 1,
+      "model.presence_penalty": 0,
+      "model.width": 0,
+      "model.height": 0,
+      "model.seed": 0,
+      "model.instructions": ""
+    },
+    "_meta": {"title": "Quiver Text to SVG"}
+  }
+}

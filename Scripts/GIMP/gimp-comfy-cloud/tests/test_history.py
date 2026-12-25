@@ -97,8 +97,37 @@ class SessionHistoryTests(unittest.TestCase):
                 "positive_prompt",
                 "result_offset",
                 "created_at",
+                "job_id",
+                "output_filename",
+                "workflow_id",
+                "workflow_version",
+                "workflow_sha256",
+                "source_png_sha256",
+                "mask_png_sha256",
+                "output_png_sha256",
             },
         )
+
+    def test_job_workflow_source_and_output_provenance_are_retained(self) -> None:
+        history = SessionHistory()
+        entry = add_result(
+            history,
+            b"linked",
+            job_id="job-123",
+            output_filename="result.png",
+            workflow_id="cloud-workflow-id",
+            workflow_version="Latest saved content",
+            workflow_sha256="a" * 64,
+            source_png_sha256="b" * 64,
+            mask_png_sha256=None,
+            output_png_sha256="c" * 64,
+        )
+
+        self.assertEqual(entry.job_id, "job-123")
+        self.assertEqual(entry.workflow_sha256, "a" * 64)
+        self.assertEqual(entry.source_png_sha256, "b" * 64)
+        self.assertIsNone(entry.mask_png_sha256)
+        self.assertEqual(entry.output_png_sha256, "c" * 64)
 
     def test_invalid_retention_limits_are_rejected(self) -> None:
         for kwargs in (

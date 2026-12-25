@@ -2,7 +2,7 @@
   "schema_version": 1,
   "workflow": "gimp-krita-flux3-klein-text-to-image.workflow.v1.json",
   "target_application": "Shared",
-  "review_status": "benchmark-pending",
+  "review_status": "live-run-user-confirmed-benchmark-pending",
   "editable_fields": [
     {
       "label": "Design prompt",
@@ -29,7 +29,7 @@
     "PNG raster image"
   ],
   "execution": {
-    "mode": "manual-cloud-ui",
+    "mode": "manual-cloud-ui-or-plugin-adapter",
     "auto_run": false,
     "paid_run_authorized": false,
     "require_cost_confirmation": true
@@ -37,6 +37,6 @@
   "notes": [
     "Suggested Cloud library name: GIMP-Krita | 01 Text to Image | FLUX 3 Klein.",
     "Official demo prompt remains in the immutable snapshot and is not an approved brief.",
-    "Manual Cloud UI and file-based GIMP/Krita handoff only; the current GIMP plugin does not support this graph."
+    "The exact vendored and observed Cloud-normalized snapshots are supported by GIMP's template-specific adapter. Manual Cloud UI remains available with separately reviewed inputs; Krita uses the documented file-based handoff."
   ]
 }

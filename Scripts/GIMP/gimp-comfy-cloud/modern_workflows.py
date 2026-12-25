@@ -19,7 +19,6 @@ from typing import Any
 from comfy_cloud import ComfyCloudError, GenerationSettings
 from workflows import WorkflowDefinition, WorkflowDefaults
 
-
 _TEXT_TO_IMAGE = "text-to-image"
 _IMAGE_TO_IMAGE = "image-to-image"
 _INPAINTING = "inpainting"
@@ -79,6 +78,8 @@ _ADAPTED_SIGNATURES = {
         "54": "LoadImage",
         "58": "CLIPTextEncode",
         "59": "UNETLoader",
+        "60": "GetImageSize",
+        "61": "ImageScale",
     },
     _INPAINTING: {
         "3": "KSampler",
@@ -117,12 +118,16 @@ _ADAPTED_LINKS = {
         ("7", "latent_image"): ["17", 2],
         ("8", "samples"): ["7", 0],
         ("8", "vae"): ["3", 0],
-        ("9", "images"): ["8", 0],
+        ("9", "images"): ["61", 0],
         ("17", "positive"): ["4", 0],
         ("17", "negative"): ["58", 0],
         ("17", "vae"): ["3", 0],
         ("17", "images.image0"): ["54", 0],
         ("58", "clip"): ["2", 0],
+        ("60", "image"): ["54", 0],
+        ("61", "image"): ["8", 0],
+        ("61", "width"): ["60", 0],
+        ("61", "height"): ["60", 1],
     },
     _INPAINTING: {
         ("3", "model"): ["39", 0],
@@ -234,7 +239,9 @@ def _sampler_inputs(node: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _defaults(sampler_inputs: dict[str, Any], width: int = 1024, height: int = 1024) -> WorkflowDefaults:
+def _defaults(
+    sampler_inputs: dict[str, Any], width: int = 1024, height: int = 1024
+) -> WorkflowDefaults:
     """Expose modern graph values through the existing defaults dataclass."""
     return WorkflowDefaults(
         width=width,
@@ -249,7 +256,9 @@ def _defaults(sampler_inputs: dict[str, Any], width: int = 1024, height: int = 1
     )
 
 
-def _convert_text_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], WorkflowDefaults]:
+def _convert_text_to_image(
+    document: dict[str, Any],
+) -> tuple[dict[str, Any], WorkflowDefaults]:
     """Flatten the official FLUX3 text-to-image subgraph with direct prompts."""
     container = _node(document, 18, "3301b744-2960-415a-83b0-fe8a89d99fdb")
     save = _node(document, 9, "SaveImage")
@@ -328,7 +337,9 @@ def _convert_text_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], Wo
     return graph, _defaults(sampler_inputs, values[3], values[4])
 
 
-def _convert_image_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], WorkflowDefaults]:
+def _convert_image_to_image(
+    document: dict[str, Any],
+) -> tuple[dict[str, Any], WorkflowDefaults]:
     """Adapt official FLUX3 reference editing without layout/upsampling side paths."""
     clip = _node(document, 2, "CLIPLoader")
     vae = _node(document, 3, "VAELoader")
@@ -351,7 +362,10 @@ def _convert_image_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], W
         "3": {"class_type": "VAELoader", "inputs": _loader(vae, ("vae_name",))},
         "4": {
             "class_type": "CLIPTextEncode",
-            "inputs": {"clip": ["2", 0], "text": _widgets(_node(document, 4, "CLIPTextEncode"), 1)[0]},
+            "inputs": {
+                "clip": ["2", 0],
+                "text": _widgets(_node(document, 4, "CLIPTextEncode"), 1)[0],
+            },
         },
         "7": {
             "class_type": "KSampler",
@@ -369,7 +383,7 @@ def _convert_image_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], W
         },
         "9": {
             "class_type": "SaveImage",
-            "inputs": {"images": ["8", 0], "filename_prefix": _widgets(save, 1)[0]},
+            "inputs": {"images": ["61", 0], "filename_prefix": _widgets(save, 1)[0]},
         },
         "17": {
             "class_type": "ReferenceMultiLatent",
@@ -395,11 +409,29 @@ def _convert_image_to_image(document: dict[str, Any]) -> tuple[dict[str, Any], W
             "class_type": "UNETLoader",
             "inputs": _loader(unet, ("unet_name", "weight_dtype")),
         },
+        "60": {
+            "class_type": "GetImageSize",
+            "inputs": {"image": ["54", 0]},
+        },
+        # VAE decoding can round source edges to its latent granularity.
+        # Restore the exact uploaded-layer dimensions without cropping content.
+        "61": {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": ["8", 0],
+                "upscale_method": "lanczos",
+                "width": ["60", 0],
+                "height": ["60", 1],
+                "crop": "disabled",
+            },
+        },
     }
     return graph, _defaults(sampler_inputs)
 
 
-def _convert_inpainting(document: dict[str, Any]) -> tuple[dict[str, Any], WorkflowDefaults]:
+def _convert_inpainting(
+    document: dict[str, Any],
+) -> tuple[dict[str, Any], WorkflowDefaults]:
     """Flatten FLUX Fill and replace its painted mask with GIMP's separate mask."""
     source = _node(document, 17, "LoadImage")
     save = _node(document, 9, "SaveImage")
@@ -476,7 +508,10 @@ def _convert_inpainting(document: dict[str, Any]) -> tuple[dict[str, Any], Workf
             },
         },
         "39": {"class_type": "DifferentialDiffusion", "inputs": {"model": ["31", 0]}},
-        "46": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["23", 0]}},
+        "46": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {"conditioning": ["23", 0]},
+        },
     }
     return graph, _defaults(sampler_inputs)
 
@@ -505,7 +540,9 @@ def convert_modern_editor_workflow(
     return converter(document)
 
 
-def modern_workflow_definition(name: str, document: dict[str, Any]) -> WorkflowDefinition:
+def modern_workflow_definition(
+    name: str, document: dict[str, Any]
+) -> WorkflowDefinition:
     """Build an existing ``WorkflowDefinition`` for a supported modern graph.
 
     The returned graph must be prepared with ``prepare_modern_workflow`` rather
@@ -582,7 +619,9 @@ def _validate_settings(settings: GenerationSettings, kind: str) -> None:
     if len(settings.negative_prompt) > 20_000:
         _fail("Negative prompt exceeds 20,000 characters.")
     if kind == _INPAINTING and settings.negative_prompt.strip():
-        _fail("FLUX Fill derives its negative conditioning; no negative prompt is exposed.")
+        _fail(
+            "FLUX Fill derives its negative conditioning; no negative prompt is exposed."
+        )
     for label, value in (("Width", settings.width), ("Height", settings.height)):
         if type(value) is not int or not 64 <= value <= 4096 or value % 8:
             _fail(f"{label} must be a multiple of 8 between 64 and 4096 pixels.")
@@ -603,7 +642,10 @@ def _validate_settings(settings: GenerationSettings, kind: str) -> None:
         type(settings.seed) is not int or not 0 <= settings.seed < 2**53
     ):
         _fail("Seed must be between 0 and 2^53 - 1.")
-    for label, value in (("Sampler", settings.sampler_name), ("Scheduler", settings.scheduler)):
+    for label, value in (
+        ("Sampler", settings.sampler_name),
+        ("Scheduler", settings.scheduler),
+    ):
         if not isinstance(value, str) or not value.strip() or len(value) > 100:
             _fail(f"{label} must contain 1 to 100 characters.")
 
@@ -623,8 +665,9 @@ def prepare_modern_workflow(
     FLUX3 graphs never contain ``TextGenerateV2``. FLUX Fill receives independent
     ``LoadImage`` and red-channel ``LoadImageMask`` uploads. Text-to-image dimensions
     update ``EmptyFlux2LatentImage``; reference editing preserves the uploaded
-    source resolution through ``ReferenceMultiLatent``. No network operation is
-    performed.
+    source resolution through ``ReferenceMultiLatent`` and restores exact source
+    dimensions after VAE decoding with ``GetImageSize`` and ``ImageScale``. No
+    network operation is performed.
     """
     kind = _adapted_kind(workflow)
     _validate_settings(settings, kind)
@@ -632,7 +675,9 @@ def prepare_modern_workflow(
     controls = _CONTROLS[kind]
     prepared[controls["positive"]]["inputs"]["text"] = settings.positive_prompt.strip()
     if "negative" in controls:
-        prepared[controls["negative"]]["inputs"]["text"] = settings.negative_prompt.strip()
+        prepared[controls["negative"]]["inputs"][
+            "text"
+        ] = settings.negative_prompt.strip()
     sampler = prepared[controls["sampler"]]["inputs"]
     sampler.update(
         seed=secrets.randbelow(2**53) if settings.seed is None else settings.seed,

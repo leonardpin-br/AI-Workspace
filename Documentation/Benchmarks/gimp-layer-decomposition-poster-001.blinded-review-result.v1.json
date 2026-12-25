@@ -1,0 +1,99 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-ai-review-result.v1",
+  "brief_id": "raster-layer-poster-001",
+  "replicate": 0,
+  "reviewer": "subagent-20261225_2",
+  "reviewer_type": "fresh-context candidate-blinded AI reviewer",
+  "candidate_mapping_provided": false,
+  "completed_at": "2026-12-25T13:56:06.778147-03:00",
+  "verdict": "Candidate A is preferred and recommended to advance to human review. Candidate B fails hard gate 5 because its native canvas is 1152x864 rather than the source's 1200x900. This AI review does not confer human acceptance or production-readiness approval.",
+  "candidates": {
+    "candidate-a": {
+      "hard_gates": {
+        "gate_1": true,
+        "gate_2": true,
+        "gate_3": true,
+        "gate_4": true,
+        "gate_5": true,
+        "gate_6": true,
+        "gate_7": true,
+        "gate_8": true
+      },
+      "hard_gate_notes": "G1: provenance acceptance is coordinator-established and not penalized under blinding. G2: no source or native document was modified; assigned native document was clean. G3: native, common-canvas, contact, and halo evidence were retrievable and visually coherent. G4: native inspection confirms separate full-canvas tree, cyclist/bicycle, and sign layers above two editable background strata; the extra background stratum does not prevent semantic independence. G5: all five native layers are 1200x900 at offset 0,0, matching the source. G6: black/white/checker sheets show no destructive fringe or unacceptable halo at the supplied inspection scale. G7: all five required strings are present and legible; no confidential-data exposure is evident. G8: 57.95 credits and 90 seconds are supplied.",
+      "scores": {
+        "brief_compliance": 4,
+        "edit_integrity": 5,
+        "production_editability": 5,
+        "typography_accessibility": 5,
+        "operational_fit": 4,
+        "economics": 3
+      },
+      "score_notes": {
+        "brief_compliance": "All requested content, positions, composition, and native dimensions are retained. Visible color drift remains: for example, the roof and ground differ from the source; native reconstruction MAE versus source is 3.9579/255, so color preservation is not exact.",
+        "edit_integrity": "Tree, cyclist/bicycle, and sign are isolated on separate transparent layers, with clean background plates and no visible residual duplicates.",
+        "production_editability": "Five descriptively named native RGBA layers are registered at 0,0, full canvas, 100% opacity, and Normal blending. Background 01/02 split the plate but remain independently editable and reconstruct correctly.",
+        "typography_accessibility": "Every required string is preserved and legible, including both bullet glyphs and punctuation; banner, building label, and sign hierarchy remain clear.",
+        "operational_fit": "Correct native dimensions, coherent five-layer structure, and successful reconstruction support the brief; the extra background layer and 90-second latency prevent a top score.",
+        "economics": "57.95 credits and 90 seconds are costlier and slower than Candidate B, but Candidate A supplies the dimension-compliant result for this brief."
+      },
+      "overall_preference": "Preferred; best satisfies the complete brief, subject to noted color drift and subsequent human review.",
+      "acceptance_recommendation": true,
+      "acceptance_recommendation_scope": "Advance to human review only; not accepted under the benchmark protocol.",
+      "confidence": "High for the supplied visual evidence and native structure on this single replicate.",
+      "observed_limitations": [
+        "Colors are not exact: multiple flat-color regions visibly drift from the source despite preserved layout and dimensions.",
+        "The background is split into two strata; this is permitted by the brief but adds one layer beyond the minimal four-component organization.",
+        "Halo sheets are downsampled presentation evidence, so subtle pixel-level fringe cannot be completely excluded.",
+        "Acceptance recommendation means advance to human review only; no interactive move/edit test or human visual/native-edit acceptance was performed.",
+        "Single-case, single-reviewer evidence does not establish representative-suite coverage or repeatability.",
+        "Reviewer did not directly inspect the neutral per-layer PNG files, relying on contact sheets, halo sheets, reconstructions, and native metadata."
+      ]
+    },
+    "candidate-b": {
+      "hard_gates": {
+        "gate_1": true,
+        "gate_2": true,
+        "gate_3": true,
+        "gate_4": true,
+        "gate_5": false,
+        "gate_6": true,
+        "gate_7": true,
+        "gate_8": true
+      },
+      "hard_gate_notes": "G1: provenance acceptance is coordinator-established and not penalized under blinding. G2: no source or native document was modified; assigned native document was clean. G3: native, common-canvas, contact, and halo evidence were retrievable and visually coherent. G4: native inspection confirms four named full-canvas layers with independently editable tree, cyclist/bicycle, sign, and background. G5 FAIL: native canvas is 1152x864, exactly 96% of the 1200x900 source in both axes; the common-canvas resize cannot cure this native resize violation. G6: black/white/checker sheets show no destructive fringe or unacceptable halo at the supplied inspection scale. G7: all five required strings are present and legible; no confidential-data exposure is evident. G8: 44.01 credits and 34 seconds are supplied.",
+      "scores": {
+        "brief_compliance": 3,
+        "edit_integrity": 5,
+        "production_editability": 4,
+        "typography_accessibility": 5,
+        "operational_fit": 2,
+        "economics": 3
+      },
+      "score_notes": {
+        "brief_compliance": "Semantic content and layout are retained, and common-canvas colors are comparatively close to the source, but the entire native poster is resized to 1152x864 instead of preserving source dimensions.",
+        "edit_integrity": "Contact and halo sheets show one clean background plus separate tree, cyclist/bicycle, and sign layers, with no visible residual duplicates.",
+        "production_editability": "Four clearly named native RGBA layers have alpha, zero offsets, full-canvas geometry, 100% opacity, and Normal blending; incorrect native dimensions reduce controlled-edit suitability.",
+        "typography_accessibility": "COMMUNITY GARDEN DAY, GARDEN HALL, both bullet-separated sign lines, and the closing sentence remain readable with their graphic distinctions intact.",
+        "operational_fit": "The four-layer structure is simple and latency is low at 34 seconds, but failure of the explicit native-dimension requirement is a major operational defect.",
+        "economics": "44.01 credits and 34 seconds are favorable relative to Candidate A, but the failed dimension gate materially reduces value for this exact brief."
+      },
+      "overall_preference": "Not preferred; Candidate A is preferred because it preserves the required native canvas.",
+      "acceptance_recommendation": false,
+      "confidence": "High for the supplied visual evidence and native structure on this single replicate.",
+      "observed_limitations": [
+        "Native 1152x864 dimensions fail the source-dimension gate despite the 1200x900 comparison derivative.",
+        "Halo sheets are downsampled presentation evidence, so subtle pixel-level fringe cannot be completely excluded.",
+        "No interactive move/edit test was performed, and no human visual/native-edit acceptance is claimed.",
+        "Single-case, single-reviewer evidence does not establish representative-suite coverage or repeatability.",
+        "Reviewer did not directly inspect the neutral per-layer PNG files, relying on contact sheets, halo sheets, reconstructions, and native metadata."
+      ]
+    }
+  },
+  "reviewer_disagreement_note": "Only one blinded AI reviewer is used in this round. Zero numeric disagreement within this review must not be interpreted as independent agreement.",
+  "acceptance_note": "This AI review does not satisfy the protocol requirement for human visual/native-edit acceptance and does not establish production readiness.",
+  "coordinator_corrections": [
+    "The reviewer stated that neutral numbered files under layers/ were absent. They were present in both candidate layer directories and are preserved; the accurate limitation is that the reviewer did not directly inspect them."
+  ],
+  "cloud_generation_submitted": false,
+  "spend_incurred": false
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from comfy_cloud import (  # noqa: E402
     ComfyCloudClient,
     ComfyCloudError,
+    GenerationResult,
     GenerationSettings,
     first_output_filename,
     prepare_workflow,
@@ -451,6 +453,46 @@ class ClientTests(unittest.TestCase):
             ],
         )
         self.assertEqual(sleep.call_count, 2)
+
+    def test_generate_result_links_job_workflow_source_mask_and_output(self) -> None:
+        client = ComfyCloudClient("secret")
+        client.upload_image = mock.Mock(
+            side_effect=["source-upload.png", "mask-upload.png"]
+        )
+        client._request_json = mock.Mock(
+            side_effect=[
+                {"prompt_id": "job-linked", "node_errors": {}},
+                {
+                    "status": "completed",
+                    "outputs": {"1": {"images": [{"filename": "result.png"}]}},
+                },
+            ]
+        )
+        client._download_png = mock.Mock(return_value=b"png-bytes")
+        source = b"source-png"
+        mask = b"mask-png"
+        workflow = copy.deepcopy(INPAINT_WORKFLOW)
+
+        result = client.generate_result(
+            workflow, input_image_png=source, mask_image_png=mask
+        )
+
+        self.assertIsInstance(result, GenerationResult)
+        self.assertEqual(result.image_png, b"png-bytes")
+        self.assertEqual(result.job_id, "job-linked")
+        self.assertEqual(result.output_filename, "result.png")
+        self.assertEqual(result.source_png_sha256, hashlib.sha256(source).hexdigest())
+        self.assertEqual(result.mask_png_sha256, hashlib.sha256(mask).hexdigest())
+        self.assertEqual(
+            result.output_png_sha256, hashlib.sha256(b"png-bytes").hexdigest()
+        )
+        submitted = client._request_json.call_args_list[0].args[1]["prompt"]
+        canonical = json.dumps(
+            submitted, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        self.assertEqual(result.workflow_sha256, hashlib.sha256(canonical).hexdigest())
+        self.assertEqual(submitted["7"]["inputs"]["image"], "source-upload.png")
+        self.assertEqual(submitted["9"]["inputs"]["image"], "mask-upload.png")
 
     @mock.patch("comfy_cloud.time.sleep")
     def test_cancellation_is_sent_once_and_requires_remote_confirmation(

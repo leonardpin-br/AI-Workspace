@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "workflow": "nano-banana3-svg-layering.workflow.v1.json",
+  "target_application": "Inkscape",
+  "review_status": "initial-output-structurally-visually-and-native-editing-reviewed-single-document-persistence-verified",
+  "editable_fields": [
+    {
+      "label": "Input design",
+      "value": null,
+      "purpose": "Required authorized PNG, JPEG, or WebP input; never use the demo image implicitly through the Inkscape selector."
+    },
+    {
+      "label": "Layering prompt",
+      "value": null,
+      "purpose": "Describe the desired native paths, groups, text handling, palette, and prohibited effects for the selected input."
+    },
+    {
+      "label": "Thinking level",
+      "value": "MEDIUM",
+      "purpose": "Official snapshot baseline; higher settings can increase duration and cost and require separate review."
+    },
+    {
+      "label": "Seed",
+      "value": null,
+      "purpose": "Provenance only. The current node catalog explicitly says the model ignores the seed."
+    }
+  ],
+  "expected_outputs": [
+    "SVG vector graphic",
+    "PNG model-render review image"
+  ],
+  "acceptance_gates": [
+    "Exactly one SVG output plus permitted ancillary review images.",
+    "No SVG image element, embedded raster, script, event handler, external reference, or active content.",
+    "Structural and rendered inspection must verify actual geometry, grouping, text editability, and visual fidelity; vendor claims are insufficient."
+  ],
+  "execution": {
+    "mode": "manual-cloud-ui-or-controlled-api",
+    "auto_run": false,
+    "paid_run_authorized": false,
+    "require_cost_confirmation": true
+  },
+  "notes": [
+    "The five-node official editor graph includes a non-executable MarkdownNote and separate SVG and image outputs.",
+    "The API artifact is independent and uses node 2 input images.image_1, not an images array.",
+    "One initial SVG/PNG pair was generated through the saved Cloud record; no job ID is recorded and the local editor/API artifacts were not directly executed.",
+    "Structural and independent rendered review found 18 paths, seven groups, three text elements, one embedded WOFF2 font, no raster images, working transparent center cutouts, and close but non-identical Cloud-PNG typography/geometry.",
+    "Descriptive groups are individually selectable. Controlled live edits verified both textPath labels and center mask text render and restore correctly; the final render is pixel-identical to baseline. Center editing still requires deliberate mask/XML work, text bounds are unreliable, and no Inkscape layers exist. Three open documents initially caused auto-save to be declined; a separate single-window test then verified saved edit/restoration and native reload. Production acceptance remains pending.",
+    "Native-editing evidence: Projects/Inkscape/nano-banana3-native-editing-review.v1.svg, Exports/Inkscape/nano-banana3-native-editing-review.contact-sheet.v1.png, and Exports/Inkscape/nano-banana3-native-editing-review.persistence-restored.v1.png. The authorized working copy was saved with native Inkscape metadata/IDs; all wording and rendered artwork were restored.",
+    "Full review evidence and render hashes are recorded in Documentation/Benchmarks/records/nano-banana3-initial-output-review.v1.json.",
+    "The standalone SVG validator permits only a validated, bounded WOFF2 data URI inside @font-face src; this does not relax P2 target-wide-style restrictions."
+  ]
+}

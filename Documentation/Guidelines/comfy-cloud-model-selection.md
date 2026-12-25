@@ -1,7 +1,7 @@
 # Comfy Cloud model selection guideline
 
 **Catalog checkpoint:** 2026-12-24  
-**Evidence level:** official Comfy template/catalog discovery and supplied official blog/catalog pages; no paid runs or independent quality benchmarks were performed.
+**Evidence level:** official Comfy template/catalog discovery and supplied official blog/catalog pages, plus separately authorized controlled Recraft 4.1 and Quiver Arrow 2 runs on 2026-12-25. These single-brief integration checks are not independent quality benchmarks or grounds for promoting a default model.
 
 ## Decision rule
 
@@ -10,7 +10,7 @@ Choose by **task evidence, editability, risk, and total cost**, not version numb
 ## Critical review of the supplied recommendations
 
 - **Recraft 4.1:** the current template catalog includes text-to-image, Flash, and text-to-vector entries. Prefer it over Recraft V4 for new vector evaluations. The V4 announcement establishes native SVG and design-oriented goals, but its production-quality wording is vendor evidence, not proof of clean paths or correct typography.
-- **Quiver Arrow 2 / 2.5:** both text/image-to-SVG families are listed, plus Arrow 2.5 icon sets. Use Arrow 2.5 as the new evaluation candidate and retain the downloaded Arrow 2 snapshot as a baseline. The supplied Quiver article describes Arrow 1.1/1.1 Max, so it is background evidence—not documentation of Arrow 2.5 quality.
+- **Quiver Arrow 2 / 2.5:** both text/image-to-SVG families are listed, plus Arrow 2.5 icon sets. **The user prefers the verified `quiver-arrow2-text-to-svg.workflow` over both the tested Recraft workflow and Arrow 2.5 after placing Arrow 2 and Arrow 2.5 side by side in `drawing.svg`.** Retain Arrow 2 as the user-preferred verified baseline and evaluate Arrow 2.5 separately rather than treating its newer version as automatically better. The supplied Quiver article describes Arrow 1.1/1.1 Max, so it is background evidence—not documentation of Arrow 2.5 quality.
 - **Hunyuan3D 3.6:** image, multiview, and text-to-model templates are present and supersede Hunyuan3D 3.0 for new comparisons. The supplied 3.0 article is historical background. The inspected 3.6 template itself documents GLB/OBJ/texture outputs, optional views, geometry mode, texture resolution, and face-count controls.
 - **FLUX 2:** valid in local/open-weight and partner forms, including Pro/Max and Klein variants. It is not automatically the newest default: the same catalog and supplied FLUX 3 Klein source show FLUX 3, and discovery also lists FLUX 3.1. Select by local hardware, editing/control needs, license, and benchmark result.
 - **Nano Banana 3:** valid for generation, editing, upscaling, layer decomposition, and layered SVG templates. Those features make it a strong candidate for image-to-layer handoffs, but text, identity preservation, alpha edges, and layer semantics still require review.
@@ -23,7 +23,7 @@ Catalog availability can vary by account, region, deployment, and pricing tier. 
 
 | Task | First candidates | Compare against | Acceptance focus |
 |---|---|---|---|
-| Native SVG logos/icons | Recraft 4.1 Text to Vector; Quiver Arrow 2.5 | Arrow 2 baseline; Nano Banana 3 layered SVG | Real paths, node count, shapes/groups, text editability, no embedded raster, browser/Inkscape parity |
+| Native SVG logos/icons | Quiver Arrow 2 (user-preferred verified Inkscape workflow) | Recraft 4.1 Text to Vector; Quiver Arrow 2.5 as a separate candidate with one completed sailboat baseline; Nano Banana 3 layered SVG with one initial saved-Cloud output structurally, independently render-reviewed, and live-edit tested | Real paths, node count, shapes/groups, text editability, no embedded raster, browser/Inkscape parity; Nano text edits render and restore, but mask editing and multi-document persistence remain limitations |
 | Raster-to-SVG | Quiver Arrow 2.5 Image to SVG | Arrow 2; application trace | Topology, holes/overlaps, palette fidelity, curve economy |
 | Photoreal hero image | FLUX 2 Pro/Max or FLUX 3.x; Nano Banana 3 | Recraft 4.1; Seedream 5.5 | Materials, anatomy, lighting, brief compliance, resolution |
 | Precise image edit | Nano Banana 3; FLUX 3.x/2 | Seedream 5.5; Recraft 4.1 | Unmasked preservation, identity, local change accuracy |
@@ -46,6 +46,10 @@ Score each on a common 1–5 rubric:
 5. **Operational fit:** queue plus execution latency, failure/retry rate, output availability, hardware needs.
 6. **Economics:** quoted and actual charge, cost per accepted result (including retries), storage/egress where relevant.
 7. **Governance:** input/output terms, license, confidentiality, retention, model/version traceability.
+
+The P3 protocol and normalized baseline records are in `Documentation/Benchmarks/`. `svg_benchmark.py` provides deterministic offline structural measurements; these are not visual scores or security certification. Arrow 2.5 official revision 0 is vendored separately and has one reviewed sailboat run; this does not displace Arrow 2 as the user-preferred baseline. Its current node documentation explicitly reports nondeterminism regardless of seed, so seed pinning is not a reproducibility guarantee.
+
+Nano Banana 3 layered SVG is vendored with exact graph/adapter/upload tests. A separately authorized run through the saved Cloud record produced one initial SVG/PNG pair; the local editor/API artifacts were not directly executed and no job ID or actual charge is recorded. Structural and independent rendered review found 18 paths, seven groups, three text elements, no raster images, one embedded WOFF2 font, working transparent center cutouts, and close overall Cloud-PNG composition with non-identical glyph/edge geometry. Six descriptive component groups are individually selectable. Controlled live edits verified both top/bottom `textPath` labels and center mask text, with correct rendering and explicit restoration to a pixel-identical baseline. Center text still requires deliberate mask/XML editing, no Inkscape layers exist, text bounds are unreliable, and three open documents caused auto-save to be declined. This single reviewed output is not production acceptance or a general ranking. The node catalog states that the model ignores the seed. Any `<image>` element fails the Inkscape native-vector gate. A read-only estimate on 2026-12-25 was approximately **38–95 credits** at 1K/MEDIUM, not a fixed quote or authorization for another run.
 
 Report median and worst-case results, failure counts, and reviewer disagreement. Promote a model only when it passes task-specific hard gates: no embedded raster masquerading as SVG, no unapproved source overwrite, no missing required 3D textures, and no unacceptable confidential-data exposure. Re-run a small regression set when the provider or template revision changes.
 

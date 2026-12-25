@@ -77,7 +77,9 @@ class ModernWorkflowTests(unittest.TestCase):
         graph, defaults = convert_modern_editor_workflow(document)
         self.assertEqual((defaults.width, defaults.height), (1024, 1024))
         self.assertEqual((defaults.steps, defaults.cfg), (50, 3.5))
-        self.assertEqual((defaults.sampler_name, defaults.scheduler), ("euler", "simple"))
+        self.assertEqual(
+            (defaults.sampler_name, defaults.scheduler), ("euler", "simple")
+        )
         self.assertEqual(defaults.seed, 758781618552631)
         self.assertNotIn(
             "TextGenerateV2",
@@ -88,9 +90,7 @@ class ModernWorkflowTests(unittest.TestCase):
         self.assertEqual(
             prepared["4"]["inputs"]["text"], "A precise replacement prompt"
         )
-        self.assertEqual(
-            prepared["5"]["inputs"]["text"], "A real negative prompt"
-        )
+        self.assertEqual(prepared["5"]["inputs"]["text"], "A real negative prompt")
         self.assertEqual(prepared["6"]["inputs"]["width"], 1280)
         self.assertEqual(prepared["6"]["inputs"]["height"], 768)
         self.assertEqual(prepared["7"]["inputs"]["positive"], ["4", 0])
@@ -98,14 +98,18 @@ class ModernWorkflowTests(unittest.TestCase):
         self.assert_sampling(prepared, "7")
         self.assertEqual(prepared["9"]["inputs"]["filename_prefix"], "GimpComfyCloud")
         self.assertEqual(graph["6"]["inputs"]["width"], 1024)
-        self.assertNotEqual(graph["4"]["inputs"]["text"], prepared["4"]["inputs"]["text"])
+        self.assertNotEqual(
+            graph["4"]["inputs"]["text"], prepared["4"]["inputs"]["text"]
+        )
 
     def test_image_to_image_direct_prompt_and_source_resolution(self) -> None:
         document = official(IMAGE_FILE)
         graph, defaults = convert_modern_editor_workflow(document)
         self.assertEqual(defaults.seed, 341993890347040)
         self.assertEqual((defaults.steps, defaults.cfg), (50, 1))
-        self.assertEqual((defaults.sampler_name, defaults.scheduler), ("euler", "simple"))
+        self.assertEqual(
+            (defaults.sampler_name, defaults.scheduler), ("euler", "simple")
+        )
         self.assertNotIn(
             "TextGenerateV2",
             {node["class_type"] for node in graph.values()},
@@ -116,12 +120,19 @@ class ModernWorkflowTests(unittest.TestCase):
             graph,
             settings(input_image="authorized-source.png"),
         )
-        self.assertEqual(prepared["4"]["inputs"]["text"], "A precise replacement prompt")
+        self.assertEqual(
+            prepared["4"]["inputs"]["text"], "A precise replacement prompt"
+        )
         self.assertEqual(prepared["58"]["inputs"]["text"], "A real negative prompt")
         self.assertEqual(prepared["54"]["inputs"]["image"], "authorized-source.png")
         self.assertEqual(prepared["17"]["inputs"]["images.image0"], ["54", 0])
         self.assertEqual(prepared["17"]["inputs"]["resolution"], "keep resolution")
         self.assertNotIn("resolution.megapixels", prepared["17"]["inputs"])
+        self.assertEqual(prepared["60"]["inputs"]["image"], ["54", 0])
+        self.assertEqual(prepared["61"]["inputs"]["width"], ["60", 0])
+        self.assertEqual(prepared["61"]["inputs"]["height"], ["60", 1])
+        self.assertEqual(prepared["61"]["inputs"]["crop"], "disabled")
+        self.assertEqual(prepared["9"]["inputs"]["images"], ["61", 0])
         self.assertEqual(prepared["7"]["inputs"]["positive"], ["17", 0])
         self.assertEqual(prepared["7"]["inputs"]["negative"], ["17", 1])
         self.assert_sampling(prepared, "7")
@@ -129,8 +140,8 @@ class ModernWorkflowTests(unittest.TestCase):
             graph["54"]["inputs"]["image"], "fashion_portrait_blue_silk_gown_vis.png"
         )
 
-    def test_image_to_image_1920_by_1080_does_not_request_demo_resize(self) -> None:
-        """Regress the observed 1920x1080 to 1360x768 one-megapixel downscale."""
+    def test_image_to_image_1920_by_1080_restores_exact_source_size(self) -> None:
+        """Regress both demo downscaling and the observed 1072-pixel VAE height."""
         for source in (
             IMAGE_FILE,
             CLOUD_FIXTURE_DIR / "image-to-image.json",
@@ -150,12 +161,25 @@ class ModernWorkflowTests(unittest.TestCase):
                 self.assertNotIn("resolution.megapixels", reference)
                 self.assertNotIn("width", reference)
                 self.assertNotIn("height", reference)
+                self.assertEqual(prepared["60"]["class_type"], "GetImageSize")
+                self.assertEqual(prepared["60"]["inputs"]["image"], ["54", 0])
+                resize = prepared["61"]["inputs"]
+                self.assertEqual(resize["image"], ["8", 0])
+                self.assertEqual(resize["upscale_method"], "lanczos")
+                self.assertEqual(resize["width"], ["60", 0])
+                self.assertEqual(resize["height"], ["60", 1])
+                self.assertEqual(resize["crop"], "disabled")
+                self.assertEqual(prepared["9"]["inputs"]["images"], ["61", 0])
+                self.assertNotEqual(resize["width"], 1920)
+                self.assertNotEqual(resize["height"], 1080)
 
     def test_inpainting_uses_independent_source_and_red_mask(self) -> None:
         graph, defaults = convert_modern_editor_workflow(official(INPAINT_FILE))
         self.assertEqual(defaults.seed, 190664687740330)
         self.assertEqual((defaults.steps, defaults.cfg), (20, 1))
-        self.assertEqual((defaults.sampler_name, defaults.scheduler), ("euler", "normal"))
+        self.assertEqual(
+            (defaults.sampler_name, defaults.scheduler), ("euler", "normal")
+        )
         self.assertEqual(graph["38"]["inputs"]["pixels"], ["17", 0])
         self.assertEqual(graph["38"]["inputs"]["mask"], ["18", 0])
         self.assertEqual(graph["18"]["inputs"]["channel"], "red")
@@ -168,7 +192,9 @@ class ModernWorkflowTests(unittest.TestCase):
                 input_mask="authorized-mask.png",
             ),
         )
-        self.assertEqual(prepared["23"]["inputs"]["text"], "A precise replacement prompt")
+        self.assertEqual(
+            prepared["23"]["inputs"]["text"], "A precise replacement prompt"
+        )
         self.assertEqual(prepared["17"]["inputs"]["image"], "authorized-source.png")
         self.assertEqual(prepared["18"]["inputs"]["image"], "authorized-mask.png")
         self.assertNotEqual(
@@ -382,7 +408,9 @@ class ModernWorkflowTests(unittest.TestCase):
         graph, defaults = convert_editor_workflow(legacy)
         self.assertEqual((defaults.width, defaults.height), (512, 768))
         prepared = prepare_workflow(graph, settings())
-        self.assertEqual(prepared["3"]["inputs"]["text"], "A precise replacement prompt")
+        self.assertEqual(
+            prepared["3"]["inputs"]["text"], "A precise replacement prompt"
+        )
         self.assertEqual(prepared["5"]["inputs"]["width"], 1280)
         self.assertEqual(prepared["7"]["class_type"], "SaveImage")
         with self.assertRaises(ComfyCloudError):

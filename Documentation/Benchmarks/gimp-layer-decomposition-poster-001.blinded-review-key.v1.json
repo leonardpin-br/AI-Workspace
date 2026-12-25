@@ -1,0 +1,55 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-review-key.v1",
+  "brief_id": "raster-layer-poster-001",
+  "replicate": 0,
+  "created_at": "2026-12-25T13:53:47.249673-03:00",
+  "randomization": "secrets.randbits(1); mapping concealed from reviewer",
+  "mapping": {
+    "candidate-b": "nano",
+    "candidate-a": "seedream-5.0-pro"
+  },
+  "review_directory": "Exports/GIMP/gimp-layer-poster-001.blinded-review.v1",
+  "sources": {
+    "nano": {
+      "layer_paths": [
+        "Exports/GIMP/comfy-export-2026-12-25-462b4f28/api_nano_banana_pro_3_layer_split_00001_.png",
+        "Exports/GIMP/comfy-export-2026-12-25-462b4f28/api_nano_banana_pro_3_layer_split_00002_.png",
+        "Exports/GIMP/comfy-export-2026-12-25-462b4f28/api_nano_banana_pro_3_layer_split_00003_.png",
+        "Exports/GIMP/comfy-export-2026-12-25-462b4f28/api_nano_banana_pro_3_layer_split_00004_.png"
+      ],
+      "layer_sha256": [
+        "93cd44bb7cc94fd959ab73bb2e1877ce13e9b7b046533e84535192989f646c08",
+        "0ab4e6f0d196aef8cdc5073aaaf11c04817f6b23772c70b316430e8ba5b6e5e6",
+        "3a83e54e673c23b03fc527f013511ae20497150c59248b3b40b239b5338af777",
+        "2b967c238ed961e557110c697c9b7498c9a498147321530a1def42c120f3889d"
+      ],
+      "native_xcf": "Projects/GIMP/gimp-layer-poster-001.nano.v1.xcf",
+      "native_xcf_sha256": "cd5e37fd913f87cc72d23c4132f0bd1e82ff37484ce79b5398009a7afca5666f"
+    },
+    "seedream-5.0-pro": {
+      "layer_paths": [
+        "Exports/GIMP/comfy-export-2026-12-25-f5017e57/layers/image_layer_00001.png",
+        "Exports/GIMP/comfy-export-2026-12-25-f5017e57/layers/image_layer_00002.png",
+        "Exports/GIMP/comfy-export-2026-12-25-f5017e57/layers/image_layer_00003.png",
+        "Exports/GIMP/comfy-export-2026-12-25-f5017e57/layers/image_layer_00004.png",
+        "Exports/GIMP/comfy-export-2026-12-25-f5017e57/layers/image_layer_00005.png"
+      ],
+      "layer_sha256": [
+        "9e7a181ab8a5706dbcdd31e9e8aa9f8379a709d61aa2819d26d24c7adfe9fa2e",
+        "6bed93c5eab62688158fa9f062d6cd28f99c580176a4a53bf1f5a4af9158f58c",
+        "1af8f879298c53c0dc391fba6b9f759c6ba78c27a171a10768050a10131c6707",
+        "b794916275ce61a464e71582f69818993af3a0ef063bd31bff416b37589543f9",
+        "ea8158a8a93b3ef6a165761d384e871986a772cfb6604dd010d395efdba19f41"
+      ],
+      "native_xcf": "Projects/GIMP/gimp-layer-poster-001.seedream-pro.v1.xcf",
+      "native_xcf_sha256": "757901161588ce1031d49163baa0c07de8f8ae9d7a563f8cd64ca46f14361536"
+    }
+  },
+  "source": "Assets/Images/gimp-layer-poster-001.v1.png",
+  "source_sha256": "d69ff72e2f154b60c9436fa15e5a634160f08da6d1f364eed830538edccd9e72",
+  "review_status": "completed-and-unblinded",
+  "cloud_generation_submitted": false,
+  "spend_incurred": false,
+  "completed_at": "2026-12-25T13:56:06.778147-03:00",
+  "review_result": "gimp-layer-decomposition-poster-001.blinded-review-result.v1.json"
+}

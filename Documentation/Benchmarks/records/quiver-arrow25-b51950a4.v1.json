@@ -1,0 +1,131 @@
+{
+  "record_schema_version": 1,
+  "job_id": "b51950a4-ae94-43ac-8d90-4953c47825b5",
+  "brief_id": "svg-icon-sailboat-001",
+  "workflow_file": "quiver-arrow25-text-to-svg.api.v1.json",
+  "workflow_sha256": "96e13cfd94c08f8004da81cab6a79d81ccf18c9d233f9dc5fbce37c53eb0aa31",
+  "artifact": {
+    "analysis_schema_version": 1,
+    "source_file": "1745661a014a78339f2f8b400e1d7d501d419bc5b60fd08b45124178e1a49f6e.svg",
+    "source_bytes": 1937,
+    "source_sha256": "aa3a1df7f92034ae8d430f4834866f836b3f3e9a42566d78192b5d36cb0d7848",
+    "canvas": {
+      "width": "493.3818181818182",
+      "height": "512",
+      "viewBox": "0 0 493.3818181818182 512"
+    },
+    "structure": {
+      "element_count": 7,
+      "vector_geometry_count": 5,
+      "path_count": 5,
+      "path_command_count": 25,
+      "closed_subpath_count": 5,
+      "group_count": 0,
+      "inkscape_layer_count": 0,
+      "text_element_count": 0,
+      "embedded_raster_count": 0,
+      "id_count": 0
+    },
+    "palette": {
+      "literal_color_count": 4,
+      "literal_colors": [
+        "#000",
+        "#062C61",
+        "#FD5E4D",
+        "#FDF0D9"
+      ],
+      "gradient_count": 0
+    },
+    "features": {
+      "clipPath": 0,
+      "filter": 0,
+      "foreignObject": 0,
+      "image": 0,
+      "linearGradient": 0,
+      "marker": 0,
+      "mask": 0,
+      "pattern": 0,
+      "radialGradient": 0,
+      "script": 0,
+      "text": 0
+    },
+    "event_handler_count": 0,
+    "measurement_scope": "Structural measurements only; visual quality, node economy, alpha distribution, semantic layer names, and editorial acceptance require separate review."
+  },
+  "evaluation_status": "preliminary-single-brief",
+  "subjective_scores": null,
+  "acceptance": "not-a-general-model-ranking",
+  "model": "arrow-2.5",
+  "execution": {
+    "mode": "direct-inkscape-api",
+    "terminal_status": "completed",
+    "prompt_sha256": "db7a2dd70c3162e22edb25d541c5687b449bfda1b61e034e042513c919bde2e3",
+    "executed_workflow_canonical_sha256": "4191ec86082387ed939ee85e8cbf6dcfde5a1acce44cb148eff388a50072a22f",
+    "executed_workflow": {
+      "5": {
+        "_meta": {
+          "title": "Save SVG"
+        },
+        "class_type": "SaveSVGNode",
+        "inputs": {
+          "filename_prefix": "svg/quiver_arrow25",
+          "svg": [
+            "6",
+            0
+          ]
+        }
+      },
+      "6": {
+        "_meta": {
+          "title": "Quiver Text to SVG"
+        },
+        "class_type": "QuiverTextToSVGNodeV2",
+        "inputs": {
+          "model": "arrow-2.5",
+          "model.height": 0,
+          "model.instructions": "",
+          "model.presence_penalty": 0,
+          "model.prompt": "Minimal flat vector icon of a navy-blue sailboat with one coral triangular sail and a small cream-colored hull, centered, bold geometric silhouette, clean editable paths, solid colors, balanced negative space, no text, no gradients, no shadows, transparent background",
+          "model.reasoning_effort": "high",
+          "model.seed": 20261225,
+          "model.temperature": 1,
+          "model.top_p": 1,
+          "model.width": 0
+        }
+      }
+    }
+  },
+  "usage": {
+    "credits": 32.82,
+    "evidence": "direct-job-id",
+    "event_timestamp": "2026-12-25T13:43:06.724277Z",
+    "invoice_verified": false
+  },
+  "supplemental_review": {
+    "alpha_measurements": {
+      "transparent_pixels": 168947,
+      "opaque_pixels": 80859,
+      "partial_alpha_pixels": 2610,
+      "alpha_bbox": [
+        25,
+        26,
+        469,
+        486
+      ],
+      "render_size": [
+        493,
+        512
+      ]
+    },
+    "review_render": "Exports/Inkscape/1745661a014a78339f2f8b400e1d7d501d419bc5b60fd08b45124178e1a49f6e.review.png",
+    "review_render_sha256": "e07832205336bee075f301da4b488ac05a64421803575ac207d44b4657b94747",
+    "known_defects_and_limits": [
+      "Five closed editable paths and no raster or gradients verified.",
+      "No source IDs, groups, or Inkscape layers; P2 handoff would supply stable group IDs.",
+      "Four literal colors are present, including #000; inspect whether the tiny auxiliary path and black literal are intentional before production use.",
+      "Clean recognizable sailboat confirmed by rendered inspection; no blind comparative score or general model ranking inferred."
+    ],
+    "visual_review": "completed-single-brief",
+    "blind_review": false
+  }
+}
