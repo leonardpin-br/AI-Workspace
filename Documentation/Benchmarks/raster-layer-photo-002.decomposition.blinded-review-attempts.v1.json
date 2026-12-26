@@ -1,0 +1,41 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-review-attempts.v1",
+  "brief_id": "raster-layer-photo-002",
+  "created_at": "2026-12-25T19:18:46.549600-03:00",
+  "package": "Exports/GIMP/P3/raster-layer-photo-002/blinded-review.v1",
+  "randomized_candidate_neutral_package_created": true,
+  "identity_key": "raster-layer-photo-002.decomposition.blinded-review-key.v1.json",
+  "identity_key_excluded_from_package": true,
+  "neutral_png_pixel_equality_verified": true,
+  "source_png_metadata_removed_from_neutral_layers": true,
+  "native_derivatives_fresh_reload_passed": true,
+  "coordinator_artifact_inspection": [
+    "contact-sheets/candidate-a.png",
+    "contact-sheets/candidate-b.png",
+    "halo-sheets/candidate-a.png",
+    "halo-sheets/candidate-b.png"
+  ],
+  "coordinator_inspection_is_blinded_review": false,
+  "attempts": [
+    {
+      "delegate_id": "20261225_3",
+      "capability_request": "read_image",
+      "result": "not-completed",
+      "reason": "Subagent exposed no filesystem-reading or image-reading tools; no files inspected, no scores assigned."
+    },
+    {
+      "delegate_id": "20261225_4",
+      "capability_request": "computercontroller",
+      "result": "not-completed",
+      "reason": "Subagent exposed only DOCX/PDF/XLSX tools; no Markdown/JSON reader or image-reading tool; no files inspected, no scores assigned."
+    }
+  ],
+  "retry_limit_reached": true,
+  "review_status": "not-completed-reviewer-capability-unavailable",
+  "direct_neutral_layer_inspection_by_fresh_reviewer": false,
+  "scores": null,
+  "preference": null,
+  "accepted": false,
+  "human_acceptance": false,
+  "next_step": "Human review of the neutral package, or a separately configured fresh reviewer session with filesystem and read_image access. Do not reinterpret either failed delegation as a review."
+}

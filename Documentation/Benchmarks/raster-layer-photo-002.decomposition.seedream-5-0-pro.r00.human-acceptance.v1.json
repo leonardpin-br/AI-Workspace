@@ -1,0 +1,42 @@
+{
+  "schema": "gimp-comfy-cloud.p3-human-acceptance.v1",
+  "brief_id": "raster-layer-photo-002",
+  "replicate": 0,
+  "recorded_at": "2026-12-25T19:21:50.618857-03:00",
+  "reviewer": "user",
+  "exact_user_statement": "Seedream 5.0 Pro is acceptable.",
+  "accepted_candidate": "seedream-5-0-pro",
+  "accepted": true,
+  "scope": "Seedream 5.0 Pro, raster-layer-photo-002, decomposition replicate r00 only",
+  "candidate_mapping_evidence": {
+    "blinded_label": "candidate-b",
+    "key": "raster-layer-photo-002.decomposition.blinded-review-key.v1.json"
+  },
+  "decision_basis": [
+    "Explicit user acceptance following the native-verification and human-review handoff.",
+    "Controlled native XCF fresh reload and independent tree-opacity edit/restoration passed.",
+    "Initial structural, reconstruction, direct-layer, contact, and halo inspections were available."
+  ],
+  "native_verification_record": "raster-layer-photo-002.decomposition.native-verification.v1.json",
+  "blinded_ai_review": {
+    "completed": false,
+    "record": "raster-layer-photo-002.decomposition.blinded-review-attempts.v1.json",
+    "note": "Two fresh delegated sessions lacked required file/image tools. No AI scores or preference exist; human acceptance is independent of those failed delegations."
+  },
+  "other_candidates": {
+    "nano-banana-3": {
+      "accepted": false,
+      "reason": "Hard Gate 1 failure: 1152x864 output canvas instead of required 1600x1200."
+    }
+  },
+  "exclusions": [
+    "No generalization to other briefs, replicates, models, poster results, or production readiness.",
+    "No claim of stochastic repeatability or complete blinded AI comparison.",
+    "No inference of Cloud status, actual charges, or uploaded-input byte hash."
+  ],
+  "actual_credits": null,
+  "cost_per_accepted_result": null,
+  "economics_note": "Actual photographic run-linked credits remain unknown; missing is not zero and no cost per accepted result can be calculated.",
+  "p3_complete": false,
+  "production_ready": false
+}

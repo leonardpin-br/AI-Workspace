@@ -1,0 +1,52 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-review-key.v2",
+  "brief_id": "raster-layer-photo-002",
+  "package": "Exports/GIMP/P3/raster-layer-photo-002/blinded-review.v1",
+  "randomization": "secrets.SystemRandom shuffle; no deterministic seed retained",
+  "mapping": {
+    "candidate-a": "nano-banana-3",
+    "candidate-b": "seedream-5-0-pro"
+  },
+  "neutral_xcf": {
+    "candidate-a": "Projects/GIMP/raster-layer-photo-002.blinded-candidate-a.v1.xcf",
+    "candidate-b": "Projects/GIMP/raster-layer-photo-002.blinded-candidate-b.v1.xcf"
+  },
+  "original_sources": {
+    "candidate-a": [
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/nano-banana-3/r00/original/api_nano_banana_pro_3_layer_split_00001_.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/nano-banana-3/r00/original/api_nano_banana_pro_3_layer_split_00002_.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/nano-banana-3/r00/original/api_nano_banana_pro_3_layer_split_00003_.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/nano-banana-3/r00/original/api_nano_banana_pro_3_layer_split_00004_.png"
+    ],
+    "candidate-b": [
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/seedream-5-0-pro/r00/original/layers/image_layer_00001.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/seedream-5-0-pro/r00/original/layers/image_layer_00002.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/seedream-5-0-pro/r00/original/layers/image_layer_00003.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/seedream-5-0-pro/r00/original/layers/image_layer_00004.png",
+      "Exports/GIMP/P3/raster-layer-photo-002/decomposition/seedream-5-0-pro/r00/original/layers/image_layer_00005.png"
+    ]
+  },
+  "source_sha256": {
+    "nano-banana-3": [
+      "ed5a446eb57e063bd1740400308ba9cce5f5927eb003c8a71b3675b96f86a154",
+      "a26c55c1ccbd7d9553e719146aa32365231a124684f9ea9f8b8658370f017a01",
+      "c1b5b74035de0ddadaab0bbb480a0a50804c6998085c52def00e3211dd8278ac",
+      "ed5f269e33808220e6ac93e63d464f1baf16180efeb42f42518f281970ef97c4"
+    ],
+    "seedream-5-0-pro": [
+      "c1af72866a134e3acddaacaf25ef199759f769466a9df0da79a2d350794939ea",
+      "4066f0cb7288231f6f51473cd84e2b6169e96fe75c8c0db5e495cf88154d9382",
+      "4927e456598c36070a0f1052ec0eb8d98fa30458b33798e198807cbe34988185",
+      "62d58b2a6814a92698931ca78c055701ae3883732a45b5c57778f0b21363c5db",
+      "4f6db1e83dfcbd0c3694b0dbdfdc9d56a4458a2bdb13096e3fa2a68588789ed5"
+    ]
+  },
+  "status": "unblinded-human-acceptance-recorded",
+  "human_acceptance": false,
+  "review_attempts_record": "raster-layer-photo-002.decomposition.blinded-review-attempts.v1.json",
+  "native_verification_record": "raster-layer-photo-002.decomposition.native-verification.v1.json",
+  "unblinded_at": "2026-12-25T19:21:50.618857-03:00",
+  "human_acceptance_record": "raster-layer-photo-002.decomposition.seedream-5-0-pro.r00.human-acceptance.v1.json",
+  "accepted_candidate": "seedream-5-0-pro",
+  "acceptance_scope": "raster-layer-photo-002 replicate r00 only"
+}

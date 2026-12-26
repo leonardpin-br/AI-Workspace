@@ -1,0 +1,48 @@
+{
+  "schema": "gimp-comfy-cloud.p3-ingestion-report.v3",
+  "brief_id": "raster-layer-photo-002",
+  "created_at": "2026-12-25T19:21:50.618857-03:00",
+  "supersedes": "raster-layer-photo-002.decomposition.ingestion-report.v2.json",
+  "input_sha256": "f0b56b721ae74bbd26d451c15dd162efb5c6551553a46938b501a43abb6897ec",
+  "step": 6,
+  "step_status": "r00-native-and-human-review-complete-seedream-accepted-ai-blind-not-completed",
+  "candidate_records": [
+    {
+      "candidate": "nano-banana-3",
+      "path": "raster-layer-photo-002.decomposition.nano-banana-3.r00.run.v2.json",
+      "sha256": "670be03c5e3590244bfe427b1bb2ac5b385fc69503ac868a9563cc704a44c308",
+      "accepted": false,
+      "hard_gate_failures": [
+        1
+      ],
+      "native_verification": "pass"
+    },
+    {
+      "candidate": "seedream-5-0-pro",
+      "path": "raster-layer-photo-002.decomposition.seedream-5-0-pro.r00.run.v3.json",
+      "sha256": "ea765b0ae178cb41842399adfa78292a4d2a321a2c82fb2449740cdbccae3e73",
+      "accepted": true,
+      "hard_gate_failures": [],
+      "native_verification": "pass"
+    }
+  ],
+  "human_acceptance_record": "raster-layer-photo-002.decomposition.seedream-5-0-pro.r00.human-acceptance.v1.json",
+  "accepted_candidates": [
+    "seedream-5-0-pro"
+  ],
+  "acceptance_scope": "Seedream 5.0 Pro, raster-layer-photo-002, replicate r00 only",
+  "blinded_ai_review": {
+    "completed": false,
+    "scores": null,
+    "preference": null,
+    "record": "raster-layer-photo-002.decomposition.blinded-review-attempts.v1.json"
+  },
+  "economics": {
+    "actual_total_credits": null,
+    "cost_per_accepted_result": null,
+    "reason": "Run-linked photographic charges and owned terminal statuses remain unknown. Missing is not zero; accepted Seedream r00 is excluded from aggregate_runs because status=null."
+  },
+  "next_step": "Prepare separately approved stochastic-replicate proposals and remaining representative briefs. Do not infer authorization or production readiness from this acceptance.",
+  "p3_complete": false,
+  "production_ready": false
+}

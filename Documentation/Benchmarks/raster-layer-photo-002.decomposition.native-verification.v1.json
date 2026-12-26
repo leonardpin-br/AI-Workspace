@@ -1,0 +1,83 @@
+{
+  "schema": "gimp-comfy-cloud.p3-native-verification.v1",
+  "brief_id": "raster-layer-photo-002",
+  "created_at": "2026-12-25T19:18:46.549600-03:00",
+  "application": {
+    "name": "GIMP",
+    "version": "3.2.8",
+    "plugin_version": "0.12.0",
+    "server_version": "0.12.0"
+  },
+  "unrelated_images_modified_or_closed": false,
+  "candidates": {
+    "nano-banana-3": {
+      "path": "Projects/GIMP/raster-layer-photo-002.nano.v1.xcf",
+      "sha256": "9b3db700bae1dc6bc641865c0f0eea376888346df4463d3b26a0fcca944bd8ea",
+      "bytes": 10662135,
+      "size": [
+        1152,
+        864
+      ],
+      "fresh_image_id": 40,
+      "layers": [
+        "Background plate",
+        "Cyclist and bicycle",
+        "Foreground tree",
+        "Blank wooden sign"
+      ]
+    },
+    "seedream-5-0-pro": {
+      "path": "Projects/GIMP/raster-layer-photo-002.seedream-pro.v1.xcf",
+      "sha256": "ad0e75c1f34b7fca2b10cee3e582926e601ff2010a04f12fbe109f9e86d95055",
+      "bytes": 9679901,
+      "size": [
+        1600,
+        1200
+      ],
+      "fresh_image_id": 41,
+      "layers": [
+        "Base background plate",
+        "Grass and background stratum",
+        "Cyclist and bicycle",
+        "Foreground tree",
+        "Blank wooden sign"
+      ]
+    }
+  },
+  "test": {
+    "fresh_native_reload": true,
+    "root_layer_order_verified": true,
+    "full_canvas_offsets_all_zero": true,
+    "visibility_all_true": true,
+    "initial_opacity_all_100": true,
+    "edited_layer": "Foreground tree",
+    "opacity_sequence": [
+      100,
+      40,
+      100
+    ],
+    "visual_inspection_at_40": "Passed: tree became translucent independently, exposing the reconstructed background and bicycle/rear-wheel region in both documents.",
+    "visual_inspection_restored": "Passed: expected tree coverage and rear-wheel occlusion were restored in both documents.",
+    "on_disk_hashes_unchanged_after_test": true,
+    "xcf_resaved_after_opacity_test": false,
+    "result": "pass"
+  },
+  "blind_native_derivatives": {
+    "candidate-a": {
+      "path": "Projects/GIMP/raster-layer-photo-002.blinded-candidate-a.v1.xcf",
+      "fresh_reload_passed": true
+    },
+    "candidate-b": {
+      "path": "Projects/GIMP/raster-layer-photo-002.blinded-candidate-b.v1.xcf",
+      "fresh_reload_passed": true
+    }
+  },
+  "limitations": [
+    "Native verification establishes structural editability, not candidate acceptance or production readiness.",
+    "Fresh verification copies remain open with restored in-memory opacity; no user document was closed."
+  ],
+  "accepted": false,
+  "human_acceptance": false,
+  "p3_complete": false,
+  "production_ready": false
+}

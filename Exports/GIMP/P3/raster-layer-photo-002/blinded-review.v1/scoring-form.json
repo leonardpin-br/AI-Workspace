@@ -1,0 +1,38 @@
+{
+  "schema": "gimp-comfy-cloud.p3-blinded-review-result.v1",
+  "brief_id": "raster-layer-photo-002",
+  "reviewer_context": "fresh-context AI; identities concealed",
+  "candidates": {
+    "candidate-a": {
+      "scores": {
+        "brief_compliance": null,
+        "edit_integrity": null,
+        "production_editability": null,
+        "operational_fit": null,
+        "economics": null
+      },
+      "hard_canvas_gate": null,
+      "direct_layer_files_inspected": [],
+      "findings": [],
+      "limitations": []
+    },
+    "candidate-b": {
+      "scores": {
+        "brief_compliance": null,
+        "edit_integrity": null,
+        "production_editability": null,
+        "operational_fit": null,
+        "economics": null
+      },
+      "hard_canvas_gate": null,
+      "direct_layer_files_inspected": [],
+      "findings": [],
+      "limitations": []
+    }
+  },
+  "preference": null,
+  "rationale": null,
+  "human_acceptance": false,
+  "p3_complete": false,
+  "production_ready": false
+}
