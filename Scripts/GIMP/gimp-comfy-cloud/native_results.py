@@ -20,10 +20,14 @@ def sha256_hex(data: bytes) -> str:
 
 
 def canonical_json_bytes(value: dict[str, Any]) -> bytes:
-    """Serialize a JSON object deterministically as UTF-8 without a trailing newline."""
+    """Serialize deterministic JSON as ASCII-safe bytes without a trailing newline.
+
+    ASCII escapes preserve JSON string values while avoiding GIMP's signed-byte
+    overflow when PyGObject passes non-ASCII UTF-8 to ``Gimp.Parasite.new``.
+    """
     return json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
+        value, ensure_ascii=True, sort_keys=True, separators=(",", ":")
+    ).encode("ascii")
 
 
 def inspect_png(image_png: bytes) -> tuple[int, int, bool]:

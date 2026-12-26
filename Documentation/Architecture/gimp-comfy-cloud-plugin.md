@@ -867,7 +867,7 @@ source/mask PNG hashes when present; its output hash covers the downloaded PNG b
 `HistoryEntry` retains the same non-secret linkage plus workflow identifier/version.
 Neither API keys, clients, nor account identifiers are added to history or provenance.
 
-`native_results.py` supplies job-linked labels, canonical UTF-8 JSON provenance, bounded
+`native_results.py` supplies job-linked labels, canonical ASCII-escaped JSON provenance, bounded
 PNG IHDR/chunk inspection, and exclusive export. New results are regular root layers named
 `Comfy Cloud <job-id>`, not children of whichever group happened to be selected. The
 persistent `comfy-cloud-provenance` parasite uses schema
@@ -912,6 +912,36 @@ verified, although not every new dialog control was clicked. The observed post-r
 original disk SHA-256 is `86d5b734e515a84357f3e65c36eb214a2ac0961d6f4a56f06de897947b45b436`;
 it differs from the controlled P2 checkpoint and no save attribution is inferred. The
 separate P2 acceptance XCF and package still match their recorded hashes.
+
+#### 2026-12-26 non-ASCII provenance regression
+
+Two user-visible imports failed after successful Cloud generation and PNG download. Live
+GIMP 3.2.8 reproduction isolated `Gimp.Parasite.new`: canonical UTF-8 containing the curly
+apostrophe in `amigurumi’s` supplied byte 226, which PyGObject's signed `int8` conversion
+rejected with `OverflowError: 226 not in range -128 to 127`. The defect was in native
+provenance attachment, not Cloud generation or output download.
+
+`canonical_json_bytes` now uses `ensure_ascii=True` and ASCII encoding. This retains the
+exact strings after JSON decoding while every byte passed to GIMP is below 128. Native
+parasite creation, attachment, and semantic readback passed; the regression test covers the
+curly apostrophe, byte range, determinism, and JSON round-trip. All 103 offline tests and
+Python compilation pass. Black was unavailable in the shell environment, so no new Black
+check is claimed. The authoritative source is the installed symlink target, but a full
+interactive corrected-dialog import has not been performed. Closing/reopening the plugin
+dialog starts a new `Gimp.main` procedure invocation; an already-open dialog may retain the
+old module and its dialog-local history is cleared on close. GIMP was not restarted.
+
+Read-only recovery confirmed three owned completed jobs and preserved all outputs. The first
+900×1600 result (`59b224bb-4902-4cc6-8a0f-4ad08bc853a6`) is visibly noise/corruption; its
+local SHA-256 is `9c08718765516594484572b68099e2f9ac870d2b36b99f924a7d285c64f8e500`.
+The second image-edit result (`3f9061d9-52dd-46ba-acd0-6789b45556e5`) is byte-identical to
+`/home/john/Downloads/GimpComfyCloud_00001_.png`, SHA-256
+`414151914a73e221257fc4eef12ab6fa7be5a270a837987f5951397ffe7e964e`.
+The inpainting result (`daa69f46-04bb-49d7-b046-3dfd0cfd3237`) is 896×1600 and its RGB
+pixels match the existing top layer in `/home/john/Downloads/IMG-20261226-WA0000.xcf`.
+The XCF remains open, clean, and unchanged at SHA-256
+`38e6866ac4b79e1bae4347f31cfe91b323ffb711b03b06b18c6959743e0c22fd`; no duplicate
+recovery layer or save was created, and no job was resubmitted.
 
 ### P3 controlled benchmark framework
 

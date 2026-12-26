@@ -53,6 +53,49 @@ Nano Banana 3 layered SVG is vendored with exact graph/adapter/upload tests. A s
 
 Report median and worst-case results, failure counts, and reviewer disagreement. Promote a model only when it passes task-specific hard gates: no embedded raster masquerading as SVG, no unapproved source overwrite, no missing required 3D textures, and no unacceptable confidential-data exposure. Re-run a small regression set when the provider or template revision changes.
 
+## Benchmark economics and credit conversion
+
+Use **credits as the primary per-run and cost-per-accepted-result unit**. Retrieve owned job
+status/output evidence and billing activity read-only; the Activity web UI is not itself a
+billing API. Add all linked API-model and GPU credit events for the same attempt. Include
+successful, failed, cancelled, and retried attempts in the defined evaluation scope. A failed
+or cancelled attempt without a billing event has **unknown** cost, not zero cost. An event
+without an owned job ID must not be assigned solely from a nearby timestamp.
+
+```text
+known_total_credits = sum of linked credits_used values in scope
+credits_per_accepted_result = known_total_credits / accepted_result_count
+```
+
+If accepted count is zero, unit cost is undefined (`null`), not infinite or zero. If any
+in-scope charge is missing, preserve a missing-evidence count and do not present the known
+subtotal as complete total cost. Existing aggregation fields remain in credits; do not replace
+them with dollar values.
+
+For model-selection communication, a **dated approximate USD derivative** may accompany, but
+never replace, credits. On 2026-12-26 the user observed these Comfy Cloud purchase options:
+
+| UI price | Credits added | Implied rate |
+|---:|---:|---:|
+| $10 | 2,110 | 211 credits/USD |
+| $25 | 5,275 | 211 credits/USD |
+| $50 | 10,550 | 211 credits/USD |
+| $100 | 21,100 | 211 credits/USD |
+
+All four rows imply the same rate; no volume discount is inferred. Use conversion identifier
+`comfy-cloud-ui-credit-packs-2026-12-26.v1` and:
+
+```text
+approximate_usd = known_credits / 211
+```
+
+For example, 5.82 credits is approximately **$0.0276**, and 57.95 credits is approximately
+**$0.2746**. Label these as derived estimates, retain the date/rate alongside reports, and
+recheck current UI pricing before later comparisons. Taxes, subscription effects, promotional
+credits, and future pricing can change effective cash cost. Comfy Cloud's invoice-backed usage
+report remains the authoritative aggregate dollar evidence and must stay separate from these
+per-job approximations. No per-job USD value should be described as invoice-exact.
+
 ## Official sources
 
 - Recraft V4 background: https://blog.comfy.org/p/recraft-v4-now-available-in-comfyui

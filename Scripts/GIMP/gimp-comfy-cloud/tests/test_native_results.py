@@ -87,6 +87,16 @@ class NativeResultTests(unittest.TestCase):
         self.assertNotIn(b"\n", encoded)
         self.assertEqual(PROVENANCE_PARASITE, "comfy-cloud-provenance")
 
+    def test_non_ascii_provenance_is_ascii_safe_and_round_trips(self) -> None:
+        value = provenance(positive_prompt="Preserve the amigurumi’s smile")
+        encoded = canonical_json_bytes(value)
+
+        self.assertTrue(all(byte < 128 for byte in encoded))
+        self.assertIn(b"\\u2019", encoded)
+        self.assertEqual(json.loads(encoded), value)
+        self.assertNotIn(b"\n", encoded)
+        self.assertEqual(encoded, canonical_json_bytes(value))
+
     def test_text_to_image_allows_null_source_but_rejects_bad_hashes(self) -> None:
         value = provenance(source_png_sha256=None)
         self.assertIsNone(value["source_png_sha256"])

@@ -151,7 +151,9 @@ Text-to-image results are centered. Results are inserted as a new regular root l
 layers and groups are not replaced or used as implicit insertion containers. A persistent
 `comfy-cloud-provenance` parasite stores canonical JSON linking the owned job ID, output
 filename/hash, exact submitted workflow hash, source/mask PNG hashes when applicable,
-prompt, placement, dimensions, alpha state, and reviewer decision. Network generation
+prompt, placement, dimensions, alpha state, and reviewer decision. Canonical JSON is
+ASCII-escaped before `Gimp.Parasite.new`: this preserves exact JSON string values while
+avoiding PyGObject's signed-byte overflow on non-ASCII UTF-8 prompts. Network generation
 finishes before the separate one-undo-group GIMP insertion transaction begins.
 
 Cancellation targets only the submitted job through Comfy API v2. If cancellation or
@@ -492,7 +494,7 @@ Run from this directory:
 python3 -m unittest discover -s tests -v
 ```
 
-The current 102 tests use mocks, synthetic in-memory values, the real vendored modern
+The current 103 tests use mocks, synthetic in-memory values, the real vendored modern
 workflow snapshots, observed Cloud-normalized regression fixtures, and deterministic P3
 PNG/aggregation fixtures. They require no API key and do not contact Comfy Cloud. They cover
 the 1920 × 1080 source-resolution and exact-output-size regressions, generation controls, bundled/workspace workflow catalogs, source/version metadata, path

@@ -42,6 +42,12 @@ Use at least these ten briefs for text-to-SVG comparison, with exact text stored
 
 Repeat stochastic runs under an explicitly approved batch plan. Include failures in economics and operational-fit results. Do not replace failed runs with only successful samples.
 
+**Economics unit:** use credits for owned-attempt charges and cost per accepted result. Follow
+`Documentation/Guidelines/comfy-cloud-model-selection.md` → **Benchmark economics and credit
+conversion**. Sum linked API and GPU charges, retain failed/cancelled/retried attempts, and keep
+missing charges unknown. Optional USD comparisons use the dated 211 credits/USD UI-derived
+estimate, never an invoice-exact per-job claim; invoice-backed aggregate usage remains separate.
+
 ## Measurements and review
 
 `svg_benchmark.py` creates preliminary offline run records from preserved SVGs and exact workflow artifacts. It counts geometry, paths, path commands, closed subpaths, groups/layers, text, literal colors, gradients, embedded raster references, and selected SVG features. Path-command count is a complexity indicator, **not** an exact Bézier-node count. Literal colors do not prove visual palette compliance. These structural measurements are not a security certification or visual-quality score.
