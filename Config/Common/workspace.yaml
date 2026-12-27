@@ -26,6 +26,11 @@ applications:
     exports: Exports/Inkscape
     scripts: Scripts/Inkscape
 
+  krita:
+    projects: Projects/Krita
+    exports: Exports/Krita
+    scripts: Scripts/Krita
+
   scribus:
     projects: Projects/Scribus
     exports: Exports/Scribus
@@ -45,9 +50,9 @@ workflows:
     manifest: Workflows/ComfyUI/manifest.v1.json
     editor_snapshots:
       import_method: manual-cloud-ui
-      executed: false
+      execution_state: per-item-in-manifest
     api_graphs:
       submission_method: comfy-cloud-api
-      executed: false
+      execution_state: per-item-in-manifest
       require_owned_job_id: true
     paid_runs: require-explicit-user-approval

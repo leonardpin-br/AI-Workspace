@@ -1,10 +1,13 @@
 # AI Design Workspace
 
-Local-first workspace for editable design projects, reviewed exports, and versioned AI workflow references. Native application documents remain the source of truth; generated assets do not overwrite them by default. The library distinguishes manual-UI editor/save snapshots (`.workflow`) from controlled-submission API graphs (`.api`); all are currently unexecuted.
+Local-first workspace for editable design projects, reviewed exports, and versioned AI workflow references. Native application documents remain the source of truth; generated assets do not overwrite them by default. The library distinguishes manual-UI editor/save snapshots (`.workflow`) from controlled-submission API graphs (`.api`). Execution state is recorded per item in the manifest; the library contains both completed and unexecuted workflows.
+
+Start with the [workspace knowledge map](Home.md) for task-oriented navigation and document authority.
 
 ## Discover workflows and integration guidance
 
-- [ComfyUI workflow library](Workflows/ComfyUI/README.md) — official editor/save snapshots for manual Cloud UI import plus separately inventoried API graphs; currently unexecuted.
+- [Documentation guide](Documentation/README.md) — reading order, authority classifications, metadata convention, and benchmark selection.
+- [ComfyUI workflow library](Workflows/ComfyUI/README.md) — official editor/save snapshots for manual Cloud UI import plus separately inventoried API graphs; consult the manifest for each item's execution state.
 - [Workflow schemas and manifest](Workflows/ComfyUI/Schema/README.md) — versioned filenames, companion options, provenance, validation, and no-secrets contract.
 - [Library manifest](Workflows/ComfyUI/manifest.v1.json) — workflow inventory, SHA-256 digests, and execution state.
 - [Comfy Cloud integration architecture](Documentation/Architecture/comfy-cloud-integration.md) — orchestration, adapters, security, async jobs, provenance, and local-first handoffs.

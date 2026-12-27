@@ -8,6 +8,8 @@ Apply only the rules relevant to the current task and application. Do not load u
 
 Detailed workflows and format rules belong to the corresponding application skill and its referenced configuration documents.
 
+For workspace tasks, use the root `Home.md` knowledge map to identify relevant authoritative documents. Read only the documents needed for the task; plans, proposals, run records, and conversational material do not have the same authority as active policies.
+
 ## 2. Universal Document Protection
 
 - Preserve the user's existing work and native editable source documents.

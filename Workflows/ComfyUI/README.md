@@ -3,9 +3,9 @@
 Local, versioned workflow references in two distinct formats:
 
 - **`.workflow.vN.json` — editor/save JSON:** manual Comfy Cloud UI import only.
-- **`.api.vN.json` — API JSON:** declarative API graphs for a controlled submission client after explicit approval; they are not editor snapshots and have not been submitted.
+- **`.api.vN.json` — API JSON:** declarative API graphs for a controlled submission client after explicit approval; they are not editor snapshots.
 
-Nothing in this library has been executed or approved for paid generation.
+Execution state is **per workflow**, not global. At the time of this correction, the manifest records six completed workflows and eight marked `not-executed`. Consult [the manifest](manifest.v1.json) and the corresponding run or benchmark evidence rather than inferring current state from the file format. A completed execution is not blanket approval for another paid run.
 
 ## Library map
 
