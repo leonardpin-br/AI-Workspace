@@ -1,0 +1,12 @@
+
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Scribus
+GenericName=Desktop Publishing
+Comment=Professional Desktop Publishing
+Exec=/home/john/AI-Workspace/Scripts/Scribus/start_scribus.sh
+Icon=/home/john/.local/share/icons/hicolor/256x256/apps/scribus.png
+Terminal=false
+Categories=Graphics;Publishing;
+StartupNotify=true

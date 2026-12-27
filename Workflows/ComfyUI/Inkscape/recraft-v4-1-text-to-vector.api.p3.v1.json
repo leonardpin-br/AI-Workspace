@@ -1,0 +1,31 @@
+{
+  "13": {
+    "_meta": {
+      "title": "Recraft V4 Text to Vector"
+    },
+    "class_type": "RecraftV4TextToVectorNode",
+    "inputs": {
+      "model": "recraftv4_1_vector",
+      "model.size": "1024x1024",
+      "n": 1,
+      "negative_prompt": "",
+      "prompt": "Minimal flat vector icon of a navy-blue sailboat with one coral triangular sail and a small cream-colored hull, centered, bold geometric silhouette, clean editable paths, solid colors, balanced negative space, no text, no gradients, no shadows, transparent background",
+      "seed": 20261225,
+      "style_id": "",
+      "style_match": "precise"
+    }
+  },
+  "14": {
+    "_meta": {
+      "title": "Save SVG"
+    },
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "filename_prefix": "svg/Recraft_v4.1_t2v",
+      "svg": [
+        "13",
+        0
+      ]
+    }
+  }
+}

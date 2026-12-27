@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "suite_id": "inkscape-svg-p3-prompt-suite.v1",
+  "status": "frozen-proposal-no-paid-execution-authorized",
+  "briefs": [
+    {
+      "brief_id": "svg-icon-sailboat-001",
+      "challenge": "Simple geometric subject, limited palette, transparency",
+      "prompt": "Minimal flat vector icon of a navy-blue sailboat with one coral triangular sail and a small cream-colored hull, centered, bold geometric silhouette, clean editable paths, solid colors, balanced negative space, no text, no gradients, no shadows, transparent background",
+      "requirements": ["recognizable sailboat with one coral triangular sail and cream hull", "transparent background", "no text, gradients, shadows, raster images, scripts, or external resources"]
+    },
+    {
+      "brief_id": "svg-icon-negative-space-002",
+      "challenge": "Holes, overlaps, closed/open subpaths",
+      "prompt": "Flat vector icon of a pair of scissors, two circular finger holes that are genuinely transparent cutouts, crossed blades with one small open gap between them, three solid colors only: charcoal #263238, coral #EF5D50, and mustard #F2C14E, centered, clean editable paths, no text, no gradients, no shadows, no raster images, transparent background",
+      "requirements": ["two actual transparent finger holes, not opaque painted circles", "open gap between crossed blades remains legible", "only the three specified opaque solid colors; antialiasing may create edge alpha", "no raster images, scripts, or external resources"]
+    },
+    {
+      "brief_id": "svg-logo-symmetry-003",
+      "challenge": "Symmetry, alignment, simple mark construction",
+      "prompt": "Geometric vector logo mark of an abstract butterfly, exactly bilaterally symmetric about a vertical axis, four broad curved wings around one narrow central body, solid indigo #34327C and turquoise #35B7A5 only, centered with generous clear space, editable vector geometry, no text, no gradients, no shadows, no raster images, transparent background",
+      "requirements": ["vertical bilateral symmetry of the four wings and central body", "only indigo and turquoise solid colors", "editable vector geometry with no raster, text, gradients, or shadows", "transparent background and balanced clear space"]
+    },
+    {
+      "brief_id": "svg-logo-curves-004",
+      "challenge": "Curve economy and smooth silhouette",
+      "prompt": "Minimal vector logo of a hummingbird in side profile, one continuous smooth outer silhouette, a long slender beak, one wing curve and one tail curve, at most six editable paths, smooth cubic curves with no jagged corners, solid deep green #14532D only, no text, no gradients, no shadows, no raster images, transparent background",
+      "requirements": ["recognizable side-profile hummingbird with smooth silhouette and long beak", "at most six paths; economical curves without jagged corners", "deep green only; no text, gradients, shadows, raster, or external resources"]
+    },
+    {
+      "brief_id": "svg-illustration-multiple-objects-005",
+      "challenge": "Grouping and semantic object separation",
+      "prompt": "Flat vector still-life illustration of a terracotta plant pot containing a leafy green plant, a yellow watering can to its left, and a blue garden trowel to its right, four clearly separate objects with no overlap, each object in its own named group, simple editable shapes, solid colors, no text, no gradients, no shadows, no raster images, transparent background",
+      "requirements": ["four visually separate objects: pot, plant, watering can, trowel", "four corresponding top-level semantic groups where SVG structure permits", "no text, gradients, shadows, raster, or external resources", "transparent background and no object overlap"]
+    },
+    {
+      "brief_id": "svg-illustration-palette-006",
+      "challenge": "Exact color count and palette compliance",
+      "prompt": "Flat vector illustration of a citrus still life with one whole orange, one orange half showing simple segment geometry, and two green leaves, exactly three opaque solid colors: orange #F28C28, cream #FFF3D6, and green #2E7D32, no black outlines, no additional colors, no gradients, no opacity shading, no text, no shadows, editable paths, transparent background",
+      "requirements": ["whole orange, halved orange with segments, and exactly two leaves", "exactly #F28C28, #FFF3D6, and #2E7D32 as opaque paint colors", "no black or extra paint colors, gradients, opacity shading, text, shadows, or raster"]
+    },
+    {
+      "brief_id": "svg-typography-latin-007",
+      "challenge": "Exact editable Latin text and font handling",
+      "prompt": "Minimal vector typographic badge with the exact words \"North Studio\" on one line and \"EST. 2026\" on a second line, actual editable SVG text elements using generic sans-serif, dark navy #17233C text, one thin coral #E76F51 rectangular border, centered on a transparent background, no icons, no raster images, no gradients, no shadows, no text converted to paths",
+      "requirements": ["exact case and punctuation: North Studio / EST. 2026", "actual editable SVG text elements, not outlined glyph paths", "two lines, navy text, one coral rectangular border", "no external fonts, raster, gradients, shadows, or icons"]
+    },
+    {
+      "brief_id": "svg-typography-multilingual-008",
+      "challenge": "Authorized non-Latin strings, legibility, glyph accuracy",
+      "prompt": "Minimal vector multilingual label with exactly three separate lines of editable SVG text: \"Café\", \"東京\", and \"Привет\", in that order, generic sans-serif, centered, dark plum #4A234A text, generous line spacing, one simple gold #D4A72C underline beneath all three lines, no icons, no raster images, no gradients, no shadows, transparent background, preserve every Unicode character exactly",
+      "requirements": ["exact Unicode strings and order: Café / 東京 / Привет", "actual editable SVG text, legible glyphs, generic sans-serif", "dark plum text and one gold underline", "no missing-glyph boxes, external resources, raster, gradients, shadows, or icons"]
+    },
+    {
+      "brief_id": "svg-technical-diagram-009",
+      "challenge": "Lines, markers, labels, spatial relationships",
+      "prompt": "Editable vector flowchart diagram with three rectangular nodes labeled exactly \"Input\", \"Process\", and \"Output\", arranged left to right with equal vertical center alignment, one straight horizontal arrow from Input to Process and another from Process to Output, arrowheads as editable SVG markers, dark slate #334155 lines and text, light blue #DCEEF8 node fills, no other text, no raster images, no gradients, no shadows, transparent background",
+      "requirements": ["exact labels Input, Process, Output in left-to-right order", "two left-to-right arrows with visible arrowhead markers, connected without crossing nodes", "equal vertical node alignment and clear spacing", "editable labels and vector geometry; no raster, gradients, shadows, or external resources"]
+    },
+    {
+      "brief_id": "svg-stress-fine-detail-010",
+      "challenge": "Small-size legibility without path explosion",
+      "prompt": "Compact flat vector icon of a bicycle, two equal circular wheels, triangular frame, handlebar, seat, and two pedals, recognizable at 32 by 32 pixels, at most 40 vector elements, consistent dark teal #0F5661 strokes with rounded caps and joins, small coral #E76F51 seat, no tiny decorative details, no text, no gradients, no shadows, no raster images, transparent background",
+      "requirements": ["recognizable bicycle at 32×32 rendered review", "two equal wheels, triangular frame, handlebar, seat, two pedals", "at most 40 vector elements; restrained detail and consistent strokes", "dark teal and coral only; no text, gradients, shadows, raster, or external resources"]
+    }
+  ]
+}

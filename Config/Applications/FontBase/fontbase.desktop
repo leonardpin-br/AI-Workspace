@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=FontBase
+GenericName=Font Manager
+Comment=Font management application
+Exec=/home/john/Applications/FontBase-2026.7.4.AppImage
+Icon=/home/john/.local/share/icons/hicolor/256x256/apps/fontbase.png
+Terminal=false
+Categories=Graphics;
+StartupNotify=true

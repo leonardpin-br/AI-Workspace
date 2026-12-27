@@ -12,6 +12,11 @@ The official Arrow 2.5 editor/API artifacts are vendored separately. The API can
 
 ## Frozen run manifest
 
+The no-spend controlled-comparison proposal is now prepared in
+`inkscape-svg-p3-controlled-comparison-proposal.v1.md`, with exact prompts, graph hashes, staged
+replicates, and current estimate ranges in `inkscape-svg-p3-controlled-comparison-manifest.v1.json`.
+This preparation does not complete P3 or authorize any paid run.
+
 For each run, record before execution:
 
 - stable brief ID, exact prompt and SHA-256, negative prompt where supported;

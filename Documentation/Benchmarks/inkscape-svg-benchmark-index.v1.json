@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "protocol": "inkscape-svg-benchmark-protocol.v1.md",
-  "status": "three-preliminary-direct-baselines-normalized-controlled-comparison-pending",
+  "status": "controlled-comparison-proposal-prepared-no-new-runs",
+  "controlled_comparison_proposal": "inkscape-svg-p3-controlled-comparison-proposal.v1.md",
+  "controlled_comparison_manifest": "inkscape-svg-p3-controlled-comparison-manifest.v1.json",
   "paid_execution_authorized": false,
   "completed_direct_runs": [
     {
