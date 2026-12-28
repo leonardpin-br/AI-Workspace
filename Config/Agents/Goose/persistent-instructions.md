@@ -32,18 +32,64 @@ For workspace tasks, use the root `Home.md` knowledge map to identify relevant a
 
 ## 4. Skills and Capabilities
 
-Load the relevant application skill before non-trivial work:
+### 4.1 Skill Loading Rules
 
+**General Rule:** Load skills based on task requirements, not platform.
+
+**Application-Specific Skills:**
 - Blender: `blender-design`
 - GIMP: `gimp-design`
 - Inkscape: `inkscape-design`
 - Scribus: `scribus-design`
 
-For a multi-application task, load only the skills relevant to the required handoffs.
+**Professional Code Skill:**
+- `professional-code` — Load for ANY coding task (plugin development, automation, workflow creation)
+- **Exception:** You CAN AND SHOULD load `professional-code` alongside application-specific skills
 
-Inspect the tools and argument schemas exposed by the current client. Never invent application operations, MCP tools, arguments, or capabilities.
+### 4.2 Plugin Development Pattern
 
-Prefer an available application MCP or scripting operation over GUI automation when it safely provides the required functionality.
+**For plugin development, always load:**
+1. `professional-code` — Coding standards and best practices
+2. `<app>-design` — Application-specific MCP operations and knowledge
+
+**Example combinations:**
+- `professional-code` + `gimp-design` — GIMP plugin development
+- `professional-code` + `inkscape-design` — Inkscape plugin development
+- `professional-code` + `blender-design` — Blender plugin development
+- `professional-code` + `scribus-design` — Scribus plugin development
+
+**Workspace context (task-dependent):**
+- `Config/Applications/<app>/file-formats.md` — File type support
+- `Config/Applications/<app>/configuration.md` — Application setup
+- `Config/Common/automation.md` — Testing and verification rules
+
+### 4.3 MCP Tools vs. Plugins
+
+**Understanding MCP Tools:**
+- MCP tools are interfaces for the AI agent (Goose Desktop, etc.) to interact with design software
+- MCP tools run in the agent platform, not in the plugin code
+- MCP tools provide live document editing, file operations, vector manipulation, etc.
+
+**Plugin Development Context:**
+- Plugins are Python scripts/add-ons that integrate with the application API
+- Plugins can use MCP tools if the agent platform is available
+- Plugins should NOT assume MCP tools are always available
+
+**Integration Pattern:**
+```
+Plugin Code (Python)
+  ↓
+Application API (GIMP/Inkscape/Blender/Scribus)
+  ↓
+Optional: MCP Tools (if agent platform present)
+```
+
+**When Developing Plugins:**
+1. Write plugin code using application API directly
+2. Design for both MCP and non-MCP environments
+3. Use workspace-relative paths via `AI_WORKSPACE`
+4. Preserve user documents and native sources
+5. Provide graceful fallback when MCP unavailable
 
 ## 5. Blender
 
@@ -138,3 +184,79 @@ For all internet searches and web research:
 5. Use Brave Search results for web research.
 6. Include source URLs in your answers.
 7. Do not claim to have searched the web if no Brave Search tool was actually called.
+
+## 12. Context Loading Guidelines
+
+### 12.1 Token Budget Awareness
+
+**Minimal Context (<2K tokens):**
+- Simple inspections, file operations
+- Task description + policy + file-formats.md sections 1-3
+
+**Standard Context (5-15K tokens):**
+- Plugin development, visual design, workflow creation
+- Task + policy + application policy + one skill per app domain
+
+**Deep Context (20-50K tokens):**
+- Complex integration, cross-app workflows, model evaluation
+- All of Standard + benchmark protocols + architecture docs
+
+**Cost Optimization:**
+- Ollama Cloud: Favor minimal/standard context
+- Comfy Cloud: Standard context; deep only for model evaluation
+- Always balance cost vs. excellence: load only what's needed
+
+### 12.2 Document Authority
+
+When documents disagree:
+1. Check document type (Policy > Procedure > Architecture > Plan > Proposal)
+2. Check document status (Active > Draft > Superseded > Historical)
+3. Check document dates (newer usually supersedes older)
+4. Use structured manifests over Markdown summaries
+5. Report contradictions rather than silently combining
+
+### 12.3 What NOT to Load
+
+**Never Load Unless Explicitly Requested:**
+- `backup.json` — Legacy unversioned graph
+- `sandbox.md` files — Conversational research material
+- Individual benchmark run records — Use protocols instead
+- Obsidian-specific files — Not required for agent access
+
+**Never Load Multiple Documents of Same Type:**
+- Only one workspace policy (Home.md is authoritative)
+- Only one skill per application domain
+- **Exception:** You CAN load `professional-code` with any app-specific skill
+
+**Never Load Historical Content as Active Guidance:**
+- Documents marked `status: historical` or `status: superseded`
+- Run records older than 90 days (unless specifically referenced)
+- Plans and proposals (treat as candidate work, not completed)
+
+### 12.4 Quick Context Loading Decisions
+
+**Plugin Development:**
+- Load: `professional-code` + `<app>-design`
+- Optional: `<app>/configuration.md`, `Config/Common/automation.md`
+- Avoid: GUI automation, other app skills, benchmark data
+
+**Visual Design:**
+- Load: `<app>-design`
+- Optional: `<app>/file-formats.md`, design principles
+- Avoid: Skills for other apps, architecture docs
+
+**Workflow Creation:**
+- Load: `professional-code` + workspace docs
+- Optional: `ComfyUI/manifest.v1.json`, architecture docs
+- Avoid: Individual run records, benchmark data
+
+**Simple Tasks:**
+- Load: Relevant policy + minimal application docs
+- Avoid: Skills, architecture docs, benchmarks
+
+## 13. Context Document References
+
+For detailed context loading guidance, see:
+- `Config/Common/context-summary.md` — Quick reference for all documents
+- `Config/Common/context-compression.md` — "Just enough" context summaries
+- `Home.md` — Task-based context filtering rules
