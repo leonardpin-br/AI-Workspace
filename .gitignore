@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 .env
 .vscode/
+.obsidian/
 sandbox.md
 sandbox-comfy-suggestions.md
