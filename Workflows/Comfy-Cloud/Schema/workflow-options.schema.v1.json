@@ -165,7 +165,7 @@
       "properties": {
         "workflow": {
           "type": "string",
-          "pattern": "^\\$AI_WORKSPACE/Workflows/ComfyUI/(Shared|GIMP|Krita|Inkscape|Blender|Scribus)/[a-z0-9][a-z0-9-]*\\.api\\.v[1-9][0-9]*\\.json$"
+          "pattern": "^\\$AI_WORKSPACE/Workflows/Comfy-Cloud/(Shared|GIMP|Krita|Inkscape|Blender|Scribus)/[a-z0-9][a-z0-9-]*\\.api\\.v[1-9][0-9]*\\.json$"
         }
       },
       "additionalProperties": {

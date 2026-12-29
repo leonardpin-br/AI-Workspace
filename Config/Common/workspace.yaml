@@ -38,16 +38,16 @@ applications:
 
 workflows:
   root: Workflows
-  comfyui:
-    root: Workflows/ComfyUI
-    shared: Workflows/ComfyUI/Shared
-    gimp: Workflows/ComfyUI/GIMP
-    krita: Workflows/ComfyUI/Krita
-    inkscape: Workflows/ComfyUI/Inkscape
-    blender: Workflows/ComfyUI/Blender
-    scribus: Workflows/ComfyUI/Scribus
-    schema: Workflows/ComfyUI/Schema
-    manifest: Workflows/ComfyUI/manifest.v1.json
+  comfy_cloud:
+    root: Workflows/Comfy-Cloud
+    shared: Workflows/Comfy-Cloud/Shared
+    gimp: Workflows/Comfy-Cloud/GIMP
+    krita: Workflows/Comfy-Cloud/Krita
+    inkscape: Workflows/Comfy-Cloud/Inkscape
+    blender: Workflows/Comfy-Cloud/Blender
+    scribus: Workflows/Comfy-Cloud/Scribus
+    schema: Workflows/Comfy-Cloud/Schema
+    manifest: Workflows/Comfy-Cloud/manifest.v1.json
     editor_snapshots:
       import_method: manual-cloud-ui
       execution_state: per-item-in-manifest
@@ -56,3 +56,8 @@ workflows:
       execution_state: per-item-in-manifest
       require_owned_job_id: true
     paid_runs: require-explicit-user-approval
+  comfyui_local:
+    root: Workflows/ComfyUI-Local
+    readme: Workflows/ComfyUI-Local/README.md
+    execution_backend: local-comfyui
+    compatibility: validate-per-graph-and-installed-models

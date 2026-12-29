@@ -81,7 +81,7 @@ class SvgBenchmarkTests(unittest.TestCase):
             WORKSPACE
             / "Exports/Inkscape/29707d749556bbd68c3381ef15eee9aa1680a18eb41da5fb82047bafb8ceb628.svg",
             WORKSPACE
-            / "Workflows/ComfyUI/Inkscape/quiver-arrow2-text-to-svg.api.v1.json",
+            / "Workflows/Comfy-Cloud/Inkscape/quiver-arrow2-text-to-svg.api.v1.json",
             "f41adc39-4440-4383-9965-b7ef3053cbb8",
             "svg-icon-sailboat-001",
         )

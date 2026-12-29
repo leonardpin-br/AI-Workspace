@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://local.invalid/comfyui/workflow-manifest.schema.v1.json",
-  "title": "ComfyUI local workflow library manifest",
+  "title": "Comfy Cloud workflow library manifest",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "generated_at", "execution_policy", "workflows"],
@@ -11,8 +11,9 @@
     "execution_policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["paid_runs", "editor_snapshots", "api_graphs", "snapshot_state"],
+      "required": ["execution_target", "paid_runs", "editor_snapshots", "api_graphs", "snapshot_state"],
       "properties": {
+        "execution_target": { "const": "comfy-cloud" },
         "paid_runs": { "const": "require-explicit-user-approval" },
         "editor_snapshots": { "const": "manual-cloud-ui" },
         "api_graphs": { "const": "api-submit-after-explicit-approval" },
@@ -44,7 +45,8 @@
           "options_contract": { "enum": ["editor-review-v1", "api-node-input-v1"] },
           "bytes": { "type": "integer", "minimum": 1 },
           "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-          "execution": { "const": "not-executed" }
+          "execution": { "enum": ["not-executed", "completed"] },
+          "last_job_id": { "type": "string", "minLength": 1 }
         },
         "allOf": [
           {

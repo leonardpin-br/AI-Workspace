@@ -33,7 +33,7 @@ WOFF2_DATA_RE = re.compile(
 )
 BOOLEAN_VALUES = {"true": True, "false": False, "1": True, "0": False}
 DEFAULT_WORKFLOW = (
-    "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/"
+    "$AI_WORKSPACE/Workflows/Comfy-Cloud/Inkscape/"
     "recraft-v4-1-text-to-vector.api.v1.json"
 )
 DEFAULT_OUTPUT_DIR = "$AI_WORKSPACE/Exports/Inkscape"
@@ -550,7 +550,7 @@ def choose_browser_workflow(
     workflow_path = (
         workspace
         / "Workflows"
-        / "ComfyUI"
+        / "Comfy-Cloud"
         / "Inkscape"
         / (spec.basename + ".api.v1.json")
     )

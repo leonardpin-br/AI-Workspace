@@ -19,7 +19,7 @@ The schema keeps application adapter contracts disjoint; none uses an `api_input
 
 ```json
 {
-  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Blender/hunyuan3d-3-6-image-to-model.api.v1.json",
+  "workflow": "$AI_WORKSPACE/Workflows/Comfy-Cloud/Blender/hunyuan3d-3-6-image-to-model.api.v1.json",
   "source_image": { "node_id": "2", "input": "image" },
   "seed": { "node_id": "3", "input": "seed" }
 }
@@ -35,7 +35,7 @@ Submission policy remains in manifest/workspace configuration: inventory validat
 
 ## Manifest and validation
 
-The manifest inventories application, workflow path, exact graph format, official template association, source/options sidecars, `options_contract`, bytes, SHA-256, and `not-executed` state. Editor entries use `editor-review-v1` and require source sidecars; API entries use `api-node-input-v1` and may omit download provenance because their graphs are independently authored.
+The Cloud manifest declares `execution_target=comfy-cloud` and inventories application, workflow path, exact graph format, official template association, source/options sidecars, `options_contract`, bytes, SHA-256, and per-item execution state. Completed entries may record their owned `last_job_id`. Editor entries use `editor-review-v1` and require source sidecars; API entries use `api-node-input-v1` and may omit download provenance because their graphs are independently authored.
 
 Validation parses every JSON file, validates both companion branches, requires nonempty editor `nodes` arrays or API node objects, verifies graph hashes/bytes and sidecar path agreement, expands the literal `$AI_WORKSPACE` companion path safely, and checks each `node_id`/`input` mapping against the referenced graph. It also enforces relative manifest paths and scans for secrets. Validation does not establish output quality, provider availability, upload completion, or execution.
 

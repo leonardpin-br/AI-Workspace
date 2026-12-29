@@ -321,7 +321,7 @@ class NanoBananaWorkflowTests(unittest.TestCase):
         workspace = Path(__file__).resolve().parents[4]
         graph_path = (
             workspace
-            / "Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.api.v1.json"
+            / "Workflows/Comfy-Cloud/Inkscape/nano-banana3-svg-layering.api.v1.json"
         )
         graph = extension.load_workflow(graph_path)
         mappings = extension.load_mappings(graph, graph_path, workspace)
@@ -371,7 +371,7 @@ class NanoBananaWorkflowTests(unittest.TestCase):
         workspace = Path(__file__).resolve().parents[4]
         graph_path = (
             workspace
-            / "Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.workflow.v1.json"
+            / "Workflows/Comfy-Cloud/Inkscape/nano-banana3-svg-layering.workflow.v1.json"
         )
         graph = json.loads(graph_path.read_text(encoding="utf-8"))
         choice = {
@@ -403,7 +403,7 @@ class RecraftWorkflowTests(unittest.TestCase):
         graph_path = (
             workspace
             / "Workflows"
-            / "ComfyUI"
+            / "Comfy-Cloud"
             / "Inkscape"
             / "recraft-v4-1-text-to-vector.api.v1.json"
         )

@@ -26,8 +26,8 @@ All paths are workspace-relative. Resolve them through `AI_WORKSPACE`; do not in
 1. [Documentation guide and authority rules](Documentation/README.md).
 2. [Comfy Cloud integration architecture](Documentation/Architecture/comfy-cloud-integration.md).
 3. [Implementation reading order](Documentation/Workflows/README.md).
-4. [Workflow library](Workflows/ComfyUI/README.md).
-5. [Workflow manifest](Workflows/ComfyUI/manifest.v1.json) — authoritative per-item execution state; a local graph alone is not evidence of generation.
+4. [Comfy Cloud workflow library](Workflows/Comfy-Cloud/README.md) and [ComfyUI Local library](Workflows/ComfyUI-Local/README.md) — separate execution backends; stored JSON alone does not establish compatibility.
+5. [Cloud workflow manifest](Workflows/Comfy-Cloud/manifest.v1.json) — authoritative per-item Cloud execution state; a stored graph alone is not evidence of generation.
 6. [Model-selection guideline](Documentation/Guidelines/comfy-cloud-model-selection.md) and [benchmark protocols](Documentation/Benchmarks/) when evaluation is required.
 
 ### Agent-platform integration
@@ -177,8 +177,8 @@ The workspace root may be opened as an Obsidian vault without restructuring it. 
 - `Shared-Skills/<app>-design/SKILL.md`
 
 **Workflow Creation:**
-- `Workflows/ComfyUI/manifest.v1.json`
-- `Workflows/ComfyUI/README.md`
+- `Workflows/Comfy-Cloud/manifest.v1.json`
+- `Workflows/Comfy-Cloud/README.md`
 - `Documentation/Architecture/comfy-cloud-integration.md`
 - `Shared-Skills/professional-code/SKILL.md`
 

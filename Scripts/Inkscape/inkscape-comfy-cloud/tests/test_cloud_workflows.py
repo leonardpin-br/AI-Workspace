@@ -23,7 +23,7 @@ class AdapterTests(unittest.TestCase):
     def variants(self, basename: str):
         local = (
             WORKSPACE
-            / "Workflows/ComfyUI/Inkscape"
+            / "Workflows/Comfy-Cloud/Inkscape"
             / (basename + ".workflow.v1.json")
         )
         cloud = PLUGIN / "tests/fixtures" / (basename + ".cloud-normalized.v1.json")
@@ -109,7 +109,7 @@ class AdapterTests(unittest.TestCase):
         graph = json.loads(
             (
                 WORKSPACE
-                / "Workflows/ComfyUI/Inkscape/quiver-arrow2-text-to-svg.workflow.v1.json"
+                / "Workflows/Comfy-Cloud/Inkscape/quiver-arrow2-text-to-svg.workflow.v1.json"
             ).read_text(encoding="utf-8")
         )
         graph["nodes"][1]["widgets_values"][8] += 1

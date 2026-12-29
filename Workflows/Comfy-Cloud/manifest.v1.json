@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T15:36:18Z",
+  "generated_at": "2026-12-29T18:07:00Z",
   "execution_policy": {
+    "execution_target": "comfy-cloud",
     "paid_runs": "require-explicit-user-approval",
     "editor_snapshots": "manual-cloud-ui",
     "api_graphs": "api-submit-after-explicit-approval",

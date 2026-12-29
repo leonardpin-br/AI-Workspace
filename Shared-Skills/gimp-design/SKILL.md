@@ -726,6 +726,6 @@ For work involving the workspace GIMP plugin, first read:
 - `Documentation/Architecture/comfy-cloud-integration.md` for shared infrastructure or cross-application integration.
 - `Documentation/Guidelines/comfy-cloud-model-selection.md` when selecting or benchmarking models.
 
-Reusable local workflows belong under `Workflows/ComfyUI/GIMP/` or `Workflows/ComfyUI/Shared/`, with validated manifests and versioned filenames. Editor/save JSON is for manual Cloud UI import; API JSON is for plugin submission. Do not submit one format as the other.
+Reusable local workflows belong under `Workflows/Comfy-Cloud/GIMP/` or `Workflows/Comfy-Cloud/Shared/`, with validated manifests and versioned filenames. Editor/save JSON is for manual Cloud UI import; API JSON is for plugin submission. Do not submit one format as the other.
 
 Preserve the XCF and existing layers. Generated results belong on new, clearly named layers unless the user explicitly requests another operation. Keep API credentials out of projects and logs, submit only after paid-run approval, and never automatically repeat an ambiguous submission. Record workflow version/hash and owned job ID, then inspect the returned layer and image before reporting success.

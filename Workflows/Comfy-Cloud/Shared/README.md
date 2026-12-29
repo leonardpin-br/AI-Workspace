@@ -15,7 +15,7 @@ A library item uses one of two forms:
 
 `N` is the **library revision**, not the model version. Preserve official snapshots and independently authored graphs; put adaptations in a new version with a change note. Do not share options or provenance sidecars between formats. API graphs do not inherit the official editor download’s source sidecar.
 
-All items are listed in `../manifest.v1.json`, including format, byte count, SHA-256, options path, and `not-executed` state. Schemas live in `../Schema/`. A valid hash establishes file integrity, not safety, quality, account availability, input upload, or successful execution.
+All items are listed in `../manifest.v1.json`, including format, byte count, SHA-256, options path, and per-item Cloud execution state. Schemas live in `../Schema/`. A valid hash establishes file integrity, not safety, quality, account availability, input upload, or successful execution.
 
 When Cloud has no folder structure and one workflow serves multiple applications, include the applications in the filename and suggested Cloud display name. The shared raster set under `../GIMP/` therefore uses `gimp-krita-<model>-<task>...` and `GIMP-Krita | <number> <task> | <model>`. A shared filename does not imply that every application's plugin supports its nodes.
 

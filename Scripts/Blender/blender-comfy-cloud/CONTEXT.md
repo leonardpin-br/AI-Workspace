@@ -86,8 +86,8 @@ This file contains the essential context for developing the Blender Comfy Cloud 
 
 ### 1. Planning Phase
 - Review `Documentation/Workflows/blender-development-implementation-plan.md`
-- Identify target workflows from `Workflows/ComfyUI/Blender/`
-- Check `Workflows/ComfyUI/manifest.v1.json` for execution state
+- Identify target workflows from `Workflows/Comfy-Cloud/Blender/`
+- Check `Workflows/Comfy-Cloud/manifest.v1.json` for execution state
 
 ### 2. Implementation Phase
 - Use compressed context templates from `Config/Common/context-compression.md`

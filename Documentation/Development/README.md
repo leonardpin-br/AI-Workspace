@@ -270,7 +270,7 @@ Load:
 
 **Workflow Creation:**
 - Load: `professional-code` + workspace docs
-- Optional: `ComfyUI/manifest.v1.json`
+- Optional: `Comfy-Cloud/manifest.v1.json`
 - Avoid: Individual run records, benchmarks
 
 **Testing/Model Evaluation:**

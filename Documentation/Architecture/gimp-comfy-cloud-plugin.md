@@ -191,7 +191,7 @@ subsequent mask upload fails. The client has no document-modification responsibi
 ### 4.4 Workflow catalog
 
 The dialog independently loads bundled definitions and the optional workspace catalog.
-It reads `$AI_WORKSPACE/Workflows/ComfyUI/GIMP/workflows.json` and
+It reads `$AI_WORKSPACE/Workflows/Comfy-Cloud/GIMP/workflows.json` and
 `.../Shared/workflows.json` once at dialog construction, using GIMP's own environment.
 Missing environment configuration, directories, or manifests produce no workspace
 entries. An invalid existing manifest reports an error without replacing or disabling
@@ -275,7 +275,7 @@ The three template-specific conversions are:
 
 `workflow_from_cloud_document` retains the Cloud source label and latest-content version;
 the local catalog supplies its own name, description, defaults, and human-managed version.
-The three snapshots are explicitly listed in `Workflows/ComfyUI/GIMP/workflows.json` in
+The three snapshots are explicitly listed in `Workflows/Comfy-Cloud/GIMP/workflows.json` in
 text-to-image, inpainting, image-to-image order. Neither local loading nor Refresh uploads
 those files to Cloud or submits them.
 
@@ -1010,7 +1010,7 @@ The controlled protocol and first paired proposal are under `Documentation/Bench
 The initial input is the locally created synthetic 1200 × 900 poster
 `Assets/Images/gimp-layer-poster-001.v1.png`; the sparse reviewed stamp remains an
 adversarial brief rather than the sole pilot. Official Nano Banana 3 and Seedream revision-0
-editor snapshots and source sidecars are preserved under `Workflows/ComfyUI/GIMP/`. The
+editor snapshots and source sidecars are preserved under `Workflows/Comfy-Cloud/GIMP/`. The
 proposal explicitly selects Seedream **5.0 Pro** with standard prompt optimization and
 `crop_layers=false`, rather than accepting the official node's Flash default. The agent has
 uploaded no input, submitted no paid run, and spent no credits. Fresh approval of the exact

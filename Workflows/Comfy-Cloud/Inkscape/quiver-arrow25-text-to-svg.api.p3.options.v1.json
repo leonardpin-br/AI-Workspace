@@ -1,5 +1,5 @@
 {
-  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/quiver-arrow25-text-to-svg.api.p3.v1.json",
+  "workflow": "$AI_WORKSPACE/Workflows/Comfy-Cloud/Inkscape/quiver-arrow25-text-to-svg.api.p3.v1.json",
   "prompt": {
     "node_id": "6",
     "input": "model.prompt"

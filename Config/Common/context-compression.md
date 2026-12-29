@@ -182,13 +182,13 @@ This document provides "just enough" context summaries for frequently performed 
 ## Core Concepts
 - Editor/save snapshots: `.workflow` files for manual Cloud UI import
 - API graphs: `.api` files for controlled submission via Comfy Cloud API
-- Execution state: Recorded in `Workflows/ComfyUI/manifest.v1.json`
+- Execution state: Recorded in `Workflows/Comfy-Cloud/manifest.v1.json`
 - No secrets allowed in any workflow file
 - Paid runs require explicit user approval
 
 ## Required Documents
-1. `Workflows/ComfyUI/manifest.v1.json` — Check execution state
-2. `Workflows/ComfyUI/Schema/README.md` — Filename/versioning rules
+1. `Workflows/Comfy-Cloud/manifest.v1.json` — Check execution state
+2. `Workflows/Comfy-Cloud/Schema/README.md` — Filename/versioning rules
 3. `Documentation/Architecture/comfy-cloud-integration.md` — Security patterns
 4. `Shared-Skills/professional-code/SKILL.md` — Coding standards
 

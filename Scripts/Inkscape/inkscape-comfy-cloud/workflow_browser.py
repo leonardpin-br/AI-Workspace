@@ -17,7 +17,7 @@ from cloud_workflows import SPECS_BY_ID, WorkflowAdapterError, prepare_workflow
 def local_entries(workspace: Path) -> list[dict[str, Any]]:
     """Load the exact supported vendored editor snapshots."""
     entries = []
-    root = workspace / "Workflows" / "ComfyUI" / "Inkscape"
+    root = workspace / "Workflows" / "Comfy-Cloud" / "Inkscape"
     for spec in SPECS_BY_ID.values():
         path = root / (spec.basename + ".workflow.v1.json")
         graph = json.loads(path.read_text(encoding="utf-8"))

@@ -118,15 +118,15 @@ This document provides quick reference for understanding what each key document 
 
 ## Workflow References (Load Only for Workflow Tasks)
 
-### `Workflows/ComfyUI/manifest.v1.json`
+### `Workflows/Comfy-Cloud/manifest.v1.json`
 **Contains:** Execution state for every workflow, SHA-256 hashes, approval status
 **Load when:** Creating/modifying workflows, checking workflow status
 **Key info:** Which workflows are ready, which have been executed, which are pending
 
-### `Workflows/ComfyUI/README.md` (27 lines)
-**Contains:** Workflow library navigation, file naming conventions, execution state locations
-**Load when:** Browsing workflow library, understanding workflow structure
-**Summary:** Editor/save snapshots in `.workflow`, API graphs in `.api`, state in manifest
+### `Workflows/Comfy-Cloud/README.md` (31 lines)
+**Contains:** Cloud workflow library navigation, file naming conventions, execution state locations
+**Load when:** Browsing the Cloud workflow library, understanding workflow structure
+**Summary:** Cloud editor/save snapshots in `.workflow`, Cloud API graphs in `.api`, state in manifest
 
 ### `Documentation/Architecture/comfy-cloud-integration.md` (117 lines)
 **Contains:** Cloud integration architecture, security patterns, async job handling
@@ -177,7 +177,7 @@ This document provides quick reference for understanding what each key document 
 |-----------|-----------|----------|-------|
 | **Plugin Development** | `professional-code` + `<app>-design` | `<app>/configuration.md` | GUI automation, other app skills |
 | **Visual Design** | `<app>-design` | `<app>/file-formats.md` | Benchmark data, architecture docs |
-| **Workflow Creation** | `professional-code` | `ComfyUI/manifest.v1.json` | Individual run records |
+| **Workflow Creation** | `professional-code` | `Comfy-Cloud/manifest.v1.json` | Individual run records |
 | **Simple Inspection** | Policy doc + `file-formats.md` | None | Skills, architecture docs |
 | **Agent Setup** | `Config/Agents/README.md` | `<agent>/persistent-instructions.md` | Workflow libraries, benchmarks |
 

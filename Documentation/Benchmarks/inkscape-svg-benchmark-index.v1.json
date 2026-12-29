@@ -57,8 +57,8 @@
     {
       "candidate": "api_nano_banana_pro_3_svg_layering",
       "execution": "initial-saved-cloud-output-structurally-visually-and-native-editing-reviewed",
-      "workflow": "../../Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.workflow.v1.json",
-      "api_workflow": "../../Workflows/ComfyUI/Inkscape/nano-banana3-svg-layering.api.v1.json",
+      "workflow": "../../Workflows/Comfy-Cloud/Inkscape/nano-banana3-svg-layering.workflow.v1.json",
+      "api_workflow": "../../Workflows/Comfy-Cloud/Inkscape/nano-banana3-svg-layering.api.v1.json",
       "canonical_sha256": "4496036d532f2b9242241a0d7c4d78db651ca1c031decc3e4c856d844fc15dcf",
       "cloud_workflow_id": "154b724a-0983-4ce0-9908-552c453a5814",
       "cloud_normalized_canonical_sha256": "921cf68352fa89dcb2785caaedd255ecc859b1178db5c5c0f1e705b4f26a1c6c",

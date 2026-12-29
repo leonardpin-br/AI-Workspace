@@ -247,7 +247,7 @@ When documents disagree:
 
 **Workflow Creation:**
 - Load: `professional-code` + workspace docs
-- Optional: `ComfyUI/manifest.v1.json`, architecture docs
+- Optional: `Comfy-Cloud/manifest.v1.json`, architecture docs
 - Avoid: Individual run records, benchmark data
 
 **Simple Tasks:**

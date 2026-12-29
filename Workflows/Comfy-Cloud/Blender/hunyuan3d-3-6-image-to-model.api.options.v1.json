@@ -1,5 +1,5 @@
 {
-  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Blender/hunyuan3d-3-6-image-to-model.api.v1.json",
+  "workflow": "$AI_WORKSPACE/Workflows/Comfy-Cloud/Blender/hunyuan3d-3-6-image-to-model.api.v1.json",
   "source_image": {
     "node_id": "2",
     "input": "image"

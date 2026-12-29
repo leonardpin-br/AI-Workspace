@@ -15,9 +15,9 @@ layered SVG is excluded because it requires an input image and is a separate evi
 
 | Candidate | Frozen P3 graph | Prompt input | Seed input |
 |---|---|---|---|
-| Recraft 4.1 | `Workflows/ComfyUI/Inkscape/recraft-v4-1-text-to-vector.api.p3.v1.json` | `13.prompt` | `13.seed` |
-| Quiver Arrow 2 | `Workflows/ComfyUI/Inkscape/quiver-arrow2-text-to-svg.api.p3.v1.json` | `6.model.prompt` | `6.model.seed` |
-| Quiver Arrow 2.5 | `Workflows/ComfyUI/Inkscape/quiver-arrow25-text-to-svg.api.p3.v1.json` | `6.model.prompt` | `6.model.seed` |
+| Recraft 4.1 | `Workflows/Comfy-Cloud/Inkscape/recraft-v4-1-text-to-vector.api.p3.v1.json` | `13.prompt` | `13.seed` |
+| Quiver Arrow 2 | `Workflows/Comfy-Cloud/Inkscape/quiver-arrow2-text-to-svg.api.p3.v1.json` | `6.model.prompt` | `6.model.seed` |
+| Quiver Arrow 2.5 | `Workflows/Comfy-Cloud/Inkscape/quiver-arrow25-text-to-svg.api.p3.v1.json` | `6.model.prompt` | `6.model.seed` |
 
 The P3 graphs are exact copies of the three owned, executed r00 Cloud graphs. They are distinct
 from the older local default artifacts. Only the brief prompt and replicate seed change. Recraft

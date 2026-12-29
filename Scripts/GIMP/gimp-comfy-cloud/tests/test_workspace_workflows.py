@@ -46,7 +46,7 @@ class WorkspaceCatalogTests(unittest.TestCase):
 
     def write_catalog(self, application: str, entries: list[dict]) -> Path:
         """Write one manifest and a matching valid API graph."""
-        directory = self.workspace / "Workflows" / "ComfyUI" / application
+        directory = self.workspace / "Workflows" / "Comfy-Cloud" / application
         directory.mkdir(parents=True)
         (directory / "local.json").write_text(json.dumps(WORKFLOW), encoding="utf-8")
         manifest = {"schema_version": 1, "workflows": entries}
@@ -97,7 +97,7 @@ class WorkspaceCatalogTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(load_workspace_workflow_catalog(), ())
         self.assertEqual(load_workspace_workflow_catalog(self.workspace), ())
-        (self.workspace / "Workflows" / "ComfyUI" / "GIMP").mkdir(parents=True)
+        (self.workspace / "Workflows" / "Comfy-Cloud" / "GIMP").mkdir(parents=True)
         self.assertEqual(load_workspace_workflow_catalog(self.workspace), ())
 
     def test_invalid_manifest_and_entries_are_rejected(self) -> None:

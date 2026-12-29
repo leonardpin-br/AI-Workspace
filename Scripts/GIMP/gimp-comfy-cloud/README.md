@@ -233,7 +233,7 @@ remain available. There is no automatic refresh or retry loop.
 
 ### Workspace-local reusable catalog
 
-The optional workspace catalog root is `$AI_WORKSPACE/Workflows/ComfyUI` in the
+The optional workspace catalog root is `$AI_WORKSPACE/Workflows/Comfy-Cloud` in the
 **GIMP process environment**, which is not necessarily the agent or terminal
 environment. Missing `AI_WORKSPACE`, missing directories, or missing manifests simply
 leave the workspace groups empty. An existing malformed catalog is reported and its
@@ -243,7 +243,7 @@ unchanged. Local loading performs no network request, Cloud upload, or job submi
 The directory contract is:
 
 ```text
-Workflows/ComfyUI/
+Workflows/Comfy-Cloud/
 ├── GIMP/
 │   ├── workflows.json       # application-specific manifest
 │   └── example.json
@@ -305,7 +305,7 @@ conversion, or guaranteed execution.
 
 The three exact `gimp-krita-*.workflow.v1.json` snapshots are supported by the
 template-specific `modern_workflows.py` adapter and listed in
-`Workflows/ComfyUI/GIMP/workflows.json`. They work both from the workspace catalog and
+`Workflows/Comfy-Cloud/GIMP/workflows.json`. They work both from the workspace catalog and
 through explicit Cloud Refresh. Separate exact canonical fingerprints allowlist the
 vendored documents and the observed Cloud-normalized representations, whose node/link
 ordering and UI metadata differ. Semantic edits or different resaves can require a new

@@ -116,6 +116,6 @@ per-job approximations. No per-job USD value should be described as invoice-exac
 - FLUX 3 Image Klein: https://blog.comfy.org/p/flux-3-image-klein-in-comfyui-56b
 - Pricing (check immediately before authorization): https://comfy.org/pricing
 - Workflow/model hub: https://comfy.org/hub/
-- Current snapshot sources: `api_recraft_v4_1_text_to_vector`, `api_quiver_arrow2_text_to_svg`, and `api_hunyuan3d_3_6_image_to_model` under `Workflows/ComfyUI/`.
+- Current snapshot sources: `api_recraft_v4_1_text_to_vector`, `api_quiver_arrow2_text_to_svg`, and `api_hunyuan3d_3_6_image_to_model` under `Workflows/Comfy-Cloud/`.
 
 **Research note:** Brave Search confirmed the Recraft official result on 2026-12-24; concurrent Brave queries for the other pages were rate-limited. Those supplied official URLs were then retrieved successfully with `curl`. Catalog statements above come from read-only Comfy discovery and downloaded official template JSON, not paid execution.

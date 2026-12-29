@@ -726,7 +726,7 @@ def load_workspace_workflow_catalog(
         if not workspace_value:
             return ()
         workspace = Path(workspace_value).expanduser().resolve()
-    catalog_root = workspace / "Workflows" / "ComfyUI"
+    catalog_root = workspace / "Workflows" / "Comfy-Cloud"
     if not catalog_root.is_dir():
         return ()
 

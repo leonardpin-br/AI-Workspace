@@ -42,7 +42,7 @@ updated: YYYY-MM-DD
 
 Metadata is declarative navigation, not proof of correctness or completion. Do not mass-assign statuses by filename or guess the status of historical evidence. Superseded documents should identify their replacement in prose or metadata.
 
-Structured state remains authoritative in its own scope: for example, `Workflows/ComfyUI/manifest.v1.json` records per-workflow execution, while `Config/Common/workspace.yaml` defines canonical paths. Markdown summaries must not contradict those records.
+Structured state remains authoritative in its own scope: for example, `Workflows/Comfy-Cloud/manifest.v1.json` records per-workflow execution, while `Config/Common/workspace.yaml` defines canonical paths. Markdown summaries must not contradict those records.
 
 ## Benchmark selection
 

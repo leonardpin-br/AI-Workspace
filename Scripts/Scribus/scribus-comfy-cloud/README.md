@@ -103,7 +103,7 @@ creating `.options.json`. Cloud model availability and pricing remain authoritat
 A ready-to-select, independently authored API graph and companion are available at:
 
 ```text
-$AI_WORKSPACE/Workflows/ComfyUI/Scribus/
+$AI_WORKSPACE/Workflows/Comfy-Cloud/Scribus/
 ├── nano-banana-3-text-to-image.api.v1.json
 └── nano-banana-3-text-to-image.api.options.v1.json
 ```

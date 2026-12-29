@@ -1,5 +1,5 @@
 {
-  "workflow": "$AI_WORKSPACE/Workflows/ComfyUI/Inkscape/recraft-v4-1-text-to-vector.api.v1.json",
+  "workflow": "$AI_WORKSPACE/Workflows/Comfy-Cloud/Inkscape/recraft-v4-1-text-to-vector.api.v1.json",
   "prompt": {
     "node_id": "13",
     "input": "prompt"

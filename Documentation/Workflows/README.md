@@ -14,7 +14,7 @@ These plans govern local-first adoption of Comfy Cloud assets. They are developm
    - [Inkscape](inkscape-development-implementation-plan.md)
    - [Blender](blender-development-implementation-plan.md)
    - [Scribus](scribus-development-implementation-plan.md)
-6. [Versioned workflow library](../../Workflows/ComfyUI/README.md) and [schema/manifest rules](../../Workflows/ComfyUI/Schema/README.md)
+6. [Versioned workflow library](../../Workflows/Comfy-Cloud/README.md) and [schema/manifest rules](../../Workflows/Comfy-Cloud/Schema/README.md)
 
 The development roadmap coordinates implementation work; the application plans below retain their own P0–P4 acceptance gates. A roadmap phase or completed client refactor does not by itself complete an application's generation, native-handoff, or benchmark milestone.
 

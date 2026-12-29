@@ -29,7 +29,7 @@ from workflows import (  # noqa: E402
     workflow_from_cloud_document,
 )
 
-WORKFLOW_DIR = WORKSPACE / "Workflows" / "ComfyUI" / "GIMP"
+WORKFLOW_DIR = WORKSPACE / "Workflows" / "Comfy-Cloud" / "GIMP"
 TEXT_FILE = WORKFLOW_DIR / "gimp-krita-flux3-klein-text-to-image.workflow.v1.json"
 IMAGE_FILE = WORKFLOW_DIR / "gimp-krita-flux3-klein-image-to-image.workflow.v1.json"
 INPAINT_FILE = WORKFLOW_DIR / "gimp-krita-flux1-fill-inpainting.workflow.v1.json"

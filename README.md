@@ -1,15 +1,17 @@
 # AI Design Workspace
 
-Local-first workspace for editable design projects, reviewed exports, and versioned AI workflow references. Native application documents remain the source of truth; generated assets do not overwrite them by default. The library distinguishes manual-UI editor/save snapshots (`.workflow`) from controlled-submission API graphs (`.api`). Execution state is recorded per item in the manifest; the library contains both completed and unexecuted workflows.
+Local-first workspace for editable design projects, reviewed exports, and versioned AI workflow references. Native application documents remain the source of truth; generated assets do not overwrite them by default. Separate libraries distinguish Comfy Cloud graphs from local ComfyUI graphs. The Cloud library also distinguishes manual-UI editor/save snapshots (`.workflow`) from controlled-submission API graphs (`.api`); its manifest records per-item execution state.
 
 Start with the [workspace knowledge map](Home.md) for task-oriented navigation and document authority.
 
 ## Discover workflows and integration guidance
 
 - [Documentation guide](Documentation/README.md) — reading order, authority classifications, metadata convention, and benchmark selection.
-- [ComfyUI workflow library](Workflows/ComfyUI/README.md) — official editor/save snapshots for manual Cloud UI import plus separately inventoried API graphs; consult the manifest for each item's execution state.
-- [Workflow schemas and manifest](Workflows/ComfyUI/Schema/README.md) — versioned filenames, companion options, provenance, validation, and no-secrets contract.
-- [Library manifest](Workflows/ComfyUI/manifest.v1.json) — workflow inventory, SHA-256 digests, and execution state.
+- [Workflow libraries](Workflows/README.md) — backend-specific organization and compatibility boundary.
+- [Comfy Cloud workflow library](Workflows/Comfy-Cloud/README.md) — official editor/save snapshots for manual Cloud UI import plus separately inventoried Cloud API graphs; consult the manifest for each item's execution state.
+- [ComfyUI Local library](Workflows/ComfyUI-Local/README.md) — separately reviewed and validated local graphs; no local model workflows are currently cataloged.
+- [Workflow schemas and manifest](Workflows/Comfy-Cloud/Schema/README.md) — versioned filenames, companion options, provenance, validation, and no-secrets contract.
+- [Library manifest](Workflows/Comfy-Cloud/manifest.v1.json) — workflow inventory, SHA-256 digests, and execution state.
 - [Comfy Cloud integration architecture](Documentation/Architecture/comfy-cloud-integration.md) — orchestration, adapters, security, async jobs, provenance, and local-first handoffs.
 - [Model-selection guideline](Documentation/Guidelines/comfy-cloud-model-selection.md) — catalog checkpoint, critical recommendations, task matrix, and benchmark criteria.
 - [Cross-application development plans](Documentation/Workflows/README.md) — phased priorities, milestones, and acceptance tests for GIMP, Krita, Inkscape, Blender, and Scribus.

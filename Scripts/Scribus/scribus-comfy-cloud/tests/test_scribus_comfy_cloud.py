@@ -143,7 +143,7 @@ class ConfigurationTests(unittest.TestCase):
         workflow_path = (
             workspace
             / "Workflows"
-            / "ComfyUI"
+            / "Comfy-Cloud"
             / "Scribus"
             / "nano-banana-3-text-to-image.api.v1.json"
         )
