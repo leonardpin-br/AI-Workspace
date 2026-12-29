@@ -1,8 +1,8 @@
 extensions:
-  comfy-mcp:
+  comfy-mcp-cloud:
     enabled: true
     type: streamable_http
-    name: comfy-mcp
+    name: Comfy MCP Cloud
     description: Connect Goose to Comfy Cloud workspace through Comfy MCP
     uri: https://cloud.comfy.org/mcp
     envs: {}
@@ -12,6 +12,19 @@ extensions:
       X-API-Key: ${COMFY_API_KEY}
     timeout: 300
     socket: null
+    bundled: null
+  comfy-mcp-local:
+    enabled: true
+    type: stdio
+    name: Comfy MCP Local
+    description: Connect Goose to the local ComfyUI workspace through Comfy MCP
+    cmd: /home/john/.pyenv/versions/3.13.15/bin/comfy-mcp
+    args: []
+    envs:
+      COMFY_BIN: /home/john/.pyenv/versions/3.13.15/bin/comfy
+    env_keys: []
+    timeout: 300
+    cwd: /home/john/AI-Workspace
     bundled: null
   computercontroller:
     enabled: true
