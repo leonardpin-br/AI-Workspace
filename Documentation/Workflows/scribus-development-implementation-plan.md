@@ -2,6 +2,8 @@
 
 **Goal:** use approved generated images and vectors as linked publication assets while preserving the `.sla`, typography, and prepress controls.
 
+The [development roadmap](../Development/development-plan.md) proposes a future Scribus plugin using the shared client. That plugin and local-backend support remain unimplemented. P0/P1 asset-placement and review work can proceed through supported Scribus MCP/Scripter and manual Cloud handoffs without waiting for client consolidation; later automation must preserve the acceptance gates below.
+
 ## Development priorities
 
 - **P0:** Define approved asset folders, link versus embed policy, effective-resolution targets, color/font handling, and page/frame identification. Comfy generates assets, not publication layout decisions.

@@ -1,7 +1,7 @@
 # Comfy Cloud integration architecture
 
 **Status:** local-first reference architecture  
-**Reviewed:** 2026-12-25
+**Reviewed:** 2026-12-25; development interfaces cross-linked 2026-12-29
 **Scope:** orchestration and asset handoff; not a replacement for native GIMP, Krita, Inkscape, Blender, or Scribus projects.
 
 ## 1. Responsibilities and boundaries
@@ -36,6 +36,18 @@ Keep provider-specific behavior behind one small client contract:
 | Status | Track queued/running/terminal states; distinguish completion from output availability. |
 | Retrieval | Download only after terminal success, verify nonempty files, and record output identifiers and hashes. |
 | Provenance | Persist model/template, workflow version, settings, input lineage, job state, and output hashes. |
+
+### Planned backend and client boundaries
+
+The current application integrations use Cloud-specific clients. The [development roadmap](../Development/README.md) proposes consolidating GIMP behind the shared client and then adding local ComfyUI support; neither migration nor local execution is established by this architecture statement.
+
+Keep three interfaces distinct:
+
+- **Application client:** preserves each plugin's existing workflow preparation, upload, asynchronous-job, output, error, and provenance behavior. A GIMP compatibility wrapper must be validated against the existing client before its implementation is retired. See [GIMP client migration](../Development/gimp-client-migration.md).
+- **Execution backend:** Cloud and local ComfyUI expose different capabilities and must not be presented as interchangeable merely because both accept API-format graphs. Backend-specific discovery, conversion, input staging, job/history lookup, output retrieval, cancellation, and errors require explicit adapters and tests. Configuration selects a backend; it never silently falls back to paid Cloud execution after a local failure. See [local client integration](../Development/local-comfyui-integration.md).
+- **Agent MCP connections:** hosted Comfy Cloud MCP and local ComfyUI MCP are separate control-plane connections with separate names and credentials. The latest [dual-MCP configuration proposal](../Development/MCP-Local-ComfyUI-Configuration.md) supersedes the earlier need to build a custom server, but remains proposed configuration until installation, discovery, and a controlled local run are verified. MCP access does not migrate application plugins or share their client state automatically.
+
+For local execution, bind workflows to discovered local models/nodes and record the server/version/hardware route. A hosted partner-node graph cannot be executed locally as the same candidate. Local and hosted results belong to separate, explicitly versioned comparison tracks.
 
 Adapters translate interchange assets into safe application operations:
 

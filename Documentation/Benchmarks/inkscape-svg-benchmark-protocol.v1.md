@@ -17,6 +17,8 @@ The no-spend controlled-comparison proposal is now prepared in
 replicates, and current estimate ranges in `inkscape-svg-p3-controlled-comparison-manifest.v1.json`.
 This preparation does not complete P3 or authorize any paid run.
 
+The frozen controlled comparison is a **hosted Cloud/API track**. The [local testing plan](../Development/local-testing-infrastructure.md) may create a separate local/open-weight track after hardware, nodes, models, and graphs are discovered and validated. It must not substitute local models into the hosted run cells or claim equivalent candidates, costs, latency, or reproducibility. Reuse prompts and offline/review procedures only where the new versioned protocol says they are comparable.
+
 For each run, record before execution:
 
 - stable brief ID, exact prompt and SHA-256, negative prompt where supported;

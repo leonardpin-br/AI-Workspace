@@ -6,6 +6,8 @@
 **Machine-readable manifest:** `inkscape-svg-p3-controlled-comparison-manifest.v1.json`  
 **Frozen prompt suite:** `inkscape-svg-p3-prompt-suite.v1.json`
 
+**Execution track:** hosted Comfy Cloud partner APIs. The later [local testing plan](../Development/local-testing-infrastructure.md) does not convert these graphs or candidates into local/open-weight equivalents. Any local feasibility study requires separately discovered models, versioned local graphs, and a new proposal; it must not alter this proposal's estimates, hashes, run cells, or approval scope.
+
 ## Controlled scope
 
 Compare the direct text-to-SVG candidates below across all ten protocol briefs. Nano Banana 3

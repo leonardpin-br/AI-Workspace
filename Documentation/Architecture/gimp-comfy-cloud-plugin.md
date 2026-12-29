@@ -37,6 +37,14 @@ The implementation is independent of AI agent platforms and MCP clients. Its run
 dependencies are GIMP 3 with Python and GTK support, a Comfy Cloud account, and the
 Python standard library.
 
+"Workspace-local" above means workflow JSON files stored in the workspace; it does not
+mean execution on a local ComfyUI server. The current `comfy_cloud.py` remains the
+implemented GIMP client. The [GIMP client migration plan](../Development/gimp-client-migration.md)
+proposes a compatibility wrapper around `Scripts/Common/comfy-cloud-client/`, and the
+[local integration plan](../Development/local-comfyui-integration.md) separately proposes
+local-server execution. Both are future work: no shared-client migration or local ComfyUI
+runtime capability is claimed by this document.
+
 ## 3. Source Layout
 
 The authoritative source directory is:

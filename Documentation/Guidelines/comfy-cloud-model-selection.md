@@ -53,6 +53,18 @@ Nano Banana 3 layered SVG is vendored with exact graph/adapter/upload tests. A s
 
 Report median and worst-case results, failure counts, and reviewer disagreement. Promote a model only when it passes task-specific hard gates: no embedded raster masquerading as SVG, no unapproved source overwrite, no missing required 3D textures, and no unacceptable confidential-data exposure. Re-run a small regression set when the provider or template revision changes.
 
+## Local execution and comparison tracks
+
+The [local testing plan](../Development/local-testing-infrastructure.md) is an infrastructure proposal, not evidence that the Cloud benchmark candidates are available locally or that local execution will reduce cost by a fixed percentage. Before any local evaluation:
+
+1. Discover the actual server, hardware, installed nodes, and model files. Select a current local template that supports the task; do not submit a hosted partner-node graph to local ComfyUI.
+2. Freeze a separate local graph, exact model revision/hash, controls, prompts, inputs, and software/hardware route. A local model with a similar name is not the same candidate as a hosted API model.
+3. Run a small feasibility pilot, then measure latency, failures, memory limits, output quality, energy where practical, setup/maintenance effort, and amortized hardware cost. Replace illustrative savings estimates with observed evidence.
+4. Preserve the hosted protocol and existing run records unchanged. Report local/open-weight and hosted/API candidates in separate tracks unless a new versioned protocol explicitly defines a valid cross-track comparison.
+5. Reuse deterministic offline structural, rendered, native-editability, blind-review, and acceptance procedures where applicable. Local execution removes neither spending controls for any paid fallback nor the requirement for human review.
+
+For Goose, use the separately named local MCP connection proposed in [the dual-MCP configuration](../Development/MCP-Local-ComfyUI-Configuration.md) only after verifying its installed tool surface. Agent access through MCP and plugin access through the shared application client are independent implementation paths.
+
 ## Benchmark economics and credit conversion
 
 Use **credits as the primary per-run and cost-per-accepted-result unit**. Retrieve owned job

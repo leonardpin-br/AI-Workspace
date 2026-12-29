@@ -2,6 +2,8 @@
 
 **Goal:** provide a file-based, local-first raster and paint handoff while Krita automation capability is established; do not assume a Krita MCP server exists.
 
+The [development roadmap](../Development/development-plan.md) lists a possible future fork using the shared client; it does not establish a usable Krita plugin or automation interface. Keep P0 capability discovery and the manual/file-based fallback independent of that proposed migration. Any local execution route requires separately supported local models and graphs.
+
 ## Development priorities
 
 - **P0:** Confirm installed Krita version, available scripting/plugin interfaces, `.kra` preservation rules, color management, and safe manual import steps.

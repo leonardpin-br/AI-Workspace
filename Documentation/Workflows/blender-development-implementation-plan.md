@@ -2,6 +2,8 @@
 
 **Goal:** turn authorized Hunyuan3D or other generated assets into inspected, editable `.blend` content without treating a generated mesh as production-ready by default.
 
+The [development roadmap](../Development/development-plan.md) places shared-client integration in the future plugin phase. It is not a prerequisite for P0 inventory or the controlled P1 manual pilot, and no Blender plugin, shared-client migration, or local execution is claimed here. Select a local/open-weight 3D route separately if local evaluation is later approved; hosted Hunyuan3D partner graphs are not local equivalents.
+
 ## Development priorities
 
 - **P0:** Pin the Hunyuan3D 3.6 image-to-model editor/save snapshot; record that its demo input is not locally bundled. Define unit scale, facing, collection naming, texture handling, and mesh-health gates.

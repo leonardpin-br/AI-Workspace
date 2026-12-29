@@ -6,10 +6,11 @@ This guide identifies the purpose and authority of workspace documentation. It i
 
 1. Start with the root [knowledge map](../Home.md).
 2. Read only the policies and application skills relevant to the task.
-3. Use [Architecture](Architecture/) for implemented or proposed system design, checking each document's stated scope.
-4. Use [Workflows](Workflows/README.md) for development plans, milestones, and acceptance gates.
-5. Use [Guidelines](Guidelines/) for current evaluation and selection guidance.
-6. Use [Benchmarks](Benchmarks/) for protocols, proposals, run records, reviews, and evidence. Do not treat every file in this directory as an accepted result.
+3. Use [Development](Development/README.md) for the current cross-project roadmap and its dated implementation proposals. Check individual document dates and statuses; a newer configuration proposal may refine an earlier roadmap without proving implementation.
+4. Use [Architecture](Architecture/) for implemented or proposed system design, checking each document's stated scope.
+5. Use [Workflows](Workflows/README.md) for application milestones, implementation handoffs, and acceptance gates.
+6. Use [Guidelines](Guidelines/) for current evaluation and selection guidance.
+7. Use [Benchmarks](Benchmarks/) for protocols, proposals, run records, reviews, and evidence. Do not treat every file in this directory as an accepted result.
 
 ## Authority classifications
 
@@ -50,6 +51,7 @@ Prefer the applicable versioned protocol and reusable methodology. Treat proposa
 ## Maintenance
 
 - Keep summaries consistent with structured manifests.
+- Keep the [development roadmap](Development/README.md) linked from architecture, workflow, guideline, and benchmark documents when it changes their future scope. Do not mark planned client migration, local execution, or local benchmarking as implemented without code and validation evidence.
 - Link related documents instead of duplicating their content.
 - Record meaningful status changes and superseding documents.
 - Preserve run evidence and historical records; do not rewrite them into apparent current policies.

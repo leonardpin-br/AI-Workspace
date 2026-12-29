@@ -12,6 +12,16 @@
 | M5 Model evaluation | Paired task benchmarks and cost-per-accepted-result | Scored report with failures and recommendations | P3 |
 | M6 Production presets | Approved versioned presets, rollback, change review | Regression pass and signed-off release note | P4 |
 
+## Coordinated implementation workstreams
+
+The [cross-project development roadmap](../Development/README.md) adds three enabling workstreams without changing the M0–M6 evidence gates above:
+
+1. **Client consolidation:** analyze the existing GIMP and shared Cloud clients before introducing a compatibility wrapper. Preserve each plugin's supported behavior and tests; migration is not complete merely because a wrapper file exists. See [GIMP client migration](../Development/gimp-client-migration.md).
+2. **Local ComfyUI support:** design and test Cloud/local transport as separate backend contracts. Do not assume identical workflow conversion, upload, job, history, output, authentication, or error behavior. Cloud remains the supported execution path until local integration is implemented and validated. See [local client integration](../Development/local-comfyui-integration.md).
+3. **Agent access and local evaluation:** keep the hosted Cloud MCP and local ComfyUI MCP as separately named connections when both are configured; the current [dual-MCP configuration](../Development/MCP-Local-ComfyUI-Configuration.md) is a proposal until its installed configuration and tool behavior are verified. Local model testing requires compatible local graphs and models, not reuse of hosted partner-node graphs. See [local testing infrastructure](../Development/local-testing-infrastructure.md).
+
+These workstreams can proceed in parallel with application P0 safety work. Client consolidation precedes shared local-client migration; agent MCP access is independent of plugin-client migration. Neither workstream waives explicit paid-run approval, source preservation, native review, or benchmark controls.
+
 ## Shared implementation sequence
 
 1. Resolve `AI_WORKSPACE`; never infer it from a process working directory.

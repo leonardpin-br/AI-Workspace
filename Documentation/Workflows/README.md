@@ -4,16 +4,19 @@ These plans govern local-first adoption of Comfy Cloud assets. They are developm
 
 ## Reading order
 
-1. [Shared roadmap, milestones, and acceptance gates](shared-roadmap.md)
-2. [Comfy Cloud integration architecture](../Architecture/comfy-cloud-integration.md)
-3. [Model selection and benchmark policy](../Guidelines/comfy-cloud-model-selection.md)
-4. Application plans:
+1. [Cross-project development roadmap](../Development/README.md) for current priorities, client consolidation, local execution, and testing-infrastructure plans
+2. [Shared roadmap, milestones, and acceptance gates](shared-roadmap.md)
+3. [Comfy Cloud integration architecture](../Architecture/comfy-cloud-integration.md)
+4. [Model selection and benchmark policy](../Guidelines/comfy-cloud-model-selection.md)
+5. Application plans:
    - [GIMP](gimp-development-implementation-plan.md)
    - [Krita](krita-development-implementation-plan.md)
    - [Inkscape](inkscape-development-implementation-plan.md)
    - [Blender](blender-development-implementation-plan.md)
    - [Scribus](scribus-development-implementation-plan.md)
-5. [Versioned workflow library](../../Workflows/ComfyUI/README.md) and [schema/manifest rules](../../Workflows/ComfyUI/Schema/README.md)
+6. [Versioned workflow library](../../Workflows/ComfyUI/README.md) and [schema/manifest rules](../../Workflows/ComfyUI/Schema/README.md)
+
+The development roadmap coordinates implementation work; the application plans below retain their own P0–P4 acceptance gates. A roadmap phase or completed client refactor does not by itself complete an application's generation, native-handoff, or benchmark milestone.
 
 ## Common phased priorities
 
