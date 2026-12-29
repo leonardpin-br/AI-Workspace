@@ -38,12 +38,12 @@ dependencies are GIMP 3 with Python and GTK support, a Comfy Cloud account, and 
 Python standard library.
 
 "Workspace-local" above means workflow JSON files stored in the workspace; it does not
-mean execution on a local ComfyUI server. The current `comfy_cloud.py` remains the
-implemented GIMP client. The [GIMP client migration plan](../Development/gimp-client-migration.md)
-proposes a compatibility wrapper around `Scripts/Common/comfy-cloud-client/`, and the
+mean execution on a local ComfyUI server. The current `comfy_cloud.py` is the implemented
+GIMP public compatibility adapter over the canonical shared client in
+`Scripts/Common/comfy-cloud-client/`. The [GIMP client migration record](../Development/gimp-client-migration.md)
+documents its completed Refresh and Cloud text-to-image acceptance. The
 [local integration plan](../Development/local-comfyui-integration.md) separately proposes
-local-server execution. Both are future work: no shared-client migration or local ComfyUI
-runtime capability is claimed by this document.
+local-server execution; no GIMP local ComfyUI runtime adapter is implemented or claimed.
 
 ## 3. Source Layout
 
@@ -54,7 +54,9 @@ The authoritative source directory is:
 | File | Responsibility |
 | --- | --- |
 | `gimp-comfy-cloud.py` | GIMP procedure registration, GTK dialog, thread coordination, and image import |
-| `comfy_cloud.py` | Workflow preparation, PNG upload, HTTPS transport, job polling, output extraction, and PNG validation |
+| `comfy_cloud.py` | Public compatibility adapter: workflow preparation, upload ordering, progress/provenance mapping, output selection, and GIMP PNG policy; delegates Cloud transport/jobs to shared code |
+| `comfy_cloud_shared.py` | Package-local byte-for-byte copy of the canonical shared Cloud client; development source falls back to `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py` when absent |
+| `tests/test_package_comfy_cloud.py` | Archive manifest/path/source identity, exclusive output, canonical shared-runtime identity, and isolated-import tests |
 | `workflows.py` | Bundled/workspace catalog loading, legacy editor-to-API conversion, modern/legacy dispatch, remote validation, source/version metadata, workflow definitions, and generation defaults |
 | `modern_workflows.py` | Exact-snapshot recognition and template-specific conversion/preparation for the three vendored FLUX editor workflows |
 | `history.py` | Immutable job/workflow/source/output metadata and bounded newest-first in-memory PNG retention |
@@ -72,12 +74,21 @@ The authoritative source directory is:
 | `README.md` | Installation, configuration, privacy, usage, and testing instructions |
 
 `Scripts/GIMP/package_comfy_cloud.py` builds the installable archive from an explicit
-manifest. It uses only the Python standard library, requires `AI_WORKSPACE`, refuses to
-overwrite an existing ZIP, records the main plugin's executable mode, and excludes tests,
-caches, credentials, account data, generated images, and session history. Its output is
-`Exports/GIMP/gimp-comfy-cloud.zip`, containing one `gimp-comfy-cloud` folder with the
-runtime modules, workflow catalog, both graphs, and README. `PACKAGE_FILES` includes
-`modern_workflows.py` and `native_results.py`. The previously built ZIPs were not rebuilt or overwritten. The
+source-to-destination manifest. It maps the canonical
+`Scripts/Common/comfy-cloud-client/comfy_cloud_client.py` to package-local
+`comfy_cloud_shared.py` byte-for-byte, alongside the GIMP adapter and other runtime files. It
+uses only the Python standard library, requires `AI_WORKSPACE`, refuses to overwrite an existing
+ZIP, records the main plugin's executable mode, and excludes tests, caches, credentials, account
+data, generated images, and session history. The migration archive target is
+`Exports/GIMP/gimp-comfy-cloud-shared-client.v1.zip`, containing one `gimp-comfy-cloud` folder
+with eleven runtime/documentation files. `PACKAGE_FILES` includes `modern_workflows.py`,
+`native_results.py`, and `comfy_cloud_shared.py`. Earlier ZIPs were not rebuilt or overwritten.
+The completed migration package is
+`Exports/GIMP/gimp-comfy-cloud-shared-client.v1.zip` (61,627 bytes; SHA-256
+`d5d988ee07e97188f91cf2d8b3d7fc776505f311997d2f6526cada7de43edc8c`). Independent verification
+confirmed its exact 11-file manifest, safe relative paths, ZIP integrity, byte identity for every
+source, canonical shared-runtime identity, stored 0755 main plugin mode, and isolated extracted
+adapter import using only the packaged shared runtime with `AI_WORKSPACE` removed. The
 completed P1 package is `Exports/GIMP/gimp-comfy-cloud-p1-complete.v1.zip` (46,506 bytes;
 SHA-256 `dd2d0d0808b8cbb28b576e4e6469a25a78834dc1fc5ce3e4ceeb1132db6ccdca`). Its
 exact nine-file manifest, ZIP integrity, safe paths, source byte identity, included P1
@@ -154,17 +165,22 @@ explicit Insert selected result button. History controls are disabled during gen
 and Refresh. Selecting an entry does not alter prompts, sampler controls, or the document.
 Closing the dialog invokes a destroy handler that releases all retained entries.
 
-### 4.3 Cloud client
+### 4.3 Cloud client and shared-runtime boundary
 
-`ComfyCloudClient` is independent of GIMP and GTK. It reads the UUID-keyed saved Cloud
-library, retrieves and validates compatible saved graphs, optionally uploads one source
-PNG and then one mask PNG through multipart `POST /api/upload/image`, performs one workflow
-submission,
-polls the corresponding job, optionally requests its cancellation once, extracts the first
-output filename, and downloads one PNG. Library listing reads at most five 100-record pages
-and reports truncation. Individual content or conversion failures skip only that workflow;
-listing transport failure aborts that refresh. None of these library operations submits a job.
-The converter import is local to the loading method to avoid a module-import cycle.
+`ComfyCloudClient` remains independent of GIMP and GTK and retains its public adapter API. It
+constructs the canonical shared `ComfyCloudClient` and delegates saved-library transport,
+in-memory upload, single-attempt submission, polling, cancellation, and bounded output-byte
+retrieval. Its `_opener` compatibility property aliases the actual shared transport. GIMP code
+still owns saved-document conversion, source-then-mask ordering, 50 MiB PNG signature/size
+checks, progress strings, first-output selection, exact hashes, and `GenerationResult`.
+Package-local `comfy_cloud_shared.py` is the normal installed runtime; only source-tree
+development falls back to the canonical file relative to the adapter's resolved `__file__`.
+
+The adapter reads the UUID-keyed saved Cloud library and retrieves and validates compatible
+saved graphs through shared calls. Library listing reads at most five 100-record pages and
+reports truncation. Individual content or conversion failures skip only that workflow; listing
+transport failure aborts that refresh. None of these library operations submits a job. The
+converter import is local to the loading method to avoid a module-import cycle.
 
 Cancellation uses the
 job-specific Comfy API v2 operation with bearer authentication; a successful request
@@ -506,7 +522,36 @@ repair or layer recreation is attempted.
 
 ## 10. Validation Status
 
-The following checks have been completed:
+### Shared-client migration acceptance (2026-12-29)
+
+- All 110 GIMP offline tests and 43 shared/local tests passed. The GIMP total includes 37
+  adapter tests and three package tests for exact manifest/path/source identity,
+  non-overwriting output, canonical shared bytes, and isolated extracted import without
+  `AI_WORKSPACE`.
+- GIMP successfully imported the installed adapter from its configured GIMP 3.2 plug-ins path.
+  With no packaged module in that source-linked installation, the adapter loaded the canonical
+  shared source as `comfy_cloud_shared`; the constructed client used that shared runtime.
+- An installed-adapter `load_saved_workflows()` call returned three compatible workflows,
+  skipped seven records, and reported no truncation. After restarting GIMP, the user clicked the
+  actual Refresh button and confirmed it worked. An earlier failed programmatic button attempt
+  is not counted as successful control evidence.
+- The user separately authorized and ran saved Cloud workflow
+  `gimp-krita-flux3-klein-text-to-image.workflow.v1`. Job
+  `fb7f3b7e-9f81-471c-bc92-09553bd4176e` completed. GIMP created one job-linked 512×512 layer in
+  a new unsaved image and attached canonical provenance with workflow SHA-256
+  `59484b7ef7bc0b32f007b103f2e1cfa6706c634968bc09f2ddc004f73068a1b8` and output SHA-256
+  `17c0c1f2da2c98dd0248b77e5143d6397aff82b01cc62d56fdd394a0b7c52a48`. A separate read-only
+  shared-client job query returned `completed` and matched the output descriptor, including the
+  output filename, `image/png`, 244,825 bytes, and 512×512 metadata. Source/mask hashes were null
+  as expected for text-to-image.
+- Live migration acceptance is therefore complete for Refresh and Cloud text-to-image. No new
+  live image-to-image/inpainting run, real remote-cancellation test, or pre-existing-source-XCF
+  preservation test was performed; those behaviors are not inferred from this run. The local
+  model-free smoke test remains separate backend plumbing evidence.
+
+### Earlier validation records
+
+The following historical checks remain in their recorded scope:
 
 - Eighty-five offline unit tests pass, including the 1920 × 1080 image-edit
   source-resolution and exact-output-size regressions and workspace-local catalog loading,

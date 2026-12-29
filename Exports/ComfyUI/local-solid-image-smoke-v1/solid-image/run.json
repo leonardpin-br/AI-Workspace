@@ -1,0 +1,19 @@
+{
+  "base_url": "http://127.0.0.1:8188",
+  "completed_at": "2026-12-29T15:06:48.273632Z",
+  "error": null,
+  "job_id": "7b8dc53a-718e-4304-a432-8fc99d72c183",
+  "outputs": [
+    {
+      "bytes": 489,
+      "path": "solid-image/outputs/AIWorkspaceLocalSmoke_00001.png",
+      "sha256": "003d06aae50780da5e94ecbb6da5e74abb5c8a8e53684cc4ee6cc457ba9edc29"
+    }
+  ],
+  "started_at": "2026-12-29T15:06:47.263733Z",
+  "status": "succeeded",
+  "suite_id": "local-solid-image-smoke-v1",
+  "test_id": "solid-image",
+  "workflow": "local-solid-image.api.v1.json",
+  "workflow_sha256": "c808f613d4270f2eff3a4d260b3b479df8572554ecdb4ead6b0c4003f48b60cd"
+}

@@ -3,7 +3,7 @@
 **Document Type:** Plan
 **Status:** Active
 **Created:** 2026-12-28
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-29
 **Author:** Workspace Developer
 
 ---
@@ -21,14 +21,14 @@ This document outlines the development roadmap for the AI Design Workspace, focu
 
 ---
 
-## 1. Current State (2026-12-28)
+## 1. Current State (2026-12-29)
 
 ### 1.1 Active Plugins
 
 | Application | Plugin Location | Status | Client | Notes |
 |-------------|-----------------|--------|--------|-------|
 | Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Shared (planned) | Primary focus |
-| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Own (migrating) | Migrating to shared |
+| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Shared adapter | Migration complete; Refresh and Cloud text-to-image verified |
 | Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | TBD | Fork/adapt existing |
 | Scribus | TBD | Planning | TBD | Needs new plugin |
 | Krita | TBD | Abandoned | N/A | Will be forked/adapted |
@@ -37,20 +37,23 @@ This document outlines the development roadmap for the AI Design Workspace, focu
 
 ```
 Current State:
-├── Scripts/Common/comfy-cloud-client/         ← Shared (Comfy Cloud only)
-│   └── comfy_cloud_client.py
+├── Scripts/Common/comfy-cloud-client/         ← Separate backend implementations
+│   ├── comfy_cloud_client.py                 ← Authenticated Comfy Cloud
+│   ├── local_comfyui_client.py               ← Loopback-only local ComfyUI
+│   └── local_test_runner.py                  ← Declarative local test suites
 ├── Scripts/GIMP/gimp-comfy-cloud/            ← GIMP-specific
-│   ├── comfy_cloud.py                        ← Own client
+│   ├── comfy_cloud.py                        ← Compatibility adapter using shared Cloud client
 │   └── gimp-comfy-cloud.py
 └── Scripts/Inkscape/inkscape-comfy-cloud/    ← Inkscape-specific
     └── cloud_workflows.py
 
 Target State:
-├── Scripts/Common/comfy-cloud-client/         ← Shared (Cloud + Local)
-│   ├── comfy_cloud_client.py                 ← Unified client
+├── Scripts/Common/comfy-cloud-client/         ← Shared clients
+│   ├── comfy_cloud_client.py                 ← Authenticated Cloud client
+│   ├── local_comfyui_client.py               ← Separate loopback-only local client
 │   └── tests/
 ├── Scripts/GIMP/gimp-comfy-cloud/            ← GIMP-specific
-│   ├── comfy_cloud_client.py                 ← Wrapper (uses shared)
+│   ├── comfy_cloud.py                        ← Compatibility adapter (uses shared Cloud client)
 │   └── gimp-comfy-cloud.py
 └── Scripts/Inkscape/inkscape-comfy-cloud/    ← Inkscape-specific
     └── cloud_workflows.py
@@ -83,10 +86,10 @@ Target State:
 - [x] Implement context system improvements (DONE)
 - [x] Create context summary and compression documents (DONE)
 - [x] Document skill loading patterns (DONE)
-- [ ] Review and analyze shared client vs. GIMP client
-- [ ] Plan GIMP migration to shared client
-- [ ] Set up local ComfyUI server for testing
-- [ ] Create local testing infrastructure
+- [x] Review and analyze shared client vs. GIMP client (2026-12-29; see `gimp-client-migration.md`)
+- [x] Plan GIMP migration to shared client (2026-12-29; implementation remains in Phase 2)
+- [x] Set up local ComfyUI server for testing (existing server retained and verified at `http://127.0.0.1:8188`)
+- [x] Create local testing infrastructure (loopback client, declarative suite runner, offline tests, and successful model-free live smoke test)
 
 **Deliverables:**
 - Updated `Home.md` with context rules
@@ -106,17 +109,21 @@ Target State:
 **Goal:** Migrate all plugins to shared client with local support
 
 **Tasks:**
-- [ ] **GIMP Migration** (2-3 weeks)
-  - [ ] Analyze GIMP client vs. shared client
-  - [ ] Create GIMP wrapper for shared client
-  - [ ] Migrate GIMP plugin to use shared client
-  - [ ] Update tests
-  - [ ] Validate migration
-- [ ] **Shared Client Expansion** (1-2 weeks)
-  - [ ] Add local server support to shared client
-  - [ ] Implement configuration for mode switching
-  - [ ] Test local execution
-  - [ ] Update documentation
+- [x] **GIMP Migration** (complete 2026-12-29; live acceptance scoped to Refresh and text-to-image)
+  - [x] Analyze GIMP client vs. shared client
+  - [x] Create GIMP compatibility adapter for the shared client
+  - [x] Migrate GIMP transport/job lifecycle to the shared client
+  - [x] Update tests and package the canonical shared runtime byte-for-byte
+  - [x] Validate offline migration: 110 GIMP tests, 43 shared/local tests, compilation, and archive checks
+  - [x] Validate installed-plugin Refresh and one separately authorized live Cloud text-to-image run
+    (`fb7f3b7e-9f81-471c-bc92-09553bd4176e`), including its downloaded PNG, new layer, and provenance.
+    Image-to-image/inpainting and pre-existing-XCF preservation remain covered by prior or offline evidence,
+    not by this new text-to-image run.
+- [ ] **Local Backend Expansion** (1-2 weeks)
+  - [x] Add separate local server client with loopback-only access (foundation complete)
+  - [ ] Add explicitly selected backend configuration where application adapters require it
+  - [x] Test model-free local execution and record provenance
+  - [x] Document implemented local infrastructure and remaining model-test gates
 
 **Deliverables:**
 - GIMP plugin using shared client
@@ -577,7 +584,7 @@ AI-Workspace/
 
 ### 10.2 Short-Term Decisions (Next Month)
 
-1. **GIMP migration timeline** — When to complete?
+1. **GIMP migration follow-up** — Completed 2026-12-29; schedule any separate live image-input regression only when needed
 2. **Local server hardware** — What GPU to purchase?
 3. **Goose MCP approach** — MCP Server (A) vs Plugin (B) vs Hybrid (C)?
 
@@ -597,7 +604,7 @@ AI-Workspace/
 2. **Approve Phase 1** — Foundation work
 3. **Allocate resources** — Hardware, time, budget
 4. **Set up local server** — Install ComfyUI, download models
-5. **Start GIMP migration** — Begin client consolidation
+5. **Preserve the completed GIMP migration** — Retain the shared adapter, verified package, and scoped acceptance evidence
 
 ### 11.2 Short-Term Actions (Next Month)
 
@@ -648,6 +655,6 @@ For questions about this development plan, contact:
 
 **End of Document**
 
-**Document Version:** 1.0
-**Last Updated:** 2026-12-28
+**Document Version:** 1.1
+**Last Updated:** 2026-12-29
 **Next Review:** 2027-01-28

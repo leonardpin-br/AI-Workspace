@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 PACKAGE_DIRECTORY = "gimp-comfy-cloud"
-PACKAGE_FILES = (
+PLUGIN_FILES = (
     "gimp-comfy-cloud.py",
     "comfy_cloud.py",
     "workflows.py",
@@ -24,6 +24,15 @@ PACKAGE_FILES = (
     "workflow-fast.json",
     "README.md",
 )
+SHARED_SOURCE = (
+    Path("Scripts") / "Common" / "comfy-cloud-client" / "comfy_cloud_client.py"
+)
+SHARED_DESTINATION = "comfy_cloud_shared.py"
+PACKAGE_INPUTS = tuple(
+    (Path("Scripts") / "GIMP" / PACKAGE_DIRECTORY / filename, filename)
+    for filename in PLUGIN_FILES
+) + ((SHARED_SOURCE, SHARED_DESTINATION),)
+PACKAGE_FILES = PLUGIN_FILES + (SHARED_DESTINATION,)
 
 
 def build_package(workspace: Path, destination: Path) -> str:
@@ -51,8 +60,11 @@ def build_package(workspace: Path, destination: Path) -> str:
     if not source.is_dir():
         raise NotADirectoryError(f"Plugin source directory is missing: {source}")
 
-    inputs = tuple(source / filename for filename in PACKAGE_FILES)
-    for path in inputs:
+    inputs = tuple(
+        (workspace / source_path, destination_name)
+        for source_path, destination_name in PACKAGE_INPUTS
+    )
+    for path, _destination_name in inputs:
         if not path.is_file():
             raise FileNotFoundError(f"Required package file is missing: {path}")
 
@@ -63,10 +75,10 @@ def build_package(workspace: Path, destination: Path) -> str:
         with destination.open("xb") as output:
             created = True
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-                for path in inputs:
+                for path, destination_name in inputs:
                     # Fixed timestamps make unchanged inputs produce identical archives.
                     info = zipfile.ZipInfo(
-                        f"{PACKAGE_DIRECTORY}/{path.name}", (1980, 1, 1, 0, 0, 0)
+                        f"{PACKAGE_DIRECTORY}/{destination_name}", (1980, 1, 1, 0, 0, 0)
                     )
                     info.compress_type = zipfile.ZIP_DEFLATED
                     info.create_system = 3

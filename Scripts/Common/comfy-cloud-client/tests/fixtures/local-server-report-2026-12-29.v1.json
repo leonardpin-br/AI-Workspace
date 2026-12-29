@@ -1,0 +1,64 @@
+{
+  "base_url": "http://127.0.0.1:8188",
+  "comfyui_version": "0.50.0",
+  "devices": [
+    {
+      "index": 0,
+      "name": "cuda:0 NVIDIA GeForce RTX 3060 Ti : cudaMallocAsync",
+      "torch_vram_free": 0,
+      "torch_vram_total": 0,
+      "type": "cuda",
+      "vram_free": 7366180864,
+      "vram_total": 8240300032
+    }
+  ],
+  "model_file_count": 14,
+  "model_folder_count": 27,
+  "models": {
+    "audio_encoders": [],
+    "background_removal": [],
+    "checkpoints": [],
+    "classifiers": [],
+    "clip_vision": [],
+    "configs": [
+      "anything_v3.yaml",
+      "v1-inference.yaml",
+      "v1-inference_clip_skip_2.yaml",
+      "v1-inference_clip_skip_2_fp16.yaml",
+      "v1-inference_fp16.yaml",
+      "v1-inpainting-inference.yaml",
+      "v2-inference-v.yaml",
+      "v2-inference-v_fp32.yaml",
+      "v2-inference.yaml",
+      "v2-inference_fp32.yaml",
+      "v2-inpainting-inference.yaml"
+    ],
+    "controlnet": [],
+    "custom_nodes": [
+      "__pycache__/websocket_image_save.cpython-313.pyc",
+      "example_node.py.example",
+      "websocket_image_save.py"
+    ],
+    "datasets": [],
+    "detection": [],
+    "diffusers": [],
+    "diffusion_models": [],
+    "embeddings": [],
+    "frame_interpolation": [],
+    "geometry_estimation": [],
+    "gligen": [],
+    "hypernetworks": [],
+    "latent_upscale_models": [],
+    "loras": [],
+    "model_patches": [],
+    "optical_flow": [],
+    "photomaker": [],
+    "style_models": [],
+    "text_encoders": [],
+    "upscale_models": [],
+    "vae": [],
+    "vae_approx": []
+  },
+  "node_class_count": 1175,
+  "python_version": "3.13.15 (main, Sep  6 2026, 16:59:29) [GCC 11.5.0 20240719 (Red Hat 11.5.0-14)]"
+}

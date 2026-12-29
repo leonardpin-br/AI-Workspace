@@ -37,13 +37,21 @@ Keep provider-specific behavior behind one small client contract:
 | Retrieval | Download only after terminal success, verify nonempty files, and record output identifiers and hashes. |
 | Provenance | Persist model/template, workflow version, settings, input lineage, job state, and output hashes. |
 
-### Planned backend and client boundaries
+### Implemented backend and client boundaries
 
-The current application integrations use Cloud-specific clients. The [development roadmap](../Development/README.md) proposes consolidating GIMP behind the shared client and then adding local ComfyUI support; neither migration nor local execution is established by this architecture statement.
+GIMP now retains its public `comfy_cloud.py` API as a compatibility adapter over the canonical
+shared Cloud client. The adapter preserves workflow preparation, source-then-mask upload order,
+PNG policy, progress text, first-output behavior, and native-layer provenance; shared code owns
+Cloud transport and job lifecycle. Installed packages carry the canonical shared source
+byte-for-byte as `comfy_cloud_shared.py`. Offline suites, isolated package import, the
+user-operated Refresh button, and one authorized Cloud text-to-image run passed acceptance. No
+new live image-to-image/inpainting run was performed. The separate local client and model-free
+smoke test establish local plumbing only; no GIMP local-runtime adapter is implemented. See the
+[development roadmap](../Development/README.md).
 
 Keep three interfaces distinct:
 
-- **Application client:** preserves each plugin's existing workflow preparation, upload, asynchronous-job, output, error, and provenance behavior. A GIMP compatibility wrapper must be validated against the existing client before its implementation is retired. See [GIMP client migration](../Development/gimp-client-migration.md).
+- **Application client:** preserves each plugin's existing workflow preparation, upload, asynchronous-job, output, error, and provenance behavior. GIMP's old duplicate transport is retired behind the compatibility adapter after this validation; its application-specific policy remains in GIMP. See [GIMP client migration](../Development/gimp-client-migration.md).
 - **Execution backend:** Cloud and local ComfyUI expose different capabilities and must not be presented as interchangeable merely because both accept API-format graphs. Backend-specific discovery, conversion, input staging, job/history lookup, output retrieval, cancellation, and errors require explicit adapters and tests. Configuration selects a backend; it never silently falls back to paid Cloud execution after a local failure. See [local client integration](../Development/local-comfyui-integration.md).
 - **Agent MCP connections:** hosted Comfy Cloud MCP and local ComfyUI MCP are separate control-plane connections with separate names and credentials. The latest [dual-MCP configuration proposal](../Development/MCP-Local-ComfyUI-Configuration.md) supersedes the earlier need to build a custom server, but remains proposed configuration until installation, discovery, and a controlled local run are verified. MCP access does not migrate application plugins or share their client state automatically.
 

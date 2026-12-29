@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "local-solid-image-smoke-v1",
+  "description": "One model-free local execution to validate submit, history, output, and provenance plumbing; not a model benchmark.",
+  "tests": [
+    {
+      "test_id": "solid-image",
+      "workflow": "local-solid-image.api.v1.json"
+    }
+  ]
+}

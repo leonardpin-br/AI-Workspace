@@ -5,15 +5,29 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 import hashlib
+import importlib.util
 import json
 import math
+from pathlib import Path
 import secrets
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
-import uuid
 from typing import Any, Callable
+
+try:
+    import comfy_cloud_shared as _shared
+except ModuleNotFoundError as error:
+    if error.name != "comfy_cloud_shared":
+        raise
+    _shared_path = (
+        Path(__file__).resolve().parents[2]
+        / "Common"
+        / "comfy-cloud-client"
+        / "comfy_cloud_client.py"
+    )
+    _spec = importlib.util.spec_from_file_location("comfy_cloud_shared", _shared_path)
+    if _spec is None or _spec.loader is None:
+        raise ImportError("Cannot load the canonical shared Comfy Cloud client.") from error
+    _shared = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_shared)
 
 CLOUD_ORIGIN = "https://cloud.comfy.org"
 MAX_JSON_BYTES = 2 * 1024 * 1024
@@ -22,28 +36,6 @@ MAX_IMAGE_BYTES = 50 * 1024 * 1024
 
 class ComfyCloudError(RuntimeError):
     """Report a safe, actionable Comfy Cloud failure."""
-
-
-class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Permit HTTPS redirects without forwarding the Cloud API key."""
-
-    def redirect_request(
-        self,
-        req: urllib.request.Request,
-        fp: Any,
-        code: int,
-        msg: str,
-        headers: Any,
-        newurl: str,
-    ) -> urllib.request.Request | None:
-        """Create a redirect request only for an HTTPS destination."""
-        if urllib.parse.urlsplit(newurl).scheme.lower() != "https":
-            raise ComfyCloudError("Comfy Cloud attempted an insecure redirect.")
-        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if redirected is not None:
-            redirected.remove_header("X-api-key")
-            redirected.remove_header("Authorization")
-        return redirected
 
 
 @dataclass(frozen=True)
@@ -258,18 +250,8 @@ def prepare_workflow(
     return prepared
 
 
-def first_output_filename(job: dict[str, Any]) -> str:
-    """Extract the first generated image filename from a completed job.
-
-    Args:
-        job: Job details returned by Comfy Cloud.
-
-    Returns:
-        The server-side output filename.
-
-    Raises:
-        ComfyCloudError: If the completed job has no usable image output.
-    """
+def _first_output_descriptor(job: dict[str, Any]) -> tuple[str, str, str]:
+    """Return the first image's complete remote download descriptor."""
     outputs = job.get("outputs")
     if isinstance(outputs, dict):
         for output in outputs.values():
@@ -282,8 +264,16 @@ def first_output_filename(job: dict[str, Any]) -> str:
                 if isinstance(image, dict) and isinstance(image.get("filename"), str):
                     filename = image["filename"]
                     if filename:
-                        return filename
+                        subfolder = image.get("subfolder", "")
+                        output_type = image.get("type", "output")
+                        if isinstance(subfolder, str) and isinstance(output_type, str):
+                            return filename, subfolder, output_type
     raise ComfyCloudError("Comfy Cloud completed the job without an image output.")
+
+
+def first_output_filename(job: dict[str, Any]) -> str:
+    """Extract the first generated image filename from a completed job."""
+    return _first_output_descriptor(job)[0]
 
 
 class ComfyCloudClient:
@@ -291,69 +281,36 @@ class ComfyCloudClient:
 
     def __init__(self, api_key: str, request_timeout: float = 30.0) -> None:
         """Initialize a client without retaining the key in error messages."""
-        if not api_key.strip():
+        if not isinstance(api_key, str) or not api_key.strip():
             raise ComfyCloudError(
                 "COMFY_CLOUD_API_KEY is not set. Configure it and restart GIMP."
             )
+        try:
+            self._shared = _shared.ComfyCloudClient(api_key.strip(), request_timeout)
+        except (ValueError, TypeError) as error:
+            raise ComfyCloudError(str(error)) from error
+        # Retain private compatibility attributes used by older offline tests and
+        # integrations, but make the canonical shared client own all requests.
         self._api_key = api_key.strip()
         self._request_timeout = request_timeout
-        self._opener = urllib.request.build_opener(_SafeRedirectHandler())
+        self._opener = self._shared._opener
+
+    @property
+    def _opener(self) -> Any:
+        """Expose the shared opener for legacy offline test compatibility."""
+        return self._shared._opener
+
+    @_opener.setter
+    def _opener(self, opener: Any) -> None:
+        self._shared._opener = opener
 
     def list_saved_workflows(self) -> tuple[list[dict[str, Any]], bool]:
-        """Read up to 500 saved workflow records without submitting jobs.
-
-        Returns:
-            The valid record objects and whether Cloud reports additional pages.
-
-        Raises:
-            ComfyCloudError: If Cloud returns a malformed listing or request failure.
-        """
-        records: list[dict[str, Any]] = []
-        offset = 0
-        for _page in range(5):
-            query = urllib.parse.urlencode(
-                {
-                    "limit": 100,
-                    "offset": offset,
-                    "sort": "update_time",
-                    "order": "desc",
-                }
-            )
-            response = self._request_json(f"/api/workflows?{query}")
-            rows = response.get("data", [])
-            if not isinstance(rows, list):
-                raise ComfyCloudError("Cloud's saved-workflow listing is malformed.")
-            records.extend(row for row in rows if isinstance(row, dict))
-            pagination = response.get("pagination")
-            has_more = (
-                pagination.get("has_more") is True
-                if isinstance(pagination, dict)
-                else len(rows) == 100
-            )
-            if not has_more:
-                return records, False
-            if not rows:
-                raise ComfyCloudError("Cloud's saved-workflow pagination is invalid.")
-            offset += len(rows)
-        return records, True
+        """Read up to 500 saved workflow records without submitting jobs."""
+        return self._call_shared("list_saved_workflows")
 
     def get_saved_workflow(self, workflow_id: str) -> Any:
-        """Retrieve one saved workflow's latest content using its UUID.
-
-        This is a read-only Cloud operation. No workflow is run or modified.
-        """
-        try:
-            canonical_id = str(uuid.UUID(workflow_id))
-        except (ValueError, AttributeError):
-            raise ComfyCloudError(
-                "Cloud returned an invalid workflow identifier."
-            ) from None
-        response = self._request_json(
-            f"/api/workflows/{urllib.parse.quote(canonical_id, safe='')}/content"
-        )
-        if "workflow_json" not in response:
-            raise ComfyCloudError("Cloud returned incomplete saved-workflow content.")
-        return response["workflow_json"]
+        """Retrieve one saved workflow's latest content using its UUID."""
+        return self._call_shared("get_saved_workflow", workflow_id)
 
     def load_saved_workflows(self) -> tuple[tuple[Any, ...], int, bool]:
         """Load compatible Cloud definitions, skipping unsupported saved graphs.
@@ -391,76 +348,22 @@ class ComfyCloudClient:
         return tuple(definitions), skipped, truncated
 
     def upload_image(self, png_bytes: bytes) -> str:
-        """Upload one source or mask PNG as a uniquely named Cloud input.
-
-        Args:
-            png_bytes: Complete PNG data exported from a temporary GIMP image.
-
-        Returns:
-            The Cloud filename to place in the LoadImage node.
-
-        Raises:
-            ComfyCloudError: If the PNG is invalid, oversized, or upload fails.
-        """
+        """Upload one source or mask PNG through the canonical shared client."""
         if not isinstance(png_bytes, bytes) or not png_bytes.startswith(
             b"\x89PNG\r\n\x1a\n"
         ):
             raise ComfyCloudError("The input image could not be encoded as PNG.")
         if len(png_bytes) > MAX_IMAGE_BYTES:
             raise ComfyCloudError("The input PNG exceeds Cloud's 50 MB limit.")
-
-        boundary = f"----GimpComfyCloud{uuid.uuid4().hex}"
-        filename = f"gimp-input-{uuid.uuid4().hex}.png"
-        body = b"".join(
-            (
-                f"--{boundary}\r\n".encode("ascii"),
-                b'Content-Disposition: form-data; name="type"\r\n\r\n',
-                b"input\r\n",
-                f"--{boundary}\r\n".encode("ascii"),
-                (
-                    f'Content-Disposition: form-data; name="image"; '
-                    f'filename="{filename}"\r\n'
-                ).encode("ascii"),
-                b"Content-Type: image/png\r\n\r\n",
-                png_bytes,
-                b"\r\n",
-                f"--{boundary}--\r\n".encode("ascii"),
-            )
+        return self._call_shared(
+            "upload_bytes", png_bytes, "gimp-input.png", "image/png"
         )
-        response = self._request_json(
-            "/api/upload/image",
-            method="POST",
-            body=body,
-            content_type=f"multipart/form-data; boundary={boundary}",
-        )
-        name = response.get("name")
-        if not isinstance(name, str) or not name.strip() or len(name) > 1024:
-            raise ComfyCloudError("Comfy Cloud did not return an uploaded image name.")
-        return name.strip()
 
     def cancel_job(self, job_id: str) -> dict[str, Any]:
-        """Request cancellation of one Cloud job through the official v2 API.
-
-        The response reports the current remote state, not proof that execution has
-        stopped. Callers must poll the original job until it reaches a terminal state.
-
-        Args:
-            job_id: Identifier returned by the workflow submission.
-
-        Returns:
-            The current job object returned by Comfy Cloud.
-
-        Raises:
-            ComfyCloudError: If the identifier or cancellation request is invalid.
-        """
+        """Request cancellation once; the response is not proof of stopping."""
         if not job_id:
             raise ComfyCloudError("Cannot cancel a job without an identifier.")
-        quoted_id = urllib.parse.quote(job_id, safe="")
-        return self._request_json(
-            f"/api/v2/jobs/{quoted_id}/cancel",
-            method="POST",
-            authentication="bearer",
-        )
+        return self._call_shared("cancel_job", job_id)
 
     def generate(
         self,
@@ -545,81 +448,90 @@ class ComfyCloudClient:
                 workflow, ensure_ascii=False, sort_keys=True, separators=(",", ":")
             ).encode("utf-8")
         ).hexdigest()
-        response = self._request_json(
-            "/api/prompt", {"prompt": workflow}, method="POST"
-        )
-        job_id = response.get("prompt_id")
-        if not isinstance(job_id, str) or not job_id:
-            raise ComfyCloudError("Comfy Cloud did not return a job identifier.")
-        if response.get("node_errors"):
-            raise ComfyCloudError("Comfy Cloud rejected one or more workflow nodes.")
+        try:
+            job_id = self._shared.submit(workflow)
+        except _shared.ComfyCloudError as error:
+            raise ComfyCloudError(str(error)) from error
 
-        deadline = time.monotonic() + total_timeout
-        quoted_id = urllib.parse.quote(job_id, safe="")
+        cancellation_pending = False
         cancellation_sent = False
-        while time.monotonic() < deadline:
-            if (
-                cancel_requested is not None
-                and cancel_requested()
-                and not cancellation_sent
-            ):
+
+        def report_job(job: dict[str, Any]) -> None:
+            """Translate shared job mappings into established GTK progress text."""
+            if progress is None or cancellation_sent:
+                return
+            status = job.get("status")
+            if isinstance(status, dict):
+                status = status.get("status") or status.get("status_str")
+            if status == "in_progress":
+                progress("Cloud is generating the image…")
+            elif status == "pending":
+                progress("Waiting in the Cloud queue…")
+
+        def request_cancellation() -> bool:
+            nonlocal cancellation_pending
+            if cancel_requested is None or not cancel_requested():
+                return False
+            if not cancellation_sent:
+                cancellation_pending = True
                 if progress is not None:
                     progress("Sending cancellation request to Comfy Cloud…")
-                try:
-                    self.cancel_job(job_id)
-                except ComfyCloudError as error:
-                    raise ComfyCloudError(
-                        f"Cancellation request failed: {error} The Cloud job may "
-                        "still be running; check Comfy Cloud before generating again."
-                    ) from None
-                cancellation_sent = True
-                if progress is not None:
-                    progress("Cancellation sent; waiting for Cloud confirmation…")
+            return True
 
-            job = self._request_json(f"/api/jobs/{quoted_id}")
-            status = job.get("status")
-            if status == "completed":
-                if progress is not None:
-                    progress("Downloading generated PNG…")
-                filename = first_output_filename(job)
-                image_png = self._download_png(filename)
-                return GenerationResult(
-                    image_png=image_png,
-                    job_id=job_id,
-                    output_filename=filename,
-                    workflow_sha256=workflow_sha256,
-                    source_png_sha256=(
-                        hashlib.sha256(input_image_png).hexdigest()
-                        if input_image_png is not None
-                        else None
-                    ),
-                    mask_png_sha256=(
-                        hashlib.sha256(mask_image_png).hexdigest()
-                        if mask_image_png is not None
-                        else None
-                    ),
-                )
-            if status in {"failed", "cancelled", "canceled"}:
-                detail = job.get("execution_error")
-                message = detail.get("message") if isinstance(detail, dict) else None
-                suffix = f": {message}" if isinstance(message, str) and message else ""
-                if status in {"cancelled", "canceled"}:
-                    raise ComfyCloudError("Comfy Cloud confirmed job cancellation.")
-                raise ComfyCloudError(f"Comfy Cloud generation failed{suffix}")
-            if status not in {"pending", "in_progress"}:
-                raise ComfyCloudError("Comfy Cloud returned an unknown job status.")
-            if progress is not None and not cancellation_sent:
-                progress(
-                    "Cloud is generating the image…"
-                    if status == "in_progress"
-                    else "Waiting in the Cloud queue…"
-                )
-            time.sleep(min(poll_interval, max(0.0, deadline - time.monotonic())))
+        def cancellation_confirmed() -> None:
+            nonlocal cancellation_pending, cancellation_sent
+            cancellation_pending = False
+            cancellation_sent = True
+            if progress is not None:
+                progress("Cancellation sent; waiting for Cloud confirmation…")
 
-        raise ComfyCloudError(
-            "Generation timed out. The cloud job may still be running; "
-            "check Comfy Cloud before trying again."
+        try:
+            job = self._shared.wait_for_job(
+                job_id,
+                total_timeout=total_timeout,
+                poll_interval=poll_interval,
+                progress=report_job if progress is not None else None,
+                cancel_requested=request_cancellation,
+                cancel_sent=cancellation_confirmed,
+            )
+        except _shared.ComfyCloudError as error:
+            if cancellation_pending and not cancellation_sent:
+                raise ComfyCloudError(
+                    f"Cancellation request failed: {error} The Cloud job may "
+                    "still be running; check Comfy Cloud before generating again."
+                ) from None
+            message = str(error)
+            if "was cancelled" in message:
+                raise ComfyCloudError("Comfy Cloud confirmed job cancellation.") from None
+            raise ComfyCloudError(message) from None
+
+        if progress is not None:
+            progress("Downloading generated PNG…")
+        filename, subfolder, output_type = _first_output_descriptor(job)
+        image_png = self._download_png(filename, subfolder, output_type)
+        return GenerationResult(
+            image_png=image_png,
+            job_id=job_id,
+            output_filename=filename,
+            workflow_sha256=workflow_sha256,
+            source_png_sha256=(
+                hashlib.sha256(input_image_png).hexdigest()
+                if input_image_png is not None
+                else None
+            ),
+            mask_png_sha256=(
+                hashlib.sha256(mask_image_png).hexdigest()
+                if mask_image_png is not None
+                else None
+            ),
         )
+
+    def _call_shared(self, method: str, *args: Any) -> Any:
+        """Invoke shared behavior while preserving GIMP's public exception type."""
+        try:
+            return getattr(self._shared, method)(*args)
+        except _shared.ComfyCloudError as error:
+            raise ComfyCloudError(str(error)) from error
 
     def _request_json(
         self,
@@ -630,76 +542,30 @@ class ComfyCloudClient:
         body: bytes | None = None,
         content_type: str | None = None,
     ) -> dict[str, Any]:
-        """Perform one bounded, authenticated JSON or multipart Cloud request."""
+        """Delegate the legacy private request signature to the shared client."""
         if payload is not None and body is not None:
             raise ValueError("A request cannot combine JSON and multipart bodies.")
-        data = body
-        headers = {"Accept": "application/json"}
-        if payload is not None:
-            data = json.dumps(payload).encode("utf-8")
-            headers["Content-Type"] = "application/json"
-        elif body is not None:
-            if not content_type:
-                raise ValueError("A multipart request requires its content type.")
-            headers["Content-Type"] = content_type
-        request = urllib.request.Request(
-            CLOUD_ORIGIN + path, data=data, headers=headers, method=method
-        )
-        if authentication == "api_key":
-            request.add_header("X-API-Key", self._api_key)
-        elif authentication == "bearer":
-            request.add_header("Authorization", f"Bearer {self._api_key}")
-        else:
+        if authentication not in {"api_key", "bearer"}:
             raise ValueError("Unsupported Cloud authentication scheme.")
-        try:
-            with self._opener.open(request, timeout=self._request_timeout) as response:
-                raw = self._read_limited(response, MAX_JSON_BYTES)
-        except urllib.error.HTTPError as error:
-            detail = self._read_limited(error, MAX_JSON_BYTES).decode(
-                "utf-8", errors="replace"
-            )
-            try:
-                parsed = json.loads(detail)
-                if isinstance(parsed, dict):
-                    detail = str(parsed.get("message") or parsed.get("error") or parsed)
-            except json.JSONDecodeError:
-                pass
-            raise ComfyCloudError(
-                f"Comfy Cloud returned HTTP {error.code}: {detail[:1000]}"
-            ) from None
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            reason = getattr(error, "reason", error)
-            raise ComfyCloudError(f"Could not contact Comfy Cloud: {reason}") from None
+        data = json.dumps(payload).encode("utf-8") if payload is not None else body
+        if payload is not None:
+            content_type = "application/json"
+        return self._call_shared(
+            "_request_json",
+            path,
+            method,
+            data,
+            content_type,
+            authentication == "bearer",
+        )
 
-        try:
-            result = json.loads(raw)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise ComfyCloudError("Comfy Cloud returned invalid JSON.") from None
-        if not isinstance(result, dict):
-            raise ComfyCloudError("Comfy Cloud returned an unexpected JSON value.")
-        return result
-
-    def _download_png(self, filename: str) -> bytes:
-        """Download and validate one PNG without following insecure redirects."""
-        query = urllib.parse.urlencode({"filename": filename, "type": "output"})
-        request = urllib.request.Request(CLOUD_ORIGIN + "/api/view?" + query)
-        request.add_header("X-API-Key", self._api_key)
-        try:
-            with self._opener.open(request, timeout=self._request_timeout) as response:
-                image = self._read_limited(response, MAX_IMAGE_BYTES)
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            reason = getattr(error, "reason", error)
-            raise ComfyCloudError(
-                f"Could not download the generated image: {reason}"
-            ) from None
+    def _download_png(
+        self, filename: str, subfolder: str = "", output_type: str = "output"
+    ) -> bytes:
+        """Download one bounded result and enforce GIMP's PNG-only contract."""
+        image = self._call_shared(
+            "download_output_bytes", filename, subfolder, output_type, MAX_IMAGE_BYTES
+        )
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise ComfyCloudError("The generated output was not a PNG image.")
         return image
-
-    @staticmethod
-    def _read_limited(response: Any, limit: int) -> bytes:
-        """Read at most limit bytes and reject oversized responses."""
-        data = response.read(limit + 1)
-        if len(data) > limit:
-            raise ComfyCloudError("Comfy Cloud returned an oversized response.")
-        return data

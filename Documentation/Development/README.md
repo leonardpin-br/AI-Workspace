@@ -2,7 +2,7 @@
 
 This document tracks planned development work for the AI Design Workspace plugins and integrations. It serves as a living roadmap for future development phases.
 
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-29
 
 ---
 
@@ -23,14 +23,22 @@ Current development focus:
 
 ---
 
-## 1. Current State (2026-12-28)
+## 1. Current State (2026-12-29)
+
+Phase 1 client analysis, migration design, and local infrastructure foundation are complete.
+The existing local server was verified and a model-free local smoke test passed. GIMP delegates
+Cloud transport and job lifecycle to the shared client through its compatibility adapter. The
+migration is complete: the user confirmed the actual Refresh button works and separately ran
+one authorized Cloud text-to-image job whose output, new GIMP layer, and provenance were
+independently checked. No new live image-to-image/inpainting run or diffusion-model benchmark
+has been performed.
 
 ### 1.1 Active Plugin Development
 
 | Application | Plugin Location | Status | Client | Notes |
 |-------------|-----------------|--------|--------|-------|
 | Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Shared (planned) | Primary focus |
-| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Own (migrating) | Migrating to shared client |
+| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Shared adapter | Migration complete; Refresh and Cloud text-to-image verified |
 | Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | TBD | Fork/adapt from existing work |
 | Scribus | TBD | Planning | TBD | Needs new plugin |
 | Krita | TBD | Abandoned | N/A | Will be forked/adapted |
@@ -39,12 +47,14 @@ Current development focus:
 
 **Current State:**
 ```
-Scripts/Common/comfy-cloud-client/           ← Shared client (Comfy Cloud only)
-├── comfy_cloud_client.py
-└── tests/
+Scripts/Common/comfy-cloud-client/           ← Separate Cloud and local backends
+├── comfy_cloud_client.py                   ← Authenticated Comfy Cloud
+├── local_comfyui_client.py                 ← Loopback-only local ComfyUI
+├── local_test_runner.py                    ← Declarative local suites
+└── tests/                                  ← 43 passing offline tests
 
-Scripts/GIMP/gimp-comfy-cloud/               ← GIMP-specific (own client)
-├── comfy_cloud.py
+Scripts/GIMP/gimp-comfy-cloud/               ← GIMP compatibility adapter
+├── comfy_cloud.py                          ← Delegates Cloud transport/job lifecycle
 ├── gimp-comfy-cloud.py
 └── tests/
 
@@ -57,12 +67,13 @@ Scripts/Inkscape/inkscape-comfy-cloud/       ← Inkscape-specific
 
 **Target State:**
 ```
-Scripts/Common/comfy-cloud-client/           ← Shared client (Cloud + Local)
+Scripts/Common/comfy-cloud-client/           ← Separate Cloud and local backends
 ├── comfy_cloud_client.py
+├── local_comfyui_client.py
 └── tests/
 
 Scripts/GIMP/gimp-comfy-cloud/               ← GIMP-specific
-├── comfy_cloud_client.py                 ← Wrapper (uses shared)
+├── comfy_cloud.py                          ← Adapter (uses shared Cloud client)
 ├── gimp-comfy-cloud.py
 └── tests/
 ```
@@ -91,7 +102,7 @@ Scripts/GIMP/gimp-comfy-cloud/               ← GIMP-specific
 | Priority | Application | Timeline | Dependencies |
 |----------|-------------|----------|--------------|
 | P0 | Inkscape | Active | None |
-| P0 | GIMP | Migrating to shared client | None |
+| P0 | GIMP | Shared-client migration complete | None |
 | P1 | Blender | Fork/adapt existing | Shared client |
 | P1 | Scribus | New plugin | Shared client |
 | P2 | Krita | Fork/adapt existing | Shared client |
@@ -99,31 +110,37 @@ Scripts/GIMP/gimp-comfy-cloud/               ← GIMP-specific
 ### 2.2 Client Consolidation Plan
 
 #### Phase 1: GIMP Migration to Shared Client
-**Status:** Planned
+**Status:** Complete — offline/package checks and installed Refresh/text-to-image acceptance passed
 
-**Tasks:**
-1. Review `Scripts/GIMP/gimp-comfy-cloud/comfy_cloud.py`
-2. Review `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py`
-3. Identify differences and compatibility issues
-4. Create migration plan
-5. Implement migration
-6. Update GIMP plugin to use shared client
-7. Remove deprecated GIMP-specific client code
+The adapter retains `GenerationSettings`, `GenerationResult`, workflow preparation,
+Cloud-catalog conversion, exact provenance hashes, upload order, PNG limits, and GTK-facing
+progress messages. Shared code now owns saved-workflow HTTP, in-memory multipart upload,
+single-attempt submission, polling/cancellation, safe descriptors, and bounded byte output.
+The installable archive bundles the canonical shared source as `comfy_cloud_shared.py`.
+
+Verification on 2026-12-29: 110 GIMP tests and 43 shared/local tests passed; Python
+compilation passed. Archive tests verify exact source bytes, manifest/path safety,
+non-overwriting output, and isolated import without `AI_WORKSPACE`. The installed adapter
+listed three compatible Cloud workflows, skipped seven, and reported no truncation; the user
+then confirmed the actual Refresh button. Separately, the user's authorized text-to-image job
+`fb7f3b7e-9f81-471c-bc92-09553bd4176e` completed, and its 512×512 PNG, new GIMP layer, Cloud
+output descriptor, workflow hash, and output hash matched. Live acceptance does not extend to a
+new image-to-image/inpainting run or preservation of a pre-existing XCF in this run.
 
 **Documentation:** See [`gimp-client-migration.md`](gimp-client-migration.md)
 
-#### Phase 2: Expand Shared Client to Local Server
-**Status:** Planned
+#### Phase 2: Add Local Backend Support
+**Status:** Foundation implemented and smoke-tested; application adapters pending
 
 **Tasks:**
-1. Design client architecture for dual support (cloud + local)
-2. Implement connection switching (cloud vs local)
-3. Add environment-based configuration
-4. Update API calls to support local server
-5. Test with local ComfyUI server
-6. Update all plugins to use new client
+1. Keep Cloud and local backend contracts separate and explicit
+2. Implement loopback-only local inventory, validation, submission, history, and downloads
+3. Add application-selected backend configuration only where an adapter requires it
+4. Add local input upload and recovery when an authorized test requires them
+5. Validate model-specific graphs before controlled model runs
+6. Do not imply that local smoke success validates Cloud/GIMP migration
 
-**Documentation:** See [`local-comfyui-integration.md`](local-comfyui-integration.md)
+**Documentation:** See [`local-testing-infrastructure.md`](local-testing-infrastructure.md) for the implemented backend and verified smoke evidence; [`local-comfyui-integration.md`](local-comfyui-integration.md) remains a draft design, not an implementation record.
 
 #### Phase 3: Goose Desktop Local ComfyUI Access
 **Status:** Decision Required
@@ -148,12 +165,10 @@ Scripts/GIMP/gimp-comfy-cloud/               ← GIMP-specific
 6. Run Stage B (30 runs, r01 across all briefs)
 7. Run Stage C (30 runs, r02 across all briefs)
 
-**Estimated Local Costs:**
-- Stage A1: ~$1-3 (electricity) vs. $0.88–$9.14 (cloud)
-- Stage A2-A3: ~$3-9 (electricity) vs. $372–$5,787 (cloud)
-- Stage B-C: ~$10-18 (electricity) vs. $1,240–$12,860 (cloud)
-
-**Total Savings:** ~90-95% cost reduction for local testing
+**Current readiness:** local execution plumbing passed a model-free smoke test. No diffusion
+weights are installed, so model selection and downloads require separate review and approval.
+Runtime, quality, hardware compatibility, electricity cost, and savings remain unmeasured;
+do not use the smoke result as a benchmark or cost-saving estimate.
 
 **Documentation:** See [`local-testing-infrastructure.md`](local-testing-infrastructure.md)
 
@@ -303,6 +318,15 @@ Load:
 
 ## 6. Recent Changes Log
 
+### 2026-12-29
+- **Completed:** GIMP shared-client migration through the public compatibility adapter, including self-contained packaging.
+- **Verified:** 110 GIMP tests and 43 shared/local tests, including adapter and isolated-package coverage.
+- **Accepted:** User-operated Refresh and one authorized Cloud text-to-image job with matching layer/provenance evidence; image-input live coverage remains unchanged.
+- **Verified:** Existing local ComfyUI 0.50.0 server at `127.0.0.1:8188`; no restart or reconfiguration.
+- **Implemented:** Separate loopback-only local backend and declarative local suite runner.
+- **Executed:** One free model-free local smoke job, with downloaded PNG, hashes, run records, and independent technical/visual review.
+- **Not completed:** Diffusion-model downloads/benchmarks or a GIMP local-runtime adapter.
+
 ### 2026-12-28
 - **Implemented:** Context system improvements (Home.md, context-summary.md, context-compression.md)
 - **Updated:** `Config/Agents/Goose/persistent-instructions.md` with skill loading rules
@@ -318,13 +342,12 @@ Load:
 
 ## 7. Next Steps
 
-1. **Decide on Goose Desktop local ComfyUI access method** (MCP vs plugin vs hybrid)
-2. **Implement GIMP migration to shared client**
-3. **Expand shared client to support local server**
-4. **Set up local ComfyUI server for testing**
-5. **Create Scribus plugin**
-6. **Run local model selection tests (Inkscape P3 comparison)**
-7. **Document implementation decisions as they happen**
+1. **Preserve the completed GIMP shared adapter/package and its scoped acceptance evidence.**
+2. **Review and authorize model candidates/downloads before local diffusion tests.**
+3. **Add local input upload/recovery only when an authorized test requires them.**
+4. **Add explicitly selected application backend configuration only where required.**
+5. **Decide on Goose Desktop local ComfyUI access method** (MCP vs plugin vs hybrid).
+6. **Document implementation decisions and actual measurements as they happen.**
 
 ---
 
@@ -337,7 +360,7 @@ Load:
 
 ### Client Architecture
 - `Scripts/Common/comfy-cloud-client/` — Shared client
-- `Scripts/GIMP/gimp-comfy-cloud/` — GIMP-specific (migrating)
+- `Scripts/GIMP/gimp-comfy-cloud/` — GIMP public compatibility adapter and native workflow/result policy
 - `Scripts/Inkscape/inkscape-comfy-cloud/` — Inkscape-specific
 
 ### Testing
@@ -355,5 +378,5 @@ Load:
 
 **End of Document**
 
-**Document Version:** 1.0
-**Last Updated:** 2026-12-28
+**Document Version:** 1.1
+**Last Updated:** 2026-12-29

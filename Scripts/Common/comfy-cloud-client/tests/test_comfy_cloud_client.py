@@ -100,6 +100,25 @@ class SavedWorkflowTests(ClientTestCase):
         self.assertEqual(len(opener.calls), 1)
 
 
+class MemoryUploadTests(ClientTestCase):
+    def test_upload_bytes_uses_input_multipart_and_returns_trimmed_name(self):
+        client, opener = self.make_client(FakeResponse({"name": " remote.png "}))
+        png = b"\x89PNG\r\n\x1a\npayload"
+        self.assertEqual(client.upload_bytes(png, "source.png"), "remote.png")
+        request = opener.calls[0][0]
+        self.assertIn(b'name="type"\r\n\r\ninput\r\n', request.data)
+        self.assertIn(png, request.data)
+        self.assertNotIn(b"secret-key", request.data)
+
+    def test_upload_bytes_rejects_invalid_input_before_network(self):
+        client, opener = self.make_client()
+        with self.assertRaisesRegex(ComfyCloudError, "requires bytes"):
+            client.upload_bytes(bytearray(b"png"), "source.png")
+        with self.assertRaisesRegex(ComfyCloudError, "supported"):
+            client.upload_bytes(b"gif", "source.gif")
+        self.assertEqual(opener.calls, [])
+
+
 class SubmissionTests(ClientTestCase):
     def test_submit_body_authentication_and_response(self):
         client, opener = self.make_client(FakeResponse({"prompt_id": "abc"}))
@@ -127,6 +146,13 @@ class SubmissionTests(ClientTestCase):
         with self.assertRaisesRegex(ComfyCloudError, "prompt_id"):
             client.submit({})
         self.assertEqual(len(opener.calls), 1)
+
+    def test_node_errors_retain_owned_prompt_id(self):
+        client, _ = self.make_client(
+            FakeResponse({"prompt_id": "owned-id", "node_errors": {"1": {}}})
+        )
+        with self.assertRaisesRegex(ComfyCloudError, "owned-id"):
+            client.submit({})
 
     def test_http_error_is_actionable(self):
         error = urllib.error.HTTPError(
@@ -162,7 +188,8 @@ class UploadTests(ClientTestCase):
         self.assertIn(b"\r\n\r\npng-data\r\n--", request.data)
         self.assertTrue(request.data.endswith(b"--\r\n"))
         disposition = next(
-            line for line in request.data.split(b"\r\n") if b"Content-Disposition" in line
+            line for line in request.data.split(b"\r\n")
+            if b"Content-Disposition" in line and b'name="image"' in line
         )
         self.assertNotIn(b"my unsafe image.png", disposition)
         self.assertRegex(disposition, rb'my_unsafe_image-[0-9a-f]{32}\.png')
@@ -349,6 +376,21 @@ class DownloadTests(ClientTestCase):
             with self.assertRaisesRegex(ComfyCloudError, "100 MB"):
                 client.download_outputs(job, directory)
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_bounded_byte_download_preserves_descriptor_and_exact_bytes(self):
+        client, opener = self.make_client(FakeResponse(b"png-bytes"))
+        result = client.download_output_bytes("image.png", "nested", max_bytes=50)
+        self.assertEqual(result, b"png-bytes")
+        request = opener.calls[0][0]
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+        self.assertEqual(query["filename"], ["image.png"])
+        self.assertEqual(query["subfolder"], ["nested"])
+        self.assertEqual(query["type"], ["output"])
+
+    def test_bounded_byte_download_rejects_size_before_reading(self):
+        client, _ = self.make_client(FakeResponse(b"12345"))
+        with self.assertRaisesRegex(ComfyCloudError, "download limit"):
+            client.download_output_bytes("image.png", max_bytes=4)
 
     def test_empty_outputs_are_an_error(self):
         client, _ = self.make_client()

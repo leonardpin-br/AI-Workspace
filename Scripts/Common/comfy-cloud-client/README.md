@@ -7,7 +7,7 @@ Scribus, and other desktop-application plugins.
 ## Features
 
 - Read-only saved-workflow listing (bounded to 500 records) and editor-content retrieval by UUID. These methods use GET and never submit jobs.
-- PNG, JPEG, and WEBP multipart uploads with generated collision-resistant names.
+- PNG, JPEG, and WEBP multipart uploads from files or memory, with generated collision-resistant names and an explicit `type=input` form field.
 - Single-attempt workflow submission; failed or ambiguous submissions are never
   automatically retried. Partner-node requests include `api_key_comfy_org` in
   `extra_data` as required by Comfy's API-key integration, while reusable workflow
@@ -17,7 +17,7 @@ Scribus, and other desktop-application plugins.
   including top-level and nested `execution_error` messages, without serializing
   raw inputs or tracebacks.
 - Recursive output discovery across varying job schemas, with deduplication.
-- Authenticated downloads limited to 100 MB per output.
+- Authenticated downloads limited to 100 MB per output. `download_output_bytes()` supports bounded in-memory retrieval of one complete `(filename, subfolder, type)` descriptor; `download_outputs()` writes each result through exclusive file creation.
 - Safe local filenames that preserve extensions and never overwrite existing files.
 - HTTPS-only requests to `cloud.comfy.org`; credentials are stripped on redirects.
 - Bounded API-response reads and errors that do not intentionally expose the key.
@@ -64,10 +64,15 @@ job = client.wait_for_job(
 paths = client.download_outputs(job, "outputs")
 ```
 
-A cancellation callback returning `True` triggers one `POST` request to the job's
-cancellation endpoint. Polling then continues until the service reports a
-terminal state or the overall timeout expires. A timeout does **not** imply that
-the remote job stopped.
+A cancellation callback returning `True` triggers one `cancel_job()` `POST` request
+to the job's cancellation endpoint. The optional `cancel_sent` callback runs only after
+that request succeeds, allowing adapters to distinguish transmission from terminal
+cancellation. Polling then continues until the service reports a terminal state or the
+overall timeout expires. A timeout does **not** imply that the remote job stopped.
+
+For in-memory application inputs, use `upload_bytes(data, "layer.png", "image/png")`.
+An adapter can apply stricter content and size checks before delegation; the GIMP adapter
+retains its 50 MiB PNG-only contract.
 
 ## Error handling and retries
 
@@ -87,3 +92,28 @@ python3 -m unittest discover -s tests -v
 
 The tests use an in-memory mocked opener and do not access Comfy Cloud or require
 an API key.
+
+## Local ComfyUI testing backend
+
+`local_comfyui_client.py` is a separate, unauthenticated loopback backend. It does
+not relax the Cloud client's HTTPS or credential rules and does not assume that
+Cloud job schemas or cancellation operations apply locally.
+
+Use `local_test_runner.py check` for a read-only server/model/node inventory. To
+execute an already-reviewed API-graph suite, use `run --suite ... --results-dir ...
+--execute`; the result directory must be new. The runner records owned prompt IDs,
+exact workflow and output hashes, and per-test failures without automatic retries.
+It does not install models, convert editor JSON, upload inputs, resume suites, or
+perform visual/model-quality review.
+
+Run the model-free smoke suite only when local execution is intended:
+
+```sh
+python3 local_test_runner.py run \
+  --suite tests/fixtures/local-smoke-suite.v1.json \
+  --results-dir /path/to/a/new/result-directory \
+  --execute
+```
+
+See `Documentation/Development/local-testing-infrastructure.md` in the workspace
+for the verified environment, live smoke evidence, and remaining limitations.

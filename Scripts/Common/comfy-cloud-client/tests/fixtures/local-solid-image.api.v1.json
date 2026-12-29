@@ -1,0 +1,27 @@
+{
+  "1": {
+    "_meta": {
+      "title": "Create solid smoke-test image"
+    },
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 64,
+      "height": 64,
+      "batch_size": 1,
+      "color": 4653
+    }
+  },
+  "2": {
+    "_meta": {
+      "title": "Save smoke-test image"
+    },
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ],
+      "filename_prefix": "AIWorkspaceLocalSmoke"
+    }
+  }
+}

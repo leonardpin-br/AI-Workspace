@@ -15,6 +15,7 @@ import urllib.error
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import comfy_cloud  # noqa: E402
 from comfy_cloud import (  # noqa: E402
     ComfyCloudClient,
     ComfyCloudError,
@@ -95,12 +96,16 @@ def settings(**changes: object) -> GenerationSettings:
 
 
 class Response:
-    """Provide the context-manager and read interface used by urlopen."""
+    """Provide the context-manager, headers, and read interface used by urlopen."""
 
-    def __init__(self, value: dict) -> None:
-        self._stream = io.BytesIO(json.dumps(value).encode("utf-8"))
+    def __init__(
+        self, value: object, headers: dict[str, str] | None = None
+    ) -> None:
+        data = value if isinstance(value, bytes) else json.dumps(value).encode("utf-8")
+        self._stream = io.BytesIO(data)
+        self.headers = headers or {}
 
-    def read(self, size: int) -> bytes:
+    def read(self, size: int = -1) -> bytes:
         return self._stream.read(size)
 
     def __enter__(self) -> "Response":
@@ -237,6 +242,15 @@ class WorkflowTests(unittest.TestCase):
 
 
 class ClientTests(unittest.TestCase):
+    def setUp(self) -> None:
+        """Fail immediately if a test accidentally bypasses its HTTP mocks."""
+        opener_patch = mock.patch(
+            "urllib.request.OpenerDirector.open",
+            side_effect=AssertionError("Unexpected live Cloud request in offline tests"),
+        )
+        self.unexpected_network = opener_patch.start()
+        self.addCleanup(opener_patch.stop)
+
     def test_submission_uses_https_header_authentication(self) -> None:
         client = ComfyCloudClient("secret")
         opener = mock.Mock()
@@ -282,7 +296,7 @@ class ClientTests(unittest.TestCase):
     def test_generation_uploads_before_one_submission(self) -> None:
         client = ComfyCloudClient("secret")
         client.upload_image = mock.Mock(return_value="hash.png")
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {"prompt_id": "job-id", "node_errors": {}},
                 {
@@ -299,14 +313,14 @@ class ClientTests(unittest.TestCase):
 
         client.upload_image.assert_called_once_with(png)
         self.assertEqual(workflow["7"]["inputs"]["image"], "hash.png")
-        self.assertEqual(client._request_json.call_count, 2)
+        self.assertEqual(client._shared._request_json.call_count, 2)
 
     def test_inpainting_uploads_source_then_mask_before_one_submission(self) -> None:
         client = ComfyCloudClient("secret")
         client.upload_image = mock.Mock(
             side_effect=["source-hash.png", "mask-hash.png"]
         )
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {"prompt_id": "job-id", "node_errors": {}},
                 {
@@ -337,7 +351,7 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(workflow["7"]["inputs"]["image"], "source-hash.png")
         self.assertEqual(workflow["9"]["inputs"]["image"], "mask-hash.png")
-        self.assertEqual(client._request_json.call_count, 2)
+        self.assertEqual(client._shared._request_json.call_count, 2)
         self.assertEqual(
             progress[:2],
             [
@@ -351,7 +365,7 @@ class ClientTests(unittest.TestCase):
         client.upload_image = mock.Mock(
             side_effect=["source-hash.png", ComfyCloudError("Mask upload failed")]
         )
-        client._request_json = mock.Mock()
+        client._shared._request_json = mock.Mock()
 
         with self.assertRaisesRegex(ComfyCloudError, "Mask upload failed"):
             client.generate(
@@ -361,12 +375,12 @@ class ClientTests(unittest.TestCase):
             )
 
         self.assertEqual(client.upload_image.call_count, 2)
-        client._request_json.assert_not_called()
+        client._shared._request_json.assert_not_called()
 
     def test_missing_mask_is_rejected_before_source_upload(self) -> None:
         client = ComfyCloudClient("secret")
         client.upload_image = mock.Mock()
-        client._request_json = mock.Mock()
+        client._shared._request_json = mock.Mock()
 
         with self.assertRaisesRegex(ComfyCloudError, "requires a selection mask"):
             client.generate(
@@ -375,24 +389,24 @@ class ClientTests(unittest.TestCase):
             )
 
         client.upload_image.assert_not_called()
-        client._request_json.assert_not_called()
+        client._shared._request_json.assert_not_called()
 
     def test_failed_upload_does_not_submit_a_generation(self) -> None:
         client = ComfyCloudClient("secret")
         client.upload_image = mock.Mock(side_effect=ComfyCloudError("Upload failed"))
-        client._request_json = mock.Mock()
+        client._shared._request_json = mock.Mock()
         png = b"\x89PNG\r\n\x1a\nimage"
 
         with self.assertRaisesRegex(ComfyCloudError, "Upload failed"):
             client.generate(copy.deepcopy(IMAGE_WORKFLOW), input_image_png=png)
 
         client.upload_image.assert_called_once_with(png)
-        client._request_json.assert_not_called()
+        client._shared._request_json.assert_not_called()
 
     def test_cancellation_before_upload_prevents_upload_and_submission(self) -> None:
         client = ComfyCloudClient("secret")
         client.upload_image = mock.Mock()
-        client._request_json = mock.Mock()
+        client._shared._request_json = mock.Mock()
 
         with self.assertRaisesRegex(ComfyCloudError, "before image upload"):
             client.generate(
@@ -402,7 +416,7 @@ class ClientTests(unittest.TestCase):
             )
 
         client.upload_image.assert_not_called()
-        client._request_json.assert_not_called()
+        client._shared._request_json.assert_not_called()
 
     def test_http_error_does_not_include_api_key(self) -> None:
         client = ComfyCloudClient("secret")
@@ -421,12 +435,12 @@ class ClientTests(unittest.TestCase):
         self.assertIn("Invalid key", str(caught.exception))
         self.assertNotIn("secret", str(caught.exception))
 
-    @mock.patch("comfy_cloud.time.sleep")
+    @mock.patch("comfy_cloud._shared.time.sleep")
     def test_generation_reports_queue_running_and_download_stages(
         self, sleep: mock.Mock
     ) -> None:
         client = ComfyCloudClient("secret")
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {"prompt_id": "job-id", "node_errors": {}},
                 {"status": "pending"},
@@ -459,7 +473,7 @@ class ClientTests(unittest.TestCase):
         client.upload_image = mock.Mock(
             side_effect=["source-upload.png", "mask-upload.png"]
         )
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {"prompt_id": "job-linked", "node_errors": {}},
                 {
@@ -486,7 +500,10 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(
             result.output_png_sha256, hashlib.sha256(b"png-bytes").hexdigest()
         )
-        submitted = client._request_json.call_args_list[0].args[1]["prompt"]
+        submission_body = (
+            client._shared._request_json.call_args_list[0].kwargs["body"]
+        )
+        submitted = json.loads(submission_body)["prompt"]
         canonical = json.dumps(
             submitted, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8")
@@ -494,19 +511,19 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(submitted["7"]["inputs"]["image"], "source-upload.png")
         self.assertEqual(submitted["9"]["inputs"]["image"], "mask-upload.png")
 
-    @mock.patch("comfy_cloud.time.sleep")
+    @mock.patch("comfy_cloud._shared.time.sleep")
     def test_cancellation_is_sent_once_and_requires_remote_confirmation(
         self, sleep: mock.Mock
     ) -> None:
         client = ComfyCloudClient("secret")
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {"prompt_id": "job-id", "node_errors": {}},
                 {"status": "in_progress"},
                 {"status": "cancelled"},
             ]
         )
-        client.cancel_job = mock.Mock(return_value={"status": "canceling"})
+        client._shared.cancel_job = mock.Mock(return_value={"status": "canceling"})
         progress = []
 
         with self.assertRaisesRegex(ComfyCloudError, "confirmed job cancellation"):
@@ -516,14 +533,93 @@ class ClientTests(unittest.TestCase):
                 cancel_requested=lambda: True,
             )
 
-        client.cancel_job.assert_called_once_with("job-id")
+        client._shared.cancel_job.assert_called_once_with("job-id")
         self.assertIn("Sending cancellation request to Comfy Cloud…", progress)
         self.assertIn("Cancellation sent; waiting for Cloud confirmation…", progress)
         sleep.assert_called_once()
 
+    def test_node_errors_retain_owned_id_without_polling_or_downloading(self) -> None:
+        client = ComfyCloudClient("secret")
+        client._shared._request_json = mock.Mock(
+            return_value={"prompt_id": "owned-job", "node_errors": {"7": {}}}
+        )
+        client._download_png = mock.Mock()
+
+        with self.assertRaisesRegex(ComfyCloudError, "owned-job"):
+            client.generate({})
+
+        self.assertEqual(client._shared._request_json.call_count, 1)
+        client._download_png.assert_not_called()
+
+    def test_complete_output_descriptor_is_preserved(self) -> None:
+        client = ComfyCloudClient("secret")
+        client._shared._request_json = mock.Mock(
+            side_effect=[
+                {"prompt_id": "job-id", "node_errors": {}},
+                {
+                    "status": "completed",
+                    "outputs": {
+                        "1": {
+                            "images": [
+                                {
+                                    "filename": "result.png",
+                                    "subfolder": "nested/results",
+                                    "type": "output",
+                                }
+                            ]
+                        }
+                    },
+                },
+            ]
+        )
+        client._download_png = mock.Mock(return_value=b"\x89PNG\r\n\x1a\nresult")
+
+        result = client.generate_result({})
+
+        client._download_png.assert_called_once_with(
+            "result.png", "nested/results", "output"
+        )
+        self.assertEqual(result.output_filename, "result.png")
+
+    def test_shared_errors_translate_to_the_gimp_exception(self) -> None:
+        client = ComfyCloudClient("secret")
+        shared_error = comfy_cloud._shared.ComfyCloudError("Safe shared failure")
+        client._shared.list_saved_workflows = mock.Mock(side_effect=shared_error)
+        client._shared.upload_bytes = mock.Mock(side_effect=shared_error)
+
+        with self.assertRaisesRegex(ComfyCloudError, "Safe shared failure"):
+            client.list_saved_workflows()
+        with self.assertRaisesRegex(ComfyCloudError, "Safe shared failure"):
+            client.upload_image(b"\x89PNG\r\n\x1a\ninput")
+
+    def test_png_download_enforces_signature_and_50_mib_limit(self) -> None:
+        client = ComfyCloudClient("secret")
+        client._shared.download_output_bytes = mock.Mock(
+            return_value=b"\x89PNG\r\n\x1a\nresult"
+        )
+        self.assertEqual(
+            client._download_png("result.png", "nested", "output"),
+            b"\x89PNG\r\n\x1a\nresult",
+        )
+        client._shared.download_output_bytes.assert_called_once_with(
+            "result.png", "nested", "output", 50 * 1024 * 1024
+        )
+
+        client._shared.download_output_bytes.return_value = b"not-a-png"
+        with self.assertRaisesRegex(ComfyCloudError, "not a PNG"):
+            client._download_png("result.txt")
+
+        oversized_client = ComfyCloudClient("secret")
+        oversized_client._opener = mock.Mock()
+        oversized_client._opener.open.return_value = Response(
+            b"not read", {"Content-Length": str(50 * 1024 * 1024 + 1)}
+        )
+        with self.assertRaisesRegex(ComfyCloudError, "50 MB download limit"):
+            oversized_client._download_png("large.png")
+
     def test_saved_workflow_listing_is_paginated_and_read_only(self) -> None:
         client = ComfyCloudClient("secret")
-        client._request_json = mock.Mock(
+        client._shared._request_json = mock.Mock(
             side_effect=[
                 {
                     "data": [{"id": "first"}] * 100,
@@ -540,13 +636,13 @@ class ClientTests(unittest.TestCase):
 
         self.assertEqual(len(records), 101)
         self.assertFalse(truncated)
-        paths = [call.args[0] for call in client._request_json.call_args_list]
+        paths = [call.args[0] for call in client._shared._request_json.call_args_list]
         self.assertIn("offset=100", paths[1])
         self.assertTrue(all(path.startswith("/api/workflows?") for path in paths))
 
     def test_saved_workflow_listing_rejects_malformed_data(self) -> None:
         client = ComfyCloudClient("secret")
-        client._request_json = mock.Mock(return_value={"data": "not-a-list"})
+        client._shared._request_json = mock.Mock(return_value={"data": "not-a-list"})
         with self.assertRaisesRegex(ComfyCloudError, "listing is malformed"):
             client.list_saved_workflows()
 
@@ -616,18 +712,23 @@ class ClientTests(unittest.TestCase):
 
     def test_failed_cancellation_warns_that_job_may_continue(self) -> None:
         client = ComfyCloudClient("secret")
-        client._request_json = mock.Mock(
-            return_value={"prompt_id": "job-id", "node_errors": {}}
+        client._shared._request_json = mock.Mock(
+            side_effect=[
+                {"prompt_id": "job-id", "node_errors": {}},
+                {"status": "in_progress"},
+            ]
         )
-        client.cancel_job = mock.Mock(
-            side_effect=ComfyCloudError("Could not contact Comfy Cloud.")
+        client._shared.cancel_job = mock.Mock(
+            side_effect=comfy_cloud._shared.ComfyCloudError(
+                "Could not contact Comfy Cloud."
+            )
         )
 
         with self.assertRaises(ComfyCloudError) as caught:
             client.generate({}, cancel_requested=lambda: True)
 
         self.assertIn("may still be running", str(caught.exception))
-        client.cancel_job.assert_called_once_with("job-id")
+        client._shared.cancel_job.assert_called_once_with("job-id")
 
 
 if __name__ == "__main__":

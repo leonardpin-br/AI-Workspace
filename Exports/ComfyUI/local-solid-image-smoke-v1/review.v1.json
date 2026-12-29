@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "suite_id": "local-solid-image-smoke-v1",
+  "job_id": "7b8dc53a-718e-4304-a432-8fc99d72c183",
+  "reviewed_at": "2026-12-29T15:07:30Z",
+  "independent_status_check": "completed via Comfy MCP Local",
+  "output": "solid-image/outputs/AIWorkspaceLocalSmoke_00001.png",
+  "technical_review": {
+    "result": "passed",
+    "format": "PNG",
+    "dimensions": [64, 64],
+    "mode": "RGB",
+    "bytes": 489,
+    "integrity_and_full_decode": "passed"
+  },
+  "visual_review": {
+    "result": "passed",
+    "observation": "Uniform dark-blue RGB image; expected color #00122D."
+  },
+  "acceptance_scope": "Local transport and testing infrastructure only; not a diffusion-model execution, visual-quality benchmark, or GIMP plugin validation."
+}

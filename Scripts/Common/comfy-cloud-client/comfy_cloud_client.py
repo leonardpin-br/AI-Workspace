@@ -195,7 +195,44 @@ class ComfyCloudClient:
         if file_size > _MAX_OUTPUT_BYTES or len(image_data) > _MAX_OUTPUT_BYTES:
             raise ComfyCloudError("Upload files must not exceed 100 MB.")
 
-        remote_name = self._unique_remote_name(source.name, suffix)
+        return self.upload_bytes(image_data, source.name, content_type)
+
+    def upload_bytes(
+        self,
+        image_data: bytes,
+        filename: str = "image.png",
+        content_type: Optional[str] = None,
+    ) -> str:
+        """Upload one in-memory PNG, JPEG, or WEBP image exactly once.
+
+        Args:
+            image_data: Complete image bytes, limited to 100 MiB.
+            filename: Logical filename used to derive a safe unique remote name.
+            content_type: Optional MIME type; otherwise inferred from filename.
+
+        Returns:
+            The nonempty server-assigned image name.
+
+        Raises:
+            ComfyCloudError: If input validation, upload, or response parsing fails.
+        """
+        if not isinstance(image_data, bytes):
+            raise ComfyCloudError("In-memory image upload requires bytes.")
+        if len(image_data) > _MAX_OUTPUT_BYTES:
+            raise ComfyCloudError("Upload files must not exceed 100 MB.")
+        suffix = Path(filename).suffix.lower()
+        inferred_type = _EXTENSION_TYPES.get(suffix)
+        if content_type is None:
+            content_type = inferred_type
+        if content_type not in _ALLOWED_UPLOAD_TYPES:
+            raise ComfyCloudError(
+                "Only PNG, JPEG, and WEBP uploads are supported; choose a "
+                "supported filename or content_type."
+            )
+        if inferred_type is not None and inferred_type != content_type:
+            raise ComfyCloudError("The image extension and content_type disagree.")
+
+        remote_name = self._unique_remote_name(filename, suffix)
         boundary = "----ComfyCloudClient{}".format(uuid.uuid4().hex)
         multipart = self._multipart_body(
             boundary, remote_name, content_type, image_data
@@ -207,11 +244,11 @@ class ComfyCloudClient:
             content_type="multipart/form-data; boundary={}".format(boundary),
         )
         name = response.get("name") or response.get("filename")
-        if not isinstance(name, str) or not name:
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 1024:
             raise ComfyCloudError(
                 "Upload succeeded but the response did not contain an image name."
             )
-        return name
+        return name.strip()
 
     def submit(self, workflow: Mapping[str, Any]) -> str:
         """Submit one workflow without automatic retries.
@@ -247,7 +284,28 @@ class ComfyCloudClient:
                 "Submission response did not contain a valid prompt_id; the job "
                 "may or may not have been accepted. Check Comfy Cloud before retrying."
             )
+        if response.get("node_errors"):
+            raise ComfyCloudError(
+                "Comfy Cloud rejected workflow nodes for job '{}'; inspect that "
+                "owned job before retrying.".format(prompt_id)
+            )
         return prompt_id
+
+    def cancel_job(self, prompt_id: str) -> Dict[str, Any]:
+        """Request job cancellation once and return Cloud's current response.
+
+        A successful request does not prove that execution stopped; continue
+        polling the owned prompt ID until Cloud reports a terminal state.
+        """
+        if not isinstance(prompt_id, str) or not prompt_id.strip():
+            raise ValueError("prompt_id must be a non-empty string.")
+        return self._request_json(
+            "/api/v2/jobs/{}/cancel".format(
+                urllib.parse.quote(prompt_id, safe="")
+            ),
+            method="POST",
+            bearer=True,
+        )
 
     def wait_for_job(
         self,
@@ -256,6 +314,7 @@ class ComfyCloudClient:
         poll_interval: float = 2.0,
         progress: Optional[ProgressCallback] = None,
         cancel_requested: Optional[CancelCallback] = None,
+        cancel_sent: Optional[Callable[[], None]] = None,
     ) -> Dict[str, Any]:
         """Poll a job until it completes, fails, is cancelled, or times out.
 
@@ -266,6 +325,8 @@ class ComfyCloudClient:
             progress: Optional callback invoked with each decoded job mapping.
             cancel_requested: Optional callback. When it first returns ``True``,
                 cancellation is requested once using Bearer authentication.
+            cancel_sent: Optional callback invoked after Cloud accepts the
+                cancellation request without an HTTP error.
 
         Returns:
             The completed job mapping, including its output metadata.
@@ -282,6 +343,8 @@ class ComfyCloudClient:
             raise ValueError("progress must be callable or None.")
         if cancel_requested is not None and not callable(cancel_requested):
             raise ValueError("cancel_requested must be callable or None.")
+        if cancel_sent is not None and not callable(cancel_sent):
+            raise ValueError("cancel_sent must be callable or None.")
 
         deadline = time.monotonic() + total_timeout
         cancellation_sent = False
@@ -305,14 +368,10 @@ class ComfyCloudClient:
                 )
 
             if cancel_requested is not None and cancel_requested() and not cancellation_sent:
-                self._request_json(
-                    "/api/v2/jobs/{}/cancel".format(
-                        urllib.parse.quote(prompt_id, safe="")
-                    ),
-                    method="POST",
-                    bearer=True,
-                )
+                self.cancel_job(prompt_id)
                 cancellation_sent = True
+                if cancel_sent is not None:
+                    cancel_sent()
 
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -547,6 +606,9 @@ class ComfyCloudClient:
     ) -> bytes:
         header = (
             "--{boundary}\r\n"
+            'Content-Disposition: form-data; name="type"\r\n\r\n'
+            "input\r\n"
+            "--{boundary}\r\n"
             'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
             "Content-Type: {content_type}\r\n\r\n"
         ).format(boundary=boundary, filename=filename, content_type=content_type)
@@ -670,59 +732,91 @@ class ComfyCloudClient:
             counter += 1
         return candidate
 
-    def _download_one(
-        self, filename: str, subfolder: str, output_type: str, destination: Path
-    ) -> None:
+    def download_output_bytes(
+        self,
+        filename: str,
+        subfolder: str = "",
+        output_type: str = "output",
+        max_bytes: int = _MAX_OUTPUT_BYTES,
+    ) -> bytes:
+        """Download one validated output descriptor into bounded memory.
+
+        Args:
+            filename: Plain remote output basename.
+            subfolder: Optional relative remote subfolder.
+            output_type: Remote output classification, normally ``output``.
+            max_bytes: Positive byte ceiling, no greater than 100 MiB.
+
+        Returns:
+            The exact downloaded bytes.
+
+        Raises:
+            ComfyCloudError: If metadata, response size, or transport is invalid.
+        """
+        self._validate_remote_output(filename, subfolder, output_type)
+        if (
+            isinstance(max_bytes, bool)
+            or not isinstance(max_bytes, int)
+            or not 0 < max_bytes <= _MAX_OUTPUT_BYTES
+        ):
+            raise ValueError(
+                "max_bytes must be a positive integer no greater than 100 MiB."
+            )
         query = urllib.parse.urlencode(
             {"filename": filename, "subfolder": subfolder, "type": output_type}
         )
         response = self._open_request("/api/view?" + query, "GET", None, None, False)
-        destination_created = False
         try:
             with response:
                 length = response.headers.get("Content-Length")
                 if length is not None:
                     try:
-                        if int(length) > _MAX_OUTPUT_BYTES:
+                        if int(length) > max_bytes:
                             raise ComfyCloudError(
-                                "Output '{}' exceeds the 100 MB download limit.".format(filename)
+                                "Output exceeds the {} MB download limit.".format(
+                                    max_bytes // (1024 * 1024)
+                                )
                             )
                     except ValueError:
                         pass
-                try:
-                    with destination.open("xb") as output:
-                        destination_created = True
-                        bytes_written = 0
-                        while True:
-                            chunk = response.read(_READ_CHUNK_BYTES)
-                            if not chunk:
-                                break
-                            bytes_written += len(chunk)
-                            if bytes_written > _MAX_OUTPUT_BYTES:
-                                raise ComfyCloudError(
-                                    "Output '{}' exceeds the 100 MB download limit.".format(
-                                        filename
-                                    )
-                                )
-                            output.write(chunk)
-                except FileExistsError as exc:
-                    raise ComfyCloudError(
-                        "Output destination '{}' appeared during download; choose "
-                        "an empty directory to avoid a filename race.".format(destination)
-                    ) from exc
-                except OSError as exc:
-                    raise ComfyCloudError(
-                        "Could not write output '{}': {}".format(
-                            destination, exc.strerror or "I/O error"
+                chunks = []
+                size = 0
+                while True:
+                    chunk = response.read(_READ_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise ComfyCloudError(
+                            "Output exceeds the {} MB download limit.".format(
+                                max_bytes // (1024 * 1024)
+                            )
                         )
-                    ) from exc
-        except Exception:
-            if destination_created:
-                try:
-                    destination.unlink()
-                except OSError:
-                    pass
+                    chunks.append(chunk)
+                return b"".join(chunks)
+        except ComfyCloudError:
             raise
+        except OSError as exc:
+            raise ComfyCloudError("Failed while reading the Comfy Cloud response.") from exc
+
+    def _download_one(
+        self, filename: str, subfolder: str, output_type: str, destination: Path
+    ) -> None:
+        image_data = self.download_output_bytes(filename, subfolder, output_type)
+        try:
+            with destination.open("xb") as output:
+                output.write(image_data)
+        except FileExistsError as exc:
+            raise ComfyCloudError(
+                "Output destination '{}' appeared during download; choose "
+                "an empty directory to avoid a filename race.".format(destination)
+            ) from exc
+        except OSError as exc:
+            raise ComfyCloudError(
+                "Could not write output '{}': {}".format(
+                    destination, exc.strerror or "I/O error"
+                )
+            ) from exc
 
 
 __all__ = ["ComfyCloudClient", "ComfyCloudError"]

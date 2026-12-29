@@ -1,306 +1,184 @@
 # GIMP Client Migration Plan
 
 **Document Type:** Plan
-**Status:** Draft
+**Status:** Complete — shared-client migration accepted for installed Refresh and live Cloud text-to-image; image-input behavior remains offline-tested
 **Created:** 2026-12-28
+**Last Updated:** 2026-12-29
 **Author:** Workspace Developer
 
 ---
 
-## 1. Overview
-
-### Current State
-
-GIMP currently uses its own dedicated client for Comfy Cloud integration:
-
-```
-Scripts/GIMP/gimp-comfy-cloud/
-├── comfy_cloud.py              ← GIMP-specific Comfy Cloud client
-├── gimp-comfy-cloud.py         ← Plugin wrapper
-├── workflows.json              ← Workflow definitions
-├── tests/                      ← Test suite
-└── ...
-```
-
-### Target State
-
-GIMP will use the shared `comfy-cloud-client`:
-
-```
-Scripts/GIMP/gimp-comfy-cloud/
-├── comfy_cloud_client.py       ← Wrapper around shared client
-├── gimp-comfy-cloud.py         ← Plugin wrapper (unchanged)
-├── workflows.json              ← Workflow definitions (unchanged)
-├── tests/                      ← Test suite (unchanged)
-└── ...
-
-Scripts/Common/comfy-cloud-client/
-├── comfy_cloud_client.py       ← Shared client (used by all plugins)
-└── tests/                      ← Shared tests
-```
-
-### Benefits
-
-1. **Code Duplication Reduction:** Single implementation of Comfy Cloud logic
-2. **Consistency:** All plugins use the same client, reducing bugs
-3. **Maintenance:** Changes to Comfy Cloud logic made once
-4. **Testing:** Shared test suite, easier to maintain
-5. **Future-Proofing:** Easier to add features (local server, etc.)
-
-### Risks
-
-1. **Breaking Changes:** GIMP-specific code may need adaptation
-2. **Testing Overhead:** Need to ensure shared client works for GIMP
-3. **Regression:** Changes could affect other plugins using shared client
-
----
-
-## 2. Migration Strategy
-
-### Phase 1: Analysis
-
-**Tasks:**
-1. Review `Scripts/GIMP/gimp-comfy-cloud/comfy_cloud.py`
-2. Review `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py`
-3. Identify differences between clients
-4. Document GIMP-specific features/requirements
-5. Assess compatibility with shared client
-
-**Deliverables:**
-- Analysis document listing differences
-- Compatibility assessment
-- Migration plan with estimated effort
-
-### Phase 2: Implementation
-
-**Tasks:**
-1. Create `Scripts/GIMP/gimp-comfy-cloud/comfy_cloud_client.py` wrapper
-2. Update GIMP plugin to use wrapper
-3. Remove old `comfy_cloud.py` implementation
-4. Update tests to use shared client
-5. Add GIMP-specific tests for shared client
-
-**Deliverables:**
-- Working GIMP plugin using shared client
-- Updated test suite
-- Migration notes
-
-### Phase 3: Validation
-
-**Tasks:**
-1. Run existing GIMP tests
-2. Run manual tests with Cloud UI
-3. Compare results with previous implementation
-4. Document any discrepancies
-5. Fix issues
-
-**Deliverables:**
-- Validation report
-- List of any required fixes
-- Final migration sign-off
-
----
-
-## 3. Detailed Analysis
-
-### 3.1 GIMP-Specific Requirements
-
-**To be determined during Phase 1:**
-
-1. **Layer Handling:** Does GIMP have unique layer operations?
-2. **Image Operations:** Are there GIMP-specific image manipulations?
-3. **Selection Management:** Any special selection requirements?
-4. **Tool Usage:** GIMP-specific tool configurations?
-5. **Error Handling:** GIMP-specific error cases?
-
-### 3.2 Shared Client Capabilities
-
-**To be verified during Phase 1:**
-
-1. Does shared client support all GIMP operations needed?
-2. Are there missing features that need adding?
-3. Is the API design compatible with GIMP plugin needs?
-4. Are there performance considerations?
-
-### 3.3 Migration Complexity Estimate
-
-**Low Complexity:**
-- GIMP client is simple wrapper around shared client
-- Minimal GIMP-specific code
-- Tests easily ported
-
-**Medium Complexity:**
-- Some GIMP-specific features in old client
-- Tests need adaptation
-- May require shared client updates
-
-**High Complexity:**
-- Significant GIMP-specific logic
-- Shared client lacks needed features
-- Major refactoring required
-
----
-
-## 4. Implementation Plan
-
-### Task List
-
-```markdown
-- [ ] Phase 1: Analysis
-  - [ ] Review GIMP client code
-  - [ ] Review shared client code
-  - [ ] Document differences
-  - [ ] Assess compatibility
-  - [ ] Create migration plan
-  - [ ] Review and approve plan
-
-- [ ] Phase 2: Implementation
-  - [ ] Create GIMP wrapper client
-  - [ ] Update GIMP plugin to use wrapper
-  - [ ] Remove old GIMP client code
-  - [ ] Update tests
-  - [ ] Add GIMP-specific tests
-
-- [ ] Phase 3: Validation
-  - [ ] Run automated tests
-  - [ ] Run manual Cloud UI tests
-  - [ ] Compare results
-  - [ ] Fix discrepancies
-  - [ ] Final validation
-  - [ ] Document migration
-```
-
-### Timeline Estimate
-
-- **Analysis:** 1-2 days
-- **Implementation:** 2-3 days
-- **Validation:** 1-2 days
-- **Total:** 4-7 days
-
----
-
-## 5. Testing Strategy
-
-### 5.1 Automated Tests
-
-**Existing Tests to Port:**
-- `Scripts/GIMP/gimp-comfy-cloud/tests/`
-- Unit tests for client
-- Integration tests
-- Regression tests
-
-**New Tests to Add:**
-- GIMP-specific shared client tests
-- Compatibility tests between GIMP and shared client
-
-### 5.2 Manual Tests
-
-**Cloud UI Tests:**
-1. Import workflow into Cloud UI
-2. Execute workflow
-3. Download result
-4. Verify result in GIMP
-
-**Local Tests (Future):**
-1. Configure local ComfyUI server
-2. Execute workflow locally
-3. Download result
-4. Verify result in GIMP
-
-### 5.3 Acceptance Criteria
-
-- All existing tests pass
-- Manual Cloud UI tests pass
-- Results identical to previous implementation
-- No regression in other plugins using shared client
-- Documentation updated
-
----
-
-## 6. Rollback Plan
-
-If migration fails or introduces issues:
-
-1. **Immediate Rollback:**
-   - Restore old `comfy_cloud.py`
-   - Revert plugin to use old client
-   - Document issue
-
-2. **Investigation:**
-   - Identify root cause
-   - Determine if fix is quick or requires redesign
-   - Assess impact on timeline
-
-3. **Decision:**
-   - Continue with fix
-   - Abandon migration and keep separate clients
-   - Revisit migration later
-
----
-
-## 7. Dependencies
-
-### External Dependencies
-
-- None (GIMP-specific migration)
-
-### Internal Dependencies
-
-- Shared `comfy-cloud-client` must be stable
-- GIMP plugin architecture must be understood
-- Test infrastructure must be in place
-
-### Blockers
-
-- None identified at this time
-
----
-
-## 8. Documentation Updates
-
-### Documents to Update
-
-1. **`Documentation/Development/README.md`** — Add migration status
-2. **`Documentation/README.md`** — Update architecture section
-3. **`Scripts/GIMP/gimp-comfy-cloud/README.md`** — Update client reference
-4. **`Config/Agents/Goose/persistent-instructions.md`** — Update client references
-
-### Documentation to Create
-
-1. **Migration notes** — After completion
-2. **GIMP-specific shared client features** — If any added
-3. **Testing guide** — For future migrations
-
----
-
-## 9. Questions and Decisions Required
-
-### Questions
-
-1. Should we add GIMP-specific features to the shared client, or keep them in wrapper?
-2. What level of testing is required before production use?
-3. Should we run parallel tests (old and new client) for a transition period?
-
-### Decisions Required
-
-1. **Timeline:** When should migration be completed?
-2. **Testing:** What's the minimum viable test coverage?
-3. **Rollback:** What's the acceptable risk level?
-
----
-
-## 10. Notes
-
-### Lessons Learned from Previous Work
-
-- **Shared client design:** Ensure it's well-architected for extensibility
-- **Testing:** Invest in good tests to prevent regressions
-- **Documentation:** Document assumptions and design decisions
-- **Gradual migration:** Consider phased rollout if multiple plugins affected
-
-### Best Practices
-
-- **Preserve existing functionality** during migration
-- **Test thoroughly** before removing old code
-- **Document everything** for future maintainers
-- **Plan for rollback** in case of issues
+## 1. Decision and current evidence
+
+Migrate GIMP's **transport and job lifecycle** to the shared Cloud client while retaining
+GIMP-specific workflow preparation, PNG/provenance policy, and catalog conversion in the
+GIMP adapter. Do not move GIMP concepts into the generic shared client.
+
+The review covered the complete current implementations and their offline tests:
+
+- `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py` — 728 lines, 25 tests.
+- `Scripts/GIMP/gimp-comfy-cloud/comfy_cloud.py` — 705 lines, including workflow
+  preparation and generation result contracts; the complete GIMP suite has 103 tests.
+- `Scripts/GIMP/gimp-comfy-cloud/gimp-comfy-cloud.py` imports `ComfyCloudClient`,
+  `ComfyCloudError`, `GenerationResult`, and `GenerationSettings` from `comfy_cloud.py`;
+  it calls `load_saved_workflows()` and `generate_result()`.
+
+Both baselines passed on 2026-12-29. No Cloud generation, GIMP document mutation, plugin
+installation, or package rebuild was performed during this analysis.
+
+**Complexity: medium.** The public GIMP API can remain stable, but byte uploads, text
+progress messages, first-PNG-only retrieval, exact provenance hashes, and self-contained
+packaging need explicit compatibility work. A file-existence wrapper is not migration.
+
+## 2. Responsibility boundary
+
+| Concern | Destination after migration | Reason |
+|---|---|---|
+| Saved Cloud listing and UUID content GET | Shared client | Generic, paginated, read-only Cloud behavior |
+| HTTPS origin and credential stripping | Shared client | Common security boundary |
+| File and in-memory PNG upload | Shared transport; GIMP retains 50 MiB/signature checks | Generic multipart transport plus stricter GIMP input contract |
+| Single-attempt submission | Shared client | No blind paid retry |
+| Polling, terminal states, timeout, cancellation | Shared client; GIMP maps progress text | Generic lifecycle, existing GTK-facing wording |
+| Output descriptor safety and bounded download | Shared client | Common retrieval and path defenses |
+| `GenerationSettings`, `prepare_workflow()` | GIMP adapter | KSampler, image/mask, dimension and control policy |
+| `load_saved_workflows()` conversion | GIMP adapter | Uses `workflows.workflow_from_cloud_document()` |
+| `GenerationResult` and exact SHA-256 fields | GIMP adapter | Native-layer provenance contract |
+| First PNG selection and 50 MiB PNG validation | GIMP adapter, using a shared bounded byte download | Current plugin accepts exactly one PNG result |
+| GTK and GIMP image/layer operations | Existing plugin/native-result modules | Not client responsibilities |
+
+## 3. Compatibility gaps found
+
+1. **Upload input:** shared `upload_file()` accepts paths; GIMP exports source and mask
+   PNGs to memory and calls `upload_image(png_bytes)`. Add a shared in-memory upload
+   primitive rather than forcing temporary files.
+2. **Submission payload:** shared submits `extra_data.api_key_comfy_org`, required by its
+   partner-node contract; legacy GIMP sends only `prompt`. Keep the shared behavior and
+   retain credentials outside the reusable graph. Add explicit `node_errors` rejection
+   while retaining the owned ID.
+3. **Progress:** shared callbacks receive job mappings; GIMP callbacks receive user-facing
+   strings for upload, queue, running, cancellation, and download stages. Adapt them.
+4. **Result shape:** shared `run()` downloads every output to paths; GIMP returns the first
+   output PNG as bytes plus job/workflow/source/mask/output hashes. Add a bounded shared
+   single-output byte retrieval operation and construct `GenerationResult` in GIMP.
+5. **Errors:** shared constructor uses `ValueError`; GIMP reports a missing environment key
+   as `ComfyCloudError`. Preserve the GIMP-facing exception and safe messages at the
+   adapter boundary. Preserve owned job IDs in failures and timeouts.
+6. **Cloud content validation:** shared saved content requires a `nodes` list; legacy GIMP
+   only checks `workflow_json`. The stricter shared check is desirable but must be covered
+   by the existing malformed-Cloud regression tests.
+7. **Limits:** shared generic upload/download ceiling is 100 MiB; GIMP's public contract is
+   50 MiB and valid PNG signatures. Do not loosen GIMP behavior.
+8. **Deployment:** a source-only import from `Scripts/Common` will not work in the installed
+   plug-in folder, and `AI_WORKSPACE` is not guaranteed in GIMP's process. The package must
+   include the shared runtime under a non-conflicting name or package path.
+
+## 4. Implementation design
+
+Keep `comfy_cloud.py` as the GIMP public compatibility adapter so the GTK plugin and other
+callers do not change imports. Replace only its duplicate HTTP/job implementation with
+calls to the shared client. Keep workflow preparation, catalog conversion, data classes,
+hashing, PNG checks, and progress mapping there.
+
+Use a package-local shared runtime name such as `comfy_cloud_shared.py` in the installable
+ZIP, generated byte-for-byte from `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py`.
+The source adapter may use the canonical workspace module for development tests, but the
+installed package must not depend on workspace discovery. Update
+`Scripts/GIMP/package_comfy_cloud.py` with an explicit source-to-destination mapping and a
+test that verifies byte identity. Do not create two independently edited copies.
+
+### Compatibility contract
+
+- `generate()` still returns only PNG bytes.
+- `generate_result()` still returns `GenerationResult`. Preserve the current observable
+  behavior of writing uploaded remote names into the supplied prepared graph; callers pass
+  a prepared copy and tests assert those names.
+- Upload order remains active layer then mask; missing masks and pre-upload cancellation
+  prevent submission. Failed mask upload never submits or retries the source upload.
+- The workflow hash covers the exact submitted graph, including uploaded remote names.
+- Cancellation is requested at most once and polling continues until a terminal state or
+  timeout. A cancellation request is not proof that execution stopped.
+- Only the first valid PNG output is returned; output and source hashes cover exact bytes.
+- Existing files, XCF projects, history, and plugin UI behavior are outside transport
+  migration and remain unchanged.
+
+## 5. Execution checklist
+
+### Phase 1 — review and plan (complete)
+
+- [x] Review both client implementations and GIMP call sites.
+- [x] Identify shared/GIMP behavior differences and deployment constraints.
+- [x] Establish the adapter boundary and compatibility contract.
+- [x] Establish regression, live-validation, and rollback requirements.
+
+### Phase 2 — shared prerequisites and adapter (complete)
+
+- [x] Add/test shared in-memory upload and bounded single-output byte retrieval.
+- [x] Add/test explicit node-error handling with owned prompt IDs.
+- [x] Refactor `comfy_cloud.py` transport behind the unchanged GIMP public API.
+- [x] Add adapter tests for progress, exception, hash, and first-PNG compatibility.
+- [x] Update packaging to include the canonical shared runtime byte-for-byte.
+
+### Phase 3 — validation and cutover (complete)
+
+- [x] Run all shared/local offline tests and the complete GIMP offline suite; add regression coverage.
+  On 2026-12-29, 43 shared/local tests and 110 GIMP tests passed. GIMP coverage includes
+  37 adapter tests and three archive tests for exact manifest/source bytes, safe paths,
+  non-overwriting output, and isolated import of the extracted adapter with `AI_WORKSPACE` absent.
+- [x] Build a new, non-overwriting package and verify its manifest, paths, and source hashes.
+  `Exports/GIMP/gimp-comfy-cloud-shared-client.v1.zip` is 61,627 bytes with SHA-256
+  `d5d988ee07e97188f91cf2d8b3d7fc776505f311997d2f6526cada7de43edc8c`. Independent inspection
+  confirmed the exact 11-file manifest, safe relative paths, ZIP integrity, byte identity for
+  every source, canonical shared-runtime identity, main plugin mode 0755, and isolated extracted
+  import without `AI_WORKSPACE`.
+- [x] Perform read-only installed-plugin Cloud Refresh with user authorization; no generation.
+  The installed adapter returned three compatible workflows, skipped seven records, and reported
+  no truncation. After restarting GIMP, the user clicked the actual Refresh button and confirmed
+  that it worked. The failed earlier programmatic button attempt is not counted as evidence.
+- [x] Run one explicitly approved Cloud text-to-image generation and independently verify its
+  job linkage, first PNG, new-layer insertion, and canonical provenance. The user ran saved Cloud
+  workflow `gimp-krita-flux3-klein-text-to-image.workflow.v1`; owned job
+  `fb7f3b7e-9f81-471c-bc92-09553bd4176e` completed and produced one job-linked 512×512 layer
+  in a new unsaved image. Workflow SHA-256 is
+  `59484b7ef7bc0b32f007b103f2e1cfa6706c634968bc09f2ddc004f73068a1b8`; output SHA-256 is
+  `17c0c1f2da2c98dd0248b77e5143d6397aff82b01cc62d56fdd394a0b7c52a48`. A separate read-only
+  shared-client query matched the Cloud output descriptor. Source/mask hashes are correctly null
+  for text-to-image.
+- [x] Compare behavior with pre-migration contracts and record discrepancies. No public-API,
+  upload-order, hash, progress, first-PNG, cancellation, or provenance regression was found.
+  Live coverage is limited to Refresh and text-to-image; no new image-to-image/inpainting run
+  or pre-existing-source-XCF preservation test was performed.
+- [x] Mark the old duplicate transport retired after acceptance. Preserve history and prior
+  package artifacts; no rollback evidence was deleted.
+
+## 6. Test matrix and acceptance
+
+Automated tests must cover authentication headers and redirect stripping, upload order and
+size/signature failures, no retry after ambiguous submission, queue/running/cancel/timeout
+states, malformed job/output data, first-PNG behavior, exact hashes, and packaging identity.
+Existing workflow, native-result, and benchmark tests must remain unchanged in intent.
+
+Migration is accepted only when offline suites and packaging pass, read-only installed
+Refresh works, and one separately authorized live Cloud run completes with equivalent GIMP
+behavior and verified provenance. Local ComfyUI execution is a different backend and is not
+evidence for Cloud migration acceptance.
+
+## 7. Rollback
+
+Stop new submissions and restore the previous adapter/package source through version
+control if a regression appears. Do not overwrite prior ZIPs, remove downloaded evidence,
+resubmit an ambiguous job, or repair an uncertain GIMP document automatically. Any
+already-created Cloud job/output retains its owned ID and provenance.
+
+## 8. Completion scope and retained limits
+
+The migration is complete for its defined acceptance gate: offline suites and self-contained
+packaging, actual user-operated Refresh, and one separately authorized Cloud text-to-image run
+with matching Cloud/GIMP provenance. The user personally performed the Cloud generation; the
+agent did not repeat it or submit another paid job. The generated image remains unsaved, and no
+existing GIMP document was saved or modified for finalization.
+
+This does not claim a new live image-to-image or inpainting run, real remote cancellation,
+preservation of a pre-existing source XCF from this text-to-image run, a local GIMP runtime
+adapter, or diffusion-model testing. Those image-input behaviors retain their offline coverage;
+the separate local model-free smoke record is not Cloud acceptance evidence. Existing XCFs,
+archives, run records, and rollback artifacts remain preserved.

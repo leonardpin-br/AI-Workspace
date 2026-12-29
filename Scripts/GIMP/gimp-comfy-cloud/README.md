@@ -20,6 +20,14 @@ The authoritative source is `Scripts/GIMP/gimp-comfy-cloud/`. A copy under GIMP'
 plug-ins directory is an installation artifact. After source updates, deliberately
 synchronize the installed files and verify that the two copies match.
 
+`comfy_cloud.py` remains the plugin-facing compatibility adapter. It preserves workflow
+preparation, source/mask upload ordering, native-result provenance, PNG validation, and
+GTK progress messages while delegating Cloud transport and job lifecycle to the canonical
+standard-library client. Installed packages include that client byte-for-byte as
+`comfy_cloud_shared.py`; they do not require `AI_WORKSPACE` or source-tree imports.
+Source-tree development falls back to `Scripts/Common/comfy-cloud-client/` only when the
+packaged module is absent.
+
 ## Privacy and security
 
 - Uses only `https://cloud.comfy.org` and normal TLS certificate verification.
@@ -60,13 +68,15 @@ Linux launcher requires Flatpak, GNOME Keyring, and `secret-tool`.
 
 ### Installable ZIP
 
-The previous installable archive is `Exports/GIMP/gimp-comfy-cloud.zip`; it predates the
-modern adapter. The completed P2 build is `Exports/GIMP/gimp-comfy-cloud-p2-complete.v1.zip` and
-includes `modern_workflows.py` plus `native_results.py`. The P1 and earlier packages remain preserved. Extract the selected archive into a GIMP 3
-plug-ins folder shown in **Edit > Preferences > Folders > Plug-ins**. The archive contains
-one complete `gimp-comfy-cloud` folder with the plugin, its standard-library modules, both
-bundled workflows, the workflow catalog, and this README. It contains no API key, account
-data, generated images, session history, test files, or Python caches.
+The shared-client migration build is
+`Exports/GIMP/gimp-comfy-cloud-shared-client.v1.zip`. It includes
+`comfy_cloud_shared.py`, copied byte-for-byte from the canonical shared client, in addition
+to the existing plugin modules. Earlier P1/P2 packages remain preserved and predate this
+migration. Extract the selected archive into a GIMP 3 plug-ins folder shown in
+**Edit > Preferences > Folders > Plug-ins**. The archive contains one complete
+`gimp-comfy-cloud` folder with the plugin, its standard-library modules, both bundled
+workflows, the workflow catalog, and this README. It contains no API key, account data,
+generated images, session history, test files, or Python caches.
 
 The archive deliberately does not overwrite an existing installation. If a folder with the
 same name is already present, move to a different configured plug-ins folder or deliberately
@@ -75,7 +85,7 @@ update that installation rather than extracting over it blindly.
 Workspace maintainers can build a new archive with only Python's standard library:
 
 ```bash
-python3 "$AI_WORKSPACE/Scripts/GIMP/package_comfy_cloud.py" --output "$AI_WORKSPACE/Exports/GIMP/gimp-comfy-cloud-p2-complete.v1.zip"
+python3 "$AI_WORKSPACE/Scripts/GIMP/package_comfy_cloud.py" --output "$AI_WORKSPACE/Exports/GIMP/gimp-comfy-cloud-shared-client.v1.zip"
 ```
 
 The script requires `AI_WORKSPACE`, creates `Exports/GIMP` when necessary, preserves the
@@ -486,6 +496,20 @@ these totals and shared Gemini token rows are not assigned as exact run charges.
 These manual exports do not add either workflow to the plugin's reviewed adapter or exact
 snapshot allowlist.
 
+## Shared-client migration validation
+
+The shared-client migration is complete for offline/package verification, actual user-operated
+Refresh, and one authorized Cloud text-to-image run. The installed adapter returned three
+compatible workflows, skipped seven, and reported no truncation; after restarting GIMP, the user
+confirmed that Refresh worked. Saved Cloud workflow
+`gimp-krita-flux3-klein-text-to-image.workflow.v1` then completed as job
+`fb7f3b7e-9f81-471c-bc92-09553bd4176e`. Its downloaded 512×512 PNG, one new job-linked layer,
+Cloud output descriptor, and canonical provenance matched. No new live image-to-image or
+inpainting run was performed, and this new unsaved image did not test preservation of a
+pre-existing source XCF. The separate local model-free smoke test is not Cloud acceptance
+evidence. See the [migration record](../../../Documentation/Development/gimp-client-migration.md)
+for identifiers, hashes, package evidence, and retained limits.
+
 ## Offline tests
 
 Run from this directory:
@@ -494,9 +518,13 @@ Run from this directory:
 python3 -m unittest discover -s tests -v
 ```
 
-The current 103 tests use mocks, synthetic in-memory values, the real vendored modern
+The current 110 tests use mocks, synthetic in-memory values, the real vendored modern
 workflow snapshots, observed Cloud-normalized regression fixtures, and deterministic P3
-PNG/aggregation fixtures. They require no API key and do not contact Comfy Cloud. They cover
+PNG/aggregation fixtures. They require no API key and do not contact Comfy Cloud. Thirty-seven
+`test_comfy_cloud.py` tests cover the public shared-client compatibility adapter. Three
+package tests verify the exact manifest and source bytes, safe paths, non-overwriting output,
+and isolated import of the extracted adapter using only its bundled shared runtime with
+`AI_WORKSPACE` removed. The complete suite covers
 the 1920 × 1080 source-resolution and exact-output-size regressions, generation controls, bundled/workspace workflow catalogs, source/version metadata, path
 and manifest rejection, missing workspace configuration, API/editor local loading,
 defaults, Cloud listing/retrieval, legacy and exact-snapshot modern conversion, identical
@@ -507,8 +535,10 @@ preparation independence, upload order and failure behavior, bounded history and
 history cleanup and metadata boundaries, job/workflow/source/mask/output linkage,
 canonical native-layer provenance, PNG dimension/alpha inspection, exclusive PNG/sidecar
 creation and collision refusal, stage reporting, transport behavior, and
-cancellation semantics. Real Cloud library access and execution, real remote cancellation,
-GTK control behavior, menu integration, and image insertion require separate local tests.
+cancellation semantics. These mocks do not replace live acceptance. The migration's Refresh and
+Cloud text-to-image checks are recorded above; the full image-input matrix, real remote
+cancellation, every GTK control state, menu integration, and image insertion still require
+separate target-environment tests.
 
 ## API references
 
