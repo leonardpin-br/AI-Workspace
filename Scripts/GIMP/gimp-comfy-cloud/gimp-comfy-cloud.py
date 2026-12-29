@@ -22,7 +22,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gegl, Gimp, GimpUi, Gio, GLib, Gtk
 
 from comfy_cloud import (
-    ComfyCloudClient,
+    ComfyExecutionAdapter,
     ComfyCloudError,
     GenerationResult,
     GenerationSettings,
@@ -39,6 +39,7 @@ from native_results import (
 from workflows import (
     WorkflowDefaults,
     prepare_catalog_workflow,
+    load_local_workflow_catalog,
     load_workflow_catalog,
     load_workspace_workflow_catalog,
 )
@@ -68,10 +69,25 @@ SCHEDULERS = (
 class ComfyCloudDialog(GimpUi.Dialog):
     """Provide prompts and validated generation controls in a compact dialog."""
 
-    def __init__(self, image: Gimp.Image | None, client: ComfyCloudClient) -> None:
-        """Create the dialog for an optional target image."""
-        super().__init__(title="Comfy Cloud", flags=0)
+    def __init__(
+        self,
+        image: Gimp.Image | None,
+        client: ComfyExecutionAdapter | None = None,
+        *,
+        api_key: str | None = None,
+        local_base_url: str = "http://127.0.0.1:8188",
+        client_factory=ComfyExecutionAdapter,
+    ) -> None:
+        """Create the dialog with lazy, backend-specific execution clients."""
+        super().__init__(title="Comfy Cloud / ComfyUI Local", flags=0)
         self._image = image
+        self._backend = "cloud"
+        self._api_key = (
+            os.environ.get("COMFY_CLOUD_API_KEY", "") if api_key is None else api_key
+        )
+        self._local_base_url = local_base_url
+        self._client_factory = client_factory
+        self._clients = {"cloud": client} if client is not None else {}
         self._client = client
         self._busy = False
         self._cancel_requested = False
@@ -87,8 +103,15 @@ class ComfyCloudDialog(GimpUi.Dialog):
         except ComfyCloudError as error:
             self._workspace_workflows = ()
             self._workspace_error = str(error)
-        self._local_workflows = self._workspace_workflows + self._bundled_workflows
-        self._workflows = self._local_workflows
+        self._cloud_catalog_workflows = self._workspace_workflows + self._bundled_workflows
+        self._local_error = None
+        try:
+            self._local_server_workflows = load_local_workflow_catalog()
+        except ComfyCloudError as error:
+            self._local_server_workflows = ()
+            self._local_error = str(error)
+        self._workflows = self._cloud_catalog_workflows
+        self._cloud_remote_workflows = ()
         self._refreshing = False
         self._suspend_workflow_defaults = False
         self._controls: list[Gtk.Widget] = []
@@ -112,6 +135,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._privacy.set_line_wrap(True)
         form.pack_start(self._privacy, False, False, 0)
 
+        self._add_backend_controls(form)
         self._add_workflow_controls(form)
         self._positive_prompt = self._add_prompt(
             form, "Positive prompt", 90, "comfy-positive-prompt"
@@ -165,6 +189,71 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self.connect("destroy", self._on_destroy)
         self.show_all()
         self._update_seed_sensitivity()
+        self._update_workflow_mode()
+
+    def _get_client(self, backend: str | None = None) -> ComfyExecutionAdapter:
+        """Create only the selected backend's client, on first actual use."""
+        backend = backend or self._backend
+        client = self._clients.get(backend)
+        if client is None:
+            client = self._client_factory(
+                backend=backend,
+                api_key=self._api_key,
+                local_base_url=self._local_base_url,
+            )
+            self._clients[backend] = client
+        self._client = client
+        return client
+
+    def _add_backend_controls(self, parent: Gtk.Box) -> None:
+        """Add a noneditable backend selector above the workflow controls."""
+        frame = Gtk.Frame(label="Execution backend")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(8)
+        frame.add(box)
+        parent.pack_start(frame, False, False, 0)
+        self._backend_combo = Gtk.ComboBoxText()
+        self._backend_combo.append("cloud", "Comfy Cloud")
+        self._backend_combo.append("local", "ComfyUI Local")
+        self._backend_combo.set_active_id("cloud")
+        self._backend_combo.set_tooltip_text(
+            "Choose Comfy Cloud or a local ComfyUI server at http://127.0.0.1:8188"
+        )
+        self._backend_combo.connect("changed", self._on_backend_changed)
+        box.pack_start(self._backend_combo, False, False, 0)
+
+    def _on_backend_changed(self, _combo: Gtk.ComboBoxText) -> None:
+        """Switch catalogs atomically without mixing Cloud and local definitions."""
+        backend = self._backend_combo.get_active_id() or "cloud"
+        if backend == self._backend or self._busy or self._refreshing:
+            return
+        self._backend = backend
+        self._client = self._clients.get(backend)
+        self._image_consent.set_active(False)
+        selected_id = self._selected_workflow_id()
+        self._rebuild_workflow_model(self._cloud_remote_workflows)
+        self._refresh_button.set_visible(backend == "cloud")
+        self._refresh_button.set_sensitive(backend == "cloud")
+        if backend == "local":
+            count = len(self._local_server_workflows)
+            if self._local_error:
+                status = (
+                    f"Local catalog not loaded: {self._local_error} Add valid manifests "
+                    "under Workflows/ComfyUI-Local/GIMP or Shared and restart the dialog."
+                )
+            elif count:
+                status = f"Loaded {count} local ComfyUI workflow(s) from GIMP and Shared."
+            else:
+                status = (
+                    "No local workflows found. Add schema_version 1 manifests under "
+                    "Workflows/ComfyUI-Local/GIMP or Shared, then restart the dialog."
+                )
+        else:
+            status = (
+                "Comfy Cloud selected. Bundled and workspace workflows are ready; "
+                "select Refresh for saved Cloud workflows."
+            )
+        self._status.set_text(status)
         self._update_workflow_mode()
 
     @staticmethod
@@ -257,7 +346,11 @@ class ComfyCloudDialog(GimpUi.Dialog):
     def _rebuild_workflow_model(self, remote_workflows: tuple) -> None:
         """Rebuild source groups while preserving the selected workflow."""
         selected_id = self._selected_workflow_id()
-        self._workflows = remote_workflows + self._local_workflows
+        if self._backend == "local":
+            self._workflows = self._local_server_workflows
+        else:
+            self._cloud_remote_workflows = remote_workflows
+            self._workflows = remote_workflows + self._cloud_catalog_workflows
         self._suspend_workflow_defaults = True
         try:
             self._workflow_model.clear()
@@ -281,7 +374,14 @@ class ComfyCloudDialog(GimpUi.Dialog):
                 ),
                 ("Bundled workflows", self._bundled_workflows),
             )
+            if self._backend == "local":
+                groups = (
+                    ("ComfyUI Local — GIMP", tuple(item for item in self._local_server_workflows if item.source_label == "ComfyUI Local — GIMP")),
+                    ("ComfyUI Local — Shared", tuple(item for item in self._local_server_workflows if item.source_label == "ComfyUI Local — Shared")),
+                )
             for label, definitions in groups:
+                if self._backend == "local" and not definitions:
+                    continue
                 if label.startswith("Workspace") and not definitions:
                     continue
                 self._workflow_model.append([label, -1])
@@ -305,7 +405,13 @@ class ComfyCloudDialog(GimpUi.Dialog):
 
     def _select_workflow(self, identifier: str | None) -> None:
         """Select a stable workflow identifier or the first bundled fallback."""
-        target = identifier or self._bundled_workflows[0].identifier
+        if self._backend == "local":
+            target = identifier or (self._local_server_workflows[0].identifier if self._local_server_workflows else None)
+        else:
+            target = identifier or self._bundled_workflows[0].identifier
+        if target is None:
+            self._workflow_combo.set_active(-1)
+            return
         for row_index, row in enumerate(self._workflow_model):
             definition_index = row[1]
             if (
@@ -658,11 +764,12 @@ class ComfyCloudDialog(GimpUi.Dialog):
 
     def _refresh_cloud_workflows(self) -> None:
         """Start one explicit read-only Cloud library refresh off the GTK thread."""
-        if self._refreshing or self._busy:
+        if self._backend != "cloud" or self._refreshing or self._busy:
             return
         self._refreshing = True
         self._refresh_button.set_sensitive(False)
         self._workflow_combo.set_sensitive(False)
+        self._backend_combo.set_sensitive(False)
         self._generate_button.set_sensitive(False)
         self._update_history_sensitivity()
         self._status.set_text("Loading saved workflows from Comfy Cloud…")
@@ -675,7 +782,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
     def _refresh_worker(self) -> None:
         """Fetch and validate saved workflows without calling GTK or generating."""
         try:
-            result = self._client.load_saved_workflows()
+            result = self._get_client("cloud").load_saved_workflows()
         except Exception as error:
             GLib.idle_add(self._refresh_failed, str(error))
         else:
@@ -684,8 +791,10 @@ class ComfyCloudDialog(GimpUi.Dialog):
     def _refresh_finished(self) -> None:
         """Restore refresh controls after either outcome."""
         self._refreshing = False
-        self._refresh_button.set_sensitive(True)
+        self._refresh_button.set_sensitive(self._backend == "cloud")
+        self._refresh_button.set_visible(self._backend == "cloud")
         self._workflow_combo.set_sensitive(True)
+        self._backend_combo.set_sensitive(True)
         self._update_generate_sensitivity()
         self._update_history_sensitivity()
 
@@ -752,6 +861,31 @@ class ComfyCloudDialog(GimpUi.Dialog):
         for widget in self._image_only_widgets:
             widget.set_visible(image_to_image)
         inpainting = bool(definition and definition.inpainting)
+        if self._backend == "local":
+            if inpainting:
+                self._privacy.set_text(
+                    "Local inpainting. Prompts, workflow, active-layer PNG, and selection mask "
+                    "go only to local ComfyUI at http://127.0.0.1:8188, never Comfy Cloud. "
+                    "The original layer, selection, and XCF are not modified."
+                )
+                self._image_consent.set_label(
+                    "I consent to process the active layer and selection mask locally"
+                )
+            elif image_to_image:
+                self._privacy.set_text(
+                    "Local image-to-image. Prompts, workflow, and active-layer PNG go only "
+                    "to local ComfyUI at http://127.0.0.1:8188, never Comfy Cloud. "
+                    "The original layer and XCF are not modified."
+                )
+                self._image_consent.set_label("I consent to process the active layer locally")
+            else:
+                self._privacy.set_text(
+                    "Local text-to-image. Prompts and workflow go only to local ComfyUI at "
+                    "http://127.0.0.1:8188, never Comfy Cloud; document layers are not read."
+                )
+            self._update_generate_sensitivity()
+            self._update_mode_sensitivity()
+            return
         if inpainting:
             self._privacy.set_text(
                 "Inpainting. Your prompts, workflow, a PNG copy of the active layer, "
@@ -818,6 +952,8 @@ class ComfyCloudDialog(GimpUi.Dialog):
             message = (
                 "Cancellation is still being confirmed; please wait."
                 if self._cancel_requested
+                else "Wait for local generation to finish before closing."
+                if self._backend == "local"
                 else "Cancel the job or wait for it to finish before closing."
             )
             self._status.set_text(message)
@@ -885,7 +1021,11 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._cancel_requested = False
         self._cancel_event = threading.Event()
         self._set_busy(True)
-        self._status.set_text("Submitting generation to Comfy Cloud…")
+        self._status.set_text(
+            "Submitting generation to local ComfyUI…"
+            if self._backend == "local"
+            else "Submitting generation to Comfy Cloud…"
+        )
         self._started_at = time.monotonic()
         self._update_elapsed()
         self._elapsed_timer = GLib.timeout_add(1000, self._update_elapsed)
@@ -893,7 +1033,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
             target=self._generation_worker,
             args=(workflow, self._cancel_event, input_image_png, input_mask_png),
             daemon=True,
-            name="comfy-cloud-generation",
+            name=f"comfy-{self._backend}-generation",
         ).start()
 
     def _selected_regular_layer(self) -> Gimp.Layer:
@@ -928,7 +1068,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
                 None,
             )
             if temporary_path.stat().st_size > 50 * 1024 * 1024:
-                raise ComfyCloudError(f"The {label} PNG exceeds Cloud's 50 MB limit.")
+                raise ComfyCloudError(f"The {label} PNG exceeds the 50 MB limit.")
             return temporary_path.read_bytes()
         finally:
             if temporary_path is not None:
@@ -1015,7 +1155,12 @@ class ComfyCloudDialog(GimpUi.Dialog):
 
     def _request_cancellation(self) -> None:
         """Request one remote cancellation without closing the active dialog."""
-        if not self._busy or self._cancel_requested or self._cancel_event is None:
+        if (
+            self._backend != "cloud"
+            or not self._busy
+            or self._cancel_requested
+            or self._cancel_event is None
+        ):
             return
         self._cancel_requested = True
         self._cancel_event.set()
@@ -1050,8 +1195,13 @@ class ComfyCloudDialog(GimpUi.Dialog):
         """Prevent edits and duplicate submissions while a job is active."""
         self._busy = busy
         self._update_generate_sensitivity()
-        self._cancel_button.set_sensitive(busy and not self._cancel_requested)
-        self._refresh_button.set_sensitive(not busy and not self._refreshing)
+        self._cancel_button.set_sensitive(
+            busy and self._backend == "cloud" and not self._cancel_requested
+        )
+        self._refresh_button.set_sensitive(
+            not busy and not self._refreshing and self._backend == "cloud"
+        )
+        self._backend_combo.set_sensitive(not busy and not self._refreshing)
         for control in self._controls:
             control.set_sensitive(not busy and not self._refreshing)
         self._update_history_sensitivity()
@@ -1063,6 +1213,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
         self._status.set_text(text)
         self._cancel_button.set_sensitive(
             self._busy
+            and self._backend == "cloud"
             and not self._cancel_requested
             and text != "Downloading generated PNG…"
         )
@@ -1077,7 +1228,7 @@ class ComfyCloudDialog(GimpUi.Dialog):
     ) -> None:
         """Execute upload and Cloud requests without making GTK or GIMP calls."""
         try:
-            result = self._client.generate_result(
+            result = self._get_client().generate_result(
                 workflow,
                 progress=lambda text: GLib.idle_add(self._generation_progress, text),
                 cancel_requested=cancel_event.is_set,
@@ -1247,8 +1398,7 @@ class ComfyCloudPlugin(Gimp.PlugIn):
             )
         GimpUi.init(self.PROCEDURE_NAME)
         try:
-            client = ComfyCloudClient(os.environ.get("COMFY_CLOUD_API_KEY", ""))
-            dialog = ComfyCloudDialog(image, client)
+            dialog = ComfyCloudDialog(image)
             dialog.run()
         except Exception as error:
             Gimp.message(f"Comfy Cloud: {error}")

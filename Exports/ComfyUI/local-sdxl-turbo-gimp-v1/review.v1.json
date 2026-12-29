@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "backend": "local",
+  "catalog_id": "local-gimp-sdxl-turbo-text-to-image",
+  "catalog_version": "local-v1",
+  "job_id": "9ea2d401-b157-46cf-b1a2-8afac4839e03",
+  "reviewed_at": "2026-12-29T19:31:00Z",
+  "independent_status_check": "completed via Comfy MCP Local",
+  "source_graph_sha256": "626af95bacf2ef1904bed29b25a65d07947e479a07afdd1d614d19155b2ae6c3",
+  "prepared_graph_sha256": "515edb9be2453585747c0a4b6e2317b1436b5b2f13cdae3289c012b18c73e07f",
+  "model": {
+    "filename": "sd_xl_turbo_1.0_fp16.safetensors",
+    "bytes": 6938081905,
+    "sha256": "e869ac7d6942cb327d68d5ed83a40447aadf20e0c3358d98b2cc9e270db0da26",
+    "size_and_hash_match_published_values": true
+  },
+  "output": "GimpComfyCloud_00001_.png",
+  "technical_review": {
+    "result": "passed",
+    "format": "PNG",
+    "dimensions": [512, 512],
+    "mode": "RGB",
+    "bytes": 263136,
+    "sha256": "10ee8d4cfd039b4bd0d1df542802382947425b2c0473b603efb2cd634a79cb3b",
+    "integrity_and_full_decode": "passed"
+  },
+  "visual_review": {
+    "result": "passed",
+    "observation": "A recognizable blue ceramic cup centered on a wooden table with soft daylight; it matches the concise acceptance prompt. No text rendering was requested or assessed."
+  },
+  "runtime_observation": {
+    "adapter_elapsed_seconds": 7.027,
+    "note": "Single warm/cold mixed wall-clock observation on the existing server; not a benchmark or performance guarantee."
+  },
+  "acceptance_scope": "One reviewed local SDXL Turbo text-to-image execution through the GIMP ComfyExecutionAdapter, including catalog loading, workflow preparation, loopback submission, history, bounded output retrieval, provenance, and visual/technical review. Real GIMP/GTK interaction was not performed. This is not Cloud equivalence, general model-quality ranking, or production acceptance."
+}

@@ -2,23 +2,20 @@
 
 This directory is reserved for workflows authored or adapted for the **local ComfyUI server** and validated against its installed nodes, models, inputs, and hardware.
 
-No local model workflows are currently cataloged. The existing local test fixture is an infrastructure smoke test, not a reusable model workflow, and remains with its test suite. The verified local environment has an NVIDIA GeForce RTX 3060 Ti with 8 GiB nominal VRAM and no installed diffusion checkpoints or diffusion-model files; suitability must be assessed per model rather than inferred from a Cloud workflow.
+The GIMP folder contains a separately adapted and versioned SDXL Turbo text-to-image graph. See [its model, license, adaptation, and validation record](GIMP/README.md). The existing model-free local test fixture remains with its test suite and is not presented as a model workflow. The verified local environment has an NVIDIA GeForce RTX 3060 Ti with 8 GiB nominal VRAM; suitability must be assessed per model rather than inferred from a Cloud workflow.
 
 For hosted editor snapshots and Cloud API graphs, use [Comfy Cloud](../Comfy-Cloud/README.md). Do not copy a Cloud graph here as evidence of local support: hosted partner nodes, unavailable models, missing custom nodes, and incompatible resource requirements require deliberate adaptation.
 
 ## Local ComfyUI Workflows panel
 
-The application folders are symbolic links from the local server's default-user workflow directory:
+The local server's default-user workflow directory contains `GIMP` and `Inkscape` panel directories. Each editor/save JSON file in a panel directory is a symbolic link to the authoritative file in the corresponding workspace application folder. For example:
 
 ```text
-/home/john/comfy/ComfyUI/user/default/workflows/GIMP
-  → $AI_WORKSPACE/Workflows/ComfyUI-Local/GIMP
-
-/home/john/comfy/ComfyUI/user/default/workflows/Inkscape
-  → $AI_WORKSPACE/Workflows/ComfyUI-Local/Inkscape
+/home/john/comfy/ComfyUI/user/default/workflows/GIMP/sdxl-turbo-text-to-image.workflow.v1.json
+  → $AI_WORKSPACE/Workflows/ComfyUI-Local/GIMP/sdxl-turbo-text-to-image.workflow.v1.json
 ```
 
-ComfyUI's live userdata API reports both folders under the Workflows panel's storage root. Place editor/save-format `.json` workflows in these workspace folders to open them from the left panel. Saving or modifying a panel workflow through either path changes the same workspace file; no copying or synchronization step is required. The links persist across ComfyUI restarts as long as the workspace remains at the same location.
+Per-file links keep API graphs, manifests, README files, and source-review artifacts out of the panel while exposing the editable workflow snapshots. Saving or modifying a linked panel workflow changes the same workspace file; no copying or synchronization step is required. The links persist across ComfyUI restarts as long as the workspace remains at the same location. Add a new panel-file link when adding a new editor workflow; do not copy its content.
 
 These links expose files to the UI but do not make a graph executable. Cloud API graphs and incompatible editor graphs must not be added here without local adaptation and validation.
 

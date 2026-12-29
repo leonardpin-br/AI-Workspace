@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "workflows": [
+    {
+      "id": "sdxl-turbo-text-to-image",
+      "name": "SDXL Turbo — Local Text to Image",
+      "description": "Locally adapted one-step SDXL Turbo text-to-image graph. Requires the reviewed sd_xl_turbo_1.0_fp16.safetensors checkpoint; no Cloud execution or credits.",
+      "file": "sdxl-turbo-text-to-image.api.v1.json",
+      "defaults": {
+        "width": 512,
+        "height": 512,
+        "seed": 0,
+        "random_seed": true,
+        "steps": 1,
+        "cfg": 1.0,
+        "sampler_name": "euler_ancestral",
+        "scheduler": "normal",
+        "denoise": 1.0
+      },
+      "version": "local-v1"
+    }
+  ]
+}

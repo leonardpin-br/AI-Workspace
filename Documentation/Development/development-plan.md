@@ -12,10 +12,11 @@
 
 This document outlines the development roadmap for the AI Design Workspace, focusing on:
 
-1. **Plugin Development** — Inkscape, GIMP, Blender, Scribus plugins for Comfy Cloud integration
-2. **Client Consolidation** — Migrating to shared client with local server support
-3. **Cost Optimization** — Local execution infrastructure to reduce costs by 90-95%
-4. **Testing Infrastructure** — Automated testing for model selection and validation
+1. **Plugin Development** — Maintain existing integrations, build our own dual-backend Blender plugin in three stages, and develop Scribus support
+2. **Client Consolidation** — Require the explicit shared execution facade over separate Comfy Cloud and ComfyUI Local clients across the target plugin set
+3. **Cost Optimization** — Measure Cloud usage, local operating costs, and output quality before claiming savings
+4. **Testing Infrastructure** — Expand controlled local model testing and validation beyond the completed smoke and first adapter acceptance
+5. **Asset Reuse** — Plan a provenance-rich 2D/3D library that distinguishes generated starting points from reviewed, refined assets
 
 **Primary Goal:** Build a sustainable, cost-effective AI-assisted design workflow that balances excellence with cost efficiency.
 
@@ -27,37 +28,36 @@ This document outlines the development roadmap for the AI Design Workspace, focu
 
 | Application | Plugin Location | Status | Client | Notes |
 |-------------|-----------------|--------|--------|-------|
-| Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Shared (planned) | Primary focus |
-| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Shared adapter | Migration complete; Refresh and Cloud text-to-image verified |
-| Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | TBD | Fork/adapt existing |
+| Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Cloud workflows; shared facade not integrated | Development focus |
+| GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Explicit Cloud/local facade | Dual backend implemented; Cloud UI acceptance and local adapter execution verified; real local GTK acceptance remains open |
+| Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | Shared explicit Cloud/local facade required | Build our own plugin; three-stage asset/scene/production roadmap |
 | Scribus | TBD | Planning | TBD | Needs new plugin |
 | Krita | TBD | Abandoned | N/A | Will be forked/adapted |
 
 ### 1.2 Client Architecture
 
 ```
-Current State:
-├── Scripts/Common/comfy-cloud-client/         ← Separate backend implementations
-│   ├── comfy_cloud_client.py                 ← Authenticated Comfy Cloud
-│   ├── local_comfyui_client.py               ← Loopback-only local ComfyUI
-│   └── local_test_runner.py                  ← Declarative local test suites
-├── Scripts/GIMP/gimp-comfy-cloud/            ← GIMP-specific
-│   ├── comfy_cloud.py                        ← Compatibility adapter using shared Cloud client
-│   └── gimp-comfy-cloud.py
-└── Scripts/Inkscape/inkscape-comfy-cloud/    ← Inkscape-specific
-    └── cloud_workflows.py
+Implemented shared execution layer:
+├── Scripts/Common/comfy-cloud-client/
+│   ├── comfy_execution_client.py             ← Explicit Cloud/local facade; no fallback
+│   ├── comfy_cloud_client.py                 ← Authenticated Comfy Cloud client
+│   ├── local_comfyui_client.py               ← Loopback-only local ComfyUI client
+│   ├── local_test_runner.py                  ← Declarative local test suites
+│   └── tests/                                ← Offline contract and safety coverage
+├── Scripts/GIMP/gimp-comfy-cloud/
+│   ├── comfy_cloud.py                        ← Dual-backend application adapter
+│   └── gimp-comfy-cloud.py                   ← Explicit backend selector and isolated catalogs
+└── Scripts/Inkscape/inkscape-comfy-cloud/
+    └── cloud_workflows.py                    ← Existing Cloud workflow integration
 
-Target State:
-├── Scripts/Common/comfy-cloud-client/         ← Shared clients
-│   ├── comfy_cloud_client.py                 ← Authenticated Cloud client
-│   ├── local_comfyui_client.py               ← Separate loopback-only local client
-│   └── tests/
-├── Scripts/GIMP/gimp-comfy-cloud/            ← GIMP-specific
-│   ├── comfy_cloud.py                        ← Compatibility adapter (uses shared Cloud client)
-│   └── gimp-comfy-cloud.py
-└── Scripts/Inkscape/inkscape-comfy-cloud/    ← Inkscape-specific
-    └── cloud_workflows.py
+Agent access (implemented independently of application plugins):
+Goose Desktop → existing Comfy MCP Local connection → http://127.0.0.1:8188
 ```
+
+The facade requires an explicit backend and performs no constructor network access.
+Cloud and local failures remain distinct; local execution never falls back to paid
+Cloud execution. `Documentation/Architecture/comfy-cloud-integration.md` is the
+current architecture reference.
 
 ### 1.3 Context System (Implemented)
 
@@ -69,7 +69,7 @@ Target State:
 - ✅ `Config/Agents/Goose/persistent-instructions.md` — Updated with skill loading rules
 
 **Benefits:**
-- Reduced token consumption (60-70% reduction expected)
+- Intended reduction in token consumption; actual savings require measurement
 - Clear guidance on what to load for each task type
 - Agent-platform independence
 - Cost optimization built-in
@@ -106,7 +106,7 @@ Target State:
 
 ### 2.2 Phase 2: Client Consolidation (2-4 weeks)
 
-**Goal:** Migrate all plugins to shared client with local support
+**Goal:** Establish the explicit shared Cloud/local execution facade and complete GIMP's migration; other application integrations remain in Phase 3
 
 **Tasks:**
 - [x] **GIMP Migration** (complete 2026-12-29; live acceptance scoped to Refresh and text-to-image)
@@ -119,17 +119,25 @@ Target State:
     (`fb7f3b7e-9f81-471c-bc92-09553bd4176e`), including its downloaded PNG, new layer, and provenance.
     Image-to-image/inpainting and pre-existing-XCF preservation remain covered by prior or offline evidence,
     not by this new text-to-image run.
-- [ ] **Local Backend Expansion** (1-2 weeks)
-  - [x] Add separate local server client with loopback-only access (foundation complete)
-  - [ ] Add explicitly selected backend configuration where application adapters require it
+- [x] **Local Backend Expansion** (implemented 2026-12-29)
+  - [x] Add separate local server client with loopback-only access
+  - [x] Add canonical `ComfyExecutionClient` facade with explicit backend selection and no automatic fallback
+  - [x] Add GIMP backend selection, isolated Cloud/local catalogs, capability-aware controls, and local provenance
   - [x] Test model-free local execution and record provenance
+  - [x] Add and independently review one SDXL Turbo local workflow through the GIMP adapter
+  - [x] Update production packaging and reconcile canonical/package runtime modules
   - [x] Document implemented local infrastructure and remaining model-test gates
 
+**Validation scope:**
+- 251 offline tests passed: 54 shared, 119 GIMP, 61 Inkscape, and 17 Scribus.
+- Local model-free smoke passed through the facade; one local SDXL Turbo GIMP-adapter generation passed independent status, technical, and visual checks.
+- Real installed-dialog GTK interaction for local mode, additional models, and production acceptance remain open.
+
 **Deliverables:**
-- GIMP plugin using shared client
-- Shared client supporting both cloud and local
-- Updated client architecture
-- Testing validation
+- GIMP plugin using the shared facade with explicit Cloud/local selection
+- Shared execution contract supporting both backends without implying identical capabilities
+- Separate Cloud/local catalogs and updated client architecture
+- Offline regression, model-free smoke, and scoped local adapter acceptance evidence
 
 **Dependencies:**
 - Phase 1 complete
@@ -139,71 +147,147 @@ Target State:
 
 ### 2.3 Phase 3: Plugin Development (4-8 weeks)
 
-**Goal:** Develop or fork plugins for remaining applications
+**Goal:** Develop the remaining application integrations, with a purpose-built, three-stage Blender plugin as a major workstream
 
-**Tasks:**
-- [ ] **Blender Plugin** (2-3 weeks)
-  - [ ] Fork/adapt existing Blender plugin
-  - [ ] Integrate with shared client
-  - [ ] Add tests
-  - [ ] Validate with workflows
-- [ ] **Scribus Plugin** (2-3 weeks)
-  - [ ] Create new Scribus plugin from scratch
-  - [ ] Integrate with shared client
-  - [ ] Add tests
-  - [ ] Validate with workflows
-- [ ] **Krita Plugin** (1-2 weeks)
-  - [ ] Fork/adapt existing Krita plugin
-  - [ ] Integrate with shared client
-  - [ ] Add tests
-  - [ ] Validate with workflows
+**Shared application requirements:**
+- [ ] Use the shared execution facade and its common capability contract for GIMP, Inkscape, Scribus, Krita (if reopened), and the new Blender plugin rather than creating independent backend transports. Existing per-application migration status remains unchanged.
+- [ ] Support explicit **Comfy Cloud** and **ComfyUI Local** backend selection where required, including Blender. Do not autodetect, mix catalogs, or fall back automatically from local execution to paid Cloud execution.
+- [ ] Preserve native source projects and unrelated user content. Use non-destructive handoffs appropriate to each application; do not replace an editable project with generated output.
+- [ ] Support transparent PNG output where appropriate, preserve original dimensions/aspect ratio when required, and transmit reviewed selections/masks where supported.
+- [ ] Expose generation strength, seed/reproducibility, input/output resolution, and multiple results where the selected workflow supports them.
+- [ ] Provide clear progress and error states, respect backend capability differences, and automatically record workflow/version, model, parameters, seeds, backend, owned job ID, input/output hashes, and review provenance.
+
+#### 2.3.1 Blender: purpose-built dual-backend plugin
+
+**Decision:** Build our own Blender plugin at `Scripts/Blender/blender-comfy-cloud/`; do not fork or adapt an existing Blender plugin. It must use `ComfyExecutionClient` and support both Comfy Cloud and ComfyUI Local through explicit selection, separate catalogs, capability-aware controls, and no automatic fallback.
+
+**Production principle:** AI generates starting assets and supporting visual material, not automatically production-ready 3D. Generated geometry can have topology, edge-flow, UV, scale, material-organization, and deformation problems. Preserve Blender's conventional geometry, materials, lighting, and rendering pipeline; do not replace Blender's rendering engine with generative AI. Professional modeling, retopology, UV mapping, rigging, materials, lighting, and rendering remain explicit review/refinement steps.
+
+**Candidate workflow/model directions for review:**
+
+| Capability | Candidate model/tool or workflow direction | Intended use |
+|------------|--------------------------------------------|--------------|
+| Image-to-3D | Hunyuan3D 2.1 | Generate a starting mesh from an image |
+| Multi-view-to-3D | Hunyuan3D multiview | Reconstruct shape from several views |
+| Depth estimation | Depth Anything 3 | Extract depth information from images |
+| Object segmentation | SAM 3 | Isolate objects and create masks |
+| Image-to-texture | FLUX.2 or suitable texture workflows | Generate or modify surface appearances |
+| Texture/material generation | Hunyuan3D 2.1 or dedicated PBR workflows | Develop textured assets and material inputs |
+| Image enhancement | SeedVR2 or dedicated upscalers | Improve texture/image resolution where appropriate |
+
+These are candidate directions, not evidence that a model, workflow, license, Cloud endpoint, local node set, or 8 GiB-local route is available or accepted. Review and validate each independently before implementation or execution.
+
+**Stage 1 — AI-assisted asset creation:**
+- [ ] Build the native Blender plugin foundation, shared-facade adapter, explicit Cloud/local controls, isolated catalogs, progress/error handling, and provenance.
+- [ ] Add reviewed image-to-3D and text-to-3D workflows.
+- [ ] Add multi-view reconstruction with explicit ordered view inputs and validation.
+- [ ] Add texture creation and material-generation workflows.
+- [ ] Import approved meshes into a new collection and textures/materials as new datablocks without destroying existing objects, materials, animation, or scene structure.
+- [ ] Validate scale, transforms, file/descriptors, UV/material assignment, topology limitations, and visual results; preserve generated originals for refinement.
+- [ ] Add offline tests and controlled Cloud/local acceptance separately; do not treat mocked tests or one adapter run as interactive Blender acceptance.
+
+**Stage 2 — AI-assisted scene production:**
+- [ ] Add depth extraction and reviewed object-segmentation/mask workflows.
+- [ ] Add environment/background creation, texture variations, and lighting-reference workflows.
+- [ ] Evaluate image-based scene reconstruction as an assistive workflow, not an automatic scene-replacement operation.
+- [ ] Preserve depth/map dimensions and associations; import supporting content into separately identified collections, images, or materials.
+- [ ] Validate scene scale, spatial alignment, mask quality, material organization, and preservation of unrelated scene content.
+
+**Stage 3 — Advanced production:**
+- [ ] Evaluate AI-assisted animation and motion generation.
+- [ ] Experiment with video-to-3D only through separately reviewed workflows.
+- [ ] Add controlled scene variations without mutating the approved source scene.
+- [ ] Evaluate rendering enhancement as a supporting post-process while retaining Blender's conventional renderer and editable scene as the production baseline.
+- [ ] Require temporal, deformation, visual, technical, licensing, and resource review appropriate to each advanced workflow.
+
+**Blender workflow naming convention:**
+
+```text
+Blender / Image-to-3D
+Blender / Multi-View-to-3D
+Blender / Texture Generation
+Blender / Material Generation
+Blender / Depth and Normal Maps
+```
+
+Keep backend, catalog, version, and execution target explicit beneath these user-facing families; a shared display name does not make Cloud and local graphs interchangeable.
+
+#### 2.3.2 Scribus plugin
+
+- [ ] Create a new Scribus plugin from scratch.
+- [ ] Integrate with the shared facade and required backend controls.
+- [ ] Add tests and validate with reviewed workflows.
+
+#### 2.3.3 Krita plugin — abandoned unless separately reopened
+
+- [ ] If reopened, define a new implementation/fork decision and integrate with the shared facade.
+- [ ] Add tests and validate with reviewed workflows.
+
+#### 2.3.4 Dedicated 2D/3D asset library — planned
+
+- [ ] Establish a central library for generated and manually refined assets: characters/references, product images/models, materials/textures, backgrounds/environments, vector illustrations, icons/symbols, patterns/decorative elements, and brand-specific assets.
+- [ ] Associate each asset with its source inputs, generated starting version, refined/final version, linked workflow/version, backend, model, generation parameters/seeds, provenance, and licensing information.
+- [ ] Distinguish generated candidates from reviewed production assets; do not silently overwrite refined work during regeneration.
+- [ ] Reuse approved assets where appropriate to reduce unnecessary regeneration and support a consistent visual identity.
+- [ ] Define the library's canonical location and metadata schema before implementation; this plan does not create or populate the library.
 
 **Deliverables:**
-- Working Blender plugin
-- Working Scribus plugin
-- Working Krita plugin (forked)
-- All plugins using shared client
+- Purpose-built Blender plugin using the shared facade with Comfy Cloud and ComfyUI Local support
+- Blender Stage 1 asset-creation workflows, followed by separately accepted Stage 2 and Stage 3 capabilities
+- Working Scribus plugin using the shared facade
+- Krita work only if explicitly reopened
+- Shared non-destructive controls and provenance conventions
+- A separately designed and reviewed 2D/3D asset library
 
 **Dependencies:**
-- Phase 2 complete
-- Shared client with local support
+- Phase 2 shared facade and local backend foundation complete
+- Per-workflow model, node, license, resource, and execution review
+- Real application-level acceptance in addition to offline/adapter tests
 
-**Timeline:** 4-8 weeks
+**Timeline:** Stage-dependent; the previous Blender 2-3-week estimate applies only to an initial foundation/MVP, not the complete three-stage roadmap
 
-### 2.4 Phase 4: Goose Desktop Integration (2-3 weeks)
+### 2.4 Phase 4: Goose Desktop Integration (2-3 weeks) — Complete
 
-**Goal:** Give Goose Desktop direct access to local ComfyUI
+**Goal achieved:** Goose Desktop can already connect to and control ComfyUI Local through the existing Comfy MCP Local integration.
 
-**Decision Required:** Custom MCP server vs. plugin vs. hybrid
+**Decision:** Use the existing local MCP integration. No custom MCP server, Goose plugin, or hybrid replacement is required for the current scope. Application plugins and the shared execution facade remain separate control paths; they do not replace or proxy Goose's MCP connection.
 
 **Tasks:**
-- [ ] **Decision** — Choose approach (MCP Server recommended)
-- [ ] **Implementation** — Develop chosen approach
-- [ ] **Integration** — Connect to Goose Desktop
-- [ ] **Testing** — Validate local execution
-- [ ] **Documentation** — Update user guides
+- [x] **Decision** — Select the existing Comfy MCP Local connection rather than building a custom server
+- [x] **Implementation** — Use the installed MCP integration with the existing loopback ComfyUI server
+- [x] **Integration** — Connect Goose Desktop to ComfyUI Local at `http://127.0.0.1:8188`
+- [x] **Testing** — Confirm local connectivity, inspect capabilities, validate workflows, and independently confirm controlled local execution
+- [x] **Documentation** — Record the connection, execution evidence, boundaries, and remaining acceptance work
+
+**Verification:**
+- The existing model-free `EmptyImage` → `SaveImage` smoke passed through the shared local execution path and received separate technical/visual review.
+- One reviewed SDXL Turbo workflow completed through GIMP's local adapter; Comfy MCP Local independently confirmed the owned job completed, and the downloaded PNG passed technical and visual review.
+- These results establish working agent connectivity and scoped local execution. They do not establish all-model compatibility, real GIMP GTK interaction, production readiness, Cloud equivalence, or performance benchmarks.
 
 **Deliverables:**
-- Goose Desktop integrated with local ComfyUI
-- Documentation for local execution
-- Testing validation
+- Goose Desktop integrated with and able to control local ComfyUI
+- Documentation for local execution and explicit backend behavior
+- Controlled local smoke and first model-workflow validation evidence
 
-**Dependencies:**
-- Phase 2 complete
-- Local ComfyUI server running
+**Dependencies met:**
+- Phase 2 shared facade/local backend work complete
+- Existing local ComfyUI server running and reachable over loopback
 
-**Timeline:** 2-3 weeks
+**Completed:** 2026-12-29
+
+**Remaining related work:** Additional model suites and real application-dialog acceptance belong to Phase 5, not a new custom-server implementation. The earlier `goose-local-comfyui-mcp.md` option analysis is retained as a draft design record; this section records the implemented decision.
 
 ### 2.5 Phase 5: Testing & Validation (2-4 weeks)
 
 **Goal:** Run comprehensive model selection tests locally
 
 **Tasks:**
-- [ ] **Setup Test Infrastructure** (1 week)
-  - [ ] Configure local ComfyUI server
-  - [ ] Download required models
-  - [ ] Set up test runner
-  - [ ] Validate test framework
+- [x] **Setup Initial Test Infrastructure** (complete 2026-12-29)
+  - [x] Retain and verify the existing local ComfyUI server and loopback configuration
+  - [x] Review, download, and verify the first SDXL Turbo checkpoint
+  - [x] Set up the declarative local test runner and result/provenance records
+  - [x] Validate the framework with model-free smoke and one reviewed model workflow
+  - [ ] Review and install additional models only when required by an authorized test suite
 - [ ] **Run Inkscape P3 Tests** (2-3 weeks)
   - [ ] Stage A1: 9 runs (negative space, symmetry, curves)
   - [ ] Stage A2: 9 runs (multiple objects, palette, typography)
@@ -214,9 +298,11 @@ Target State:
   - [ ] Record results
 - [ ] **Run Additional Tests** (1-2 weeks)
   - [ ] Test new plugins
+  - [ ] Exercise the installed GIMP dialog with real GTK interaction: backend switching, catalog isolation, consent reset, local Generate, insertion, provenance, and disabled local Refresh/Cancel
+  - [ ] Review and test additional local model workflows independently
   - [ ] Test edge cases
   - [ ] Performance testing
-  - [ ] Error handling validation
+  - [ ] Error handling validation, including explicit local failure without Cloud fallback
 
 **Deliverables:**
 - Complete Inkscape P3 test results
@@ -259,87 +345,74 @@ Target State:
 
 ## 3. Cost Analysis
 
-### 3.1 Current Costs (Cloud Only)
+### 3.1 Measurement Baseline
 
-| Component | Monthly Cost | Notes |
-|-----------|--------------|-------|
-| Ollama Cloud | $50-100 | API usage |
-| Comfy Cloud | $0-100 | Model execution (when needed) |
-| **Total** | **$50-200** | Varies by usage |
+The earlier monthly-cost, savings-percentage, and break-even figures were planning
+assumptions, not measured results. They are withdrawn rather than presented as an
+established return on investment. Record actual monthly values before setting a new
+cost-reduction target:
 
-### 3.2 Projected Costs (After Implementation)
+| Component | Measurement | Current status |
+|-----------|-------------|----------------|
+| Agent/API usage | Provider charges and tokens by task type | Baseline not established |
+| Comfy Cloud | Credits/charges by owned job and workflow | Track separately from local execution |
+| Local electricity | Metered energy for controlled runs and idle operation | Not measured by the smoke or single model run |
+| Hardware/maintenance | Actual incremental purchases, repairs, and depreciation | No initial GPU purchase required |
 
-| Component | Monthly Cost | Notes |
-|-----------|--------------|-------|
-| Ollama Cloud | $20-50 | Favor minimal/standard context |
-| Comfy Cloud | $0-20 | Only for final validation |
-| Local Server Electricity | $5-15 | GPU running 24/7 |
-| Local Server Depreciation | $0-10 | One-time hardware cost amortized |
-| **Total** | **$25-75** | 60-80% reduction |
+### 3.2 Existing Local Hardware
 
-### 3.3 One-Time Costs
+The verified workstation already has an NVIDIA GeForce RTX 3060 Ti with 8 GiB
+nominal VRAM and approximately 62.2 GiB system RAM. No RTX 3060 12 GB purchase or
+approximately $480 initial hardware investment is required for the current local
+integration. The reviewed SDXL Turbo checkpoint is installed and one scoped adapter
+run passed.
 
-| Item | Cost | Notes |
-|------|------|-------|
-| GPU (RTX 3060 12GB) | $350 | Minimum for local execution |
-| RAM (16GB) | $80 | If not already owned |
-| SSD (256GB) | $50 | If not already owned |
-| **Total** | **~$480** | One-time hardware investment |
+The 8 GiB GPU is suitable for the reviewed smaller image-model route, subject to
+per-model requirements. It does not establish that larger image or video models will
+run, and the single 7.027-second adapter observation is not a performance or energy
+benchmark.
 
-### 3.4 ROI Analysis
+### 3.3 Evaluation Rules
 
-**Break-even:**
-- Hardware cost: $480
-- Monthly savings: $50-125 (depending on usage)
-- **Break-even:** 4-10 months
-
-**Long-term Value:**
-- After break-even: 100% savings
-- Enables unlimited local testing
-- No cloud credit costs for development
-- Full control over data and execution
+- Compare quality and acceptance alongside cost; do not infer savings from avoiding a Cloud job.
+- Local execution avoids Cloud execution credits for that job, but still has energy, hardware, maintenance, and review costs.
+- Do not assume the GPU runs 24/7 or that local testing is unlimited; enforce model, resource, authorization, and review gates.
+- Revisit hardware purchases only after measured workloads demonstrate a need.
+- Report Cloud and local costs separately and never use automatic paid Cloud fallback to mask a local failure.
 
 ---
 
 ## 4. Technical Architecture
 
-### 4.1 Plugin Architecture
+### 4.1 Execution and Agent Architecture
 
+```text
+Application adapters                         Agent control path
+GIMP (implemented dual backend)              Goose Desktop
+Inkscape (Cloud; facade integration open)          |
+Blender (own dual-backend plugin planned)    Comfy MCP Local (existing)
+Scribus (planned)
+        |                                            |
+        | explicit backend selection                 | local tools/control
+        v                                            v
+ComfyExecutionClient                       Local ComfyUI server
+        |                                   http://127.0.0.1:8188
+        +-- cloud --> ComfyCloudClient --> Comfy Cloud
+        |
+        +-- local --> LocalComfyUIClient --> Local ComfyUI server
+                                             http://127.0.0.1:8188
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      Plugin Layer                           │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
-│  │ GIMP     │ │ Inkscape │ │ Blender  │ │ Scribus  │       │
-│  │ Plugin   │ │ Plugin   │ │ Plugin   │ │ Plugin   │       │
-│  └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘       │
-│       │            │            │            │              │
-│       └────────────┴────────────┴────────────┴─────────────┘
-│                           │                                 │
-│                    ┌──────▼──────┐                         │
-│                    │ Wrapper     │                         │
-│                    │ Layer       │                         │
-│                    └──────┬──────┘                         │
-│                           │                                 │
-└───────────────────────────┼─────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────┐
-│                   Shared Client Layer                       │
-│  ┌──────────────────────────────────────────────────────┐  │
-│  │  ComfyCloudClient (Unified)                          │  │
-│  │  - Cloud Mode (Comfy Cloud)                          │  │
-│  │  - Local Mode (Local ComfyUI)                        │  │
-│  │  - Configuration & Mode Switching                    │  │
-│  └──────────────────────────────────────────────────────┘  │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────┐
-│                   ComfyUI Layer                             │
-│  ┌──────────────────┐     ┌──────────────────────────────┐ │
-│  │  Comfy Cloud     │     │  Local ComfyUI Server        │ │
-│  │  (Remote)        │     │  (localhost:8188)            │ │
-│  └──────────────────┘     └──────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────┘
-```
+
+`ComfyExecutionClient` is a small facade over separate backend clients, not a
+mode-switching `ComfyCloudClient`. Backend selection is explicit and stable for
+each client instance. Construction performs no network access; there is no
+autodetection or fallback. Cloud supports saved-workflow discovery and job-scoped
+cancellation; local supports loopback execution, bounded upload/retrieval, and
+descriptor-based outputs but deliberately does not support cancellation.
+
+Cloud and local catalogs remain separate. Stored Cloud editor graphs are not local
+compatibility evidence: local graphs require independent adaptation, installed
+node/model validation, resource review, and controlled execution evidence.
 
 ### 4.2 Context Loading Flow
 
@@ -480,19 +553,19 @@ AI-Workspace/
 | `Documentation/Development/development-plan.md` | Comprehensive development plan | Project managers |
 | `Documentation/Development/gimp-client-migration.md` | GIMP migration plan | Developers |
 | `Documentation/Development/local-comfyui-integration.md` | Local server integration | Developers |
-| `Documentation/Development/goose-local-comfyui-mcp.md` | Goose MCP decision doc | Architects |
+| `Documentation/Development/goose-local-comfyui-mcp.md` | Original Goose MCP options analysis; implemented decision recorded in Phase 4 | Architects |
 | `Documentation/Development/local-testing-infrastructure.md` | Local testing setup | Test engineers |
 
 ---
 
 ## 7. Success Metrics
 
-### 7.1 Cost Reduction
+### 7.1 Cost Measurement
 
-- **Target:** 60-80% reduction in cloud costs
-- **Metric:** Monthly Comfy Cloud credits used
-- **Baseline:** Current cloud usage
-- **Goal:** <20% of baseline after implementation
+- **Target:** Establish a measured baseline before approving a numerical savings target
+- **Metric:** Monthly agent/API charges, Comfy Cloud credits/charges, metered local energy, and incremental hardware costs
+- **Baseline:** Not yet established; earlier estimates are not evidence
+- **Goal:** Reduce total cost while preserving reviewed output quality and avoiding unauthorized Cloud spend
 
 ### 7.2 Token Efficiency
 
@@ -530,10 +603,12 @@ AI-Workspace/
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
-| Shared client doesn't work for all apps | Medium | High | Thorough testing, fallback to app-specific |
-| Local server performance issues | Low | Medium | Hardware upgrade, optimization |
-| MCP implementation complexity | Medium | High | Start with plugin, upgrade to MCP later |
-| Local execution compatibility | Medium | Medium | Comprehensive testing, cloud fallback |
+| Shared facade does not fit all apps | Medium | High | Test per application; retain explicit adapters without changing backend semantics |
+| Local server performance or resource limits | Medium | Medium | Review each model against the 8 GiB GPU; optimize or select another reviewed route |
+| MCP maintenance or compatibility changes | Medium | Medium | Use the existing supported integration; test after upgrades rather than building a replacement unnecessarily |
+| Local execution compatibility | Medium | Medium | Validate local nodes/models and execute reviewed graphs; report local failure with no automatic paid Cloud fallback |
+| Generated 3D is mistaken for production-ready geometry | Medium | High | Require topology, UV, scale, material, deformation, and visual review; preserve originals and use Blender refinement workflows |
+| Generated assets lose provenance or overwrite refined work | Medium | High | Version source/generated/refined assets separately and record workflow, model, parameters, backend, and license metadata |
 
 ### 8.2 Schedule Risks
 
@@ -575,18 +650,22 @@ AI-Workspace/
 
 ## 10. Questions and Decisions Required
 
-### 10.1 Immediate Decisions (This Week)
+### 10.1 Decisions Resolved
 
-1. **Approve local testing infrastructure** — Yes/No
-2. **Allocate hardware resources** — Budget and equipment
-3. **Assign development resources** — Who will implement?
-4. **Set completion timeline** — Deadline for Phase 1
+1. **Initial local testing infrastructure** — Implemented and verified with model-free smoke and one reviewed SDXL Turbo adapter run.
+2. **Initial hardware allocation** — Use the existing RTX 3060 Ti 8 GiB workstation; no initial GPU purchase is required.
+3. **GIMP shared-client migration and local facade** — Completed; further acceptance remains scoped separately.
+4. **Goose local integration approach** — Use the existing Comfy MCP Local connection; no custom server decision remains.
+5. **Blender implementation approach** — Build our own plugin; do not fork/adapt an existing plugin. Use the shared facade with explicit Comfy Cloud and ComfyUI Local support.
+6. **Blender production boundary** — Use AI for starting assets and supporting material; retain Blender's conventional geometry, materials, lighting, and rendering pipeline.
 
 ### 10.2 Short-Term Decisions (Next Month)
 
-1. **GIMP migration follow-up** — Completed 2026-12-29; schedule any separate live image-input regression only when needed
-2. **Local server hardware** — What GPU to purchase?
-3. **Goose MCP approach** — MCP Server (A) vs Plugin (B) vs Hybrid (C)?
+1. **GIMP GTK acceptance** — Schedule real installed-dialog local testing and define its reviewer/sign-off.
+2. **Additional local models** — Authorize each candidate only after license, resource, node, and workflow review.
+3. **Plugin priorities** — Sequence Inkscape facade evaluation and Scribus development around the prioritized Blender Stage 1 foundation/MVP.
+4. **Blender Stage 1 candidates** — Select the first image-to-3D/text-to-3D and texture workflows only after model, license, backend, and resource review.
+5. **Asset library design** — Approve a canonical location and metadata schema before creating the library.
 
 ### 10.3 Long-Term Decisions (Next Quarter)
 
@@ -600,19 +679,20 @@ AI-Workspace/
 
 ### 11.1 Immediate Actions (This Week)
 
-1. **Review this document** — Understand the plan
-2. **Approve Phase 1** — Foundation work
-3. **Allocate resources** — Hardware, time, budget
-4. **Set up local server** — Install ComfyUI, download models
-5. **Preserve the completed GIMP migration** — Retain the shared adapter, verified package, and scoped acceptance evidence
+1. **Preserve completed integration evidence** — Retain the facade, verified package, local MCP connection, run records, and scoped reviews
+2. **Schedule real GIMP GTK acceptance** — Exercise backend controls, local Generate, insertion, provenance, and disabled local Refresh/Cancel in the installed dialog
+3. **Plan the next reviewed local test** — Select an authorized candidate and check license, model files/hashes, nodes, and resources before execution
+4. **Measure actual usage and cost** — Establish Cloud, agent/API, and local operating baselines without assuming savings
+5. **Start Blender Stage 1 planning** — Define the purpose-built shared-facade foundation and select reviewed initial asset workflows; keep Stages 2 and 3 gated
+6. **Prioritize other plugin work** — Confirm Inkscape and Scribus scope and ownership; Krita remains abandoned unless separately reopened
 
 ### 11.2 Short-Term Actions (Next Month)
 
-1. **Complete Phase 1** — Foundation work
-2. **Begin Phase 2** — Client consolidation
-3. **Run local tests** — Validate local execution
-4. **Update documentation** — Record progress
-5. **Review and adjust** — Refine plan based on learnings
+1. **Maintain Phases 1, 2, and 4** — Treat their completed foundations/integration as baselines, not proof of production readiness
+2. **Advance Phase 3 deliberately** — Build the native Blender Stage 1 foundation/MVP and develop only the other prioritized application plugins; do not fork an existing Blender plugin
+3. **Run scoped Phase 5 tests** — Complete real GTK acceptance and independently reviewed model workflows; do not mark the Inkscape P3 suites complete prematurely
+4. **Update documentation** — Keep implementation, adapter evidence, real UI acceptance, and production readiness distinct
+5. **Review and adjust** — Refine timelines and cost targets from measured results
 
 ### 11.3 Long-Term Actions (Next Quarter)
 
@@ -655,6 +735,6 @@ For questions about this development plan, contact:
 
 **End of Document**
 
-**Document Version:** 1.1
+**Document Version:** 1.3
 **Last Updated:** 2026-12-29
 **Next Review:** 2027-01-28

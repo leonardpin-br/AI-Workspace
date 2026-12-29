@@ -1,0 +1,32 @@
+{
+  "base_url": "http://127.0.0.1:8188",
+  "completed_at": "2026-12-29T19:20:09.257040Z",
+  "failed": 0,
+  "schema_version": 1,
+  "started_at": "2026-12-29T19:20:08.243541Z",
+  "succeeded": 1,
+  "suite_id": "local-solid-image-smoke-v1",
+  "tests": [
+    {
+      "base_url": "http://127.0.0.1:8188",
+      "completed_at": "2026-12-29T19:20:09.256744Z",
+      "error": null,
+      "job_id": "050523f4-285a-48b5-b433-13726ce97909",
+      "outputs": [
+        {
+          "bytes": 489,
+          "path": "solid-image/outputs/AIWorkspaceLocalSmoke_00001.png",
+          "sha256": "003d06aae50780da5e94ecbb6da5e74abb5c8a8e53684cc4ee6cc457ba9edc29"
+        }
+      ],
+      "started_at": "2026-12-29T19:20:08.243775Z",
+      "status": "succeeded",
+      "suite_id": "local-solid-image-smoke-v1",
+      "test_id": "solid-image",
+      "workflow": "local-solid-image.api.v1.json",
+      "workflow_sha256": "c808f613d4270f2eff3a4d260b3b479df8572554ecdb4ead6b0c4003f48b60cd"
+    }
+  ],
+  "total": 1,
+  "visual_review": "not-performed"
+}

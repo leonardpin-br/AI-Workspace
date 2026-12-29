@@ -17,14 +17,28 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_OUTPUT_BYTES = 100 * 1024 * 1024
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 _READ_CHUNK_BYTES = 64 * 1024
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+_ALLOWED_UPLOAD_TYPES = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/webp": ".webp",
+}
+_EXTENSION_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
 
 ProgressCallback = Callable[[Mapping[str, Any]], None]
+CancelCallback = Callable[[], bool]
 
 
 class LocalComfyUIError(RuntimeError):
@@ -209,6 +223,88 @@ class LocalComfyUIClient:
         if not has_output:
             raise LocalComfyUIError("Workflow requires a SaveImage output node.")
 
+    def upload_bytes(
+        self,
+        data: bytes,
+        filename: str = "image.png",
+        content_type: Optional[str] = None,
+    ) -> str:
+        """Upload one bounded in-memory image to ComfyUI's input storage.
+
+        Args:
+            data: Complete PNG, JPEG, or WEBP bytes, no larger than 50 MiB.
+            filename: Logical filename used to derive a safe unique remote name.
+            content_type: Optional MIME type; otherwise inferred from ``filename``.
+
+        Returns:
+            The validated server-assigned image name.
+
+        Raises:
+            LocalComfyUIError: If validation, upload, or response parsing fails.
+        """
+        if not isinstance(data, bytes):
+            raise LocalComfyUIError("In-memory image upload requires bytes.")
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise LocalComfyUIError("Local image uploads must not exceed 50 MiB.")
+        if not isinstance(filename, str) or not filename:
+            raise LocalComfyUIError("Upload filename must be a non-empty string.")
+        suffix = Path(filename).suffix.lower()
+        inferred_type = _EXTENSION_TYPES.get(suffix)
+        if content_type is None:
+            content_type = inferred_type
+        if content_type not in _ALLOWED_UPLOAD_TYPES:
+            raise LocalComfyUIError(
+                "Only PNG, JPEG, and WEBP uploads are supported; choose a "
+                "supported filename or content_type."
+            )
+        if inferred_type is not None and inferred_type != content_type:
+            raise LocalComfyUIError("The image extension and content_type disagree.")
+
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).stem).strip("._-")
+        extension = (
+            suffix if suffix in _EXTENSION_TYPES else _ALLOWED_UPLOAD_TYPES[content_type]
+        )
+        remote_name = "{}-{}{}".format(
+            stem[:80] or "image", uuid.uuid4().hex, extension
+        )
+        boundary = "----LocalComfyUIClient{}".format(uuid.uuid4().hex)
+        multipart = self._multipart_body(boundary, remote_name, content_type, data)
+        response = self._request_json(
+            "/upload/image",
+            method="POST",
+            body=multipart,
+            content_type="multipart/form-data; boundary={}".format(boundary),
+        )
+        if not isinstance(response, Mapping):
+            raise LocalComfyUIError("Local ComfyUI upload response must be an object.")
+        name = response.get("name") or response.get("filename")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 1024:
+            raise LocalComfyUIError(
+                "Upload succeeded but the response did not contain an image name."
+            )
+        name = name.strip()
+        if name in {".", ".."} or any(
+            character in name for character in ("/", "\\", "\x00", "\r", "\n")
+        ):
+            raise LocalComfyUIError("Local ComfyUI returned an unsafe upload name.")
+        return name
+
+    @staticmethod
+    def _multipart_body(
+        boundary: str, filename: str, content_type: str, data: bytes
+    ) -> bytes:
+        header = (
+            "--{boundary}\r\n"
+            'Content-Disposition: form-data; name="type"\r\n\r\n'
+            "input\r\n"
+            "--{boundary}\r\n"
+            'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+            "Content-Type: {content_type}\r\n\r\n"
+        ).format(boundary=boundary, filename=filename, content_type=content_type)
+        return header.encode("utf-8") + data + (
+            "\r\n--{}--\r\n".format(boundary).encode("ascii")
+        )
+
     def submit(self, workflow: Mapping[str, Any]) -> str:
         """Submit one API graph once and return its owned prompt ID.
 
@@ -245,6 +341,23 @@ class LocalComfyUIClient:
             )
         return prompt_id
 
+    def cancel_job(self, prompt_id: str) -> Dict[str, Any]:
+        """Reject cancellation because ComfyUI interruption is server-wide.
+
+        Args:
+            prompt_id: Owned job ID, validated for interface consistency.
+
+        Raises:
+            LocalComfyUIError: Always; no request, including ``/interrupt``, is sent.
+            ValueError: If ``prompt_id`` is empty.
+        """
+        if not isinstance(prompt_id, str) or not prompt_id.strip():
+            raise ValueError("prompt_id must be a non-empty string.")
+        raise LocalComfyUIError(
+            "Local ComfyUI job-scoped cancellation is unsupported; no interrupt "
+            "request was sent."
+        )
+
     def get_history(self, prompt_id: str) -> Optional[Dict[str, Any]]:
         """Return one owned job's history entry, or ``None`` while unavailable."""
         if not isinstance(prompt_id, str) or not prompt_id.strip():
@@ -267,6 +380,8 @@ class LocalComfyUIClient:
         total_timeout: float = 900.0,
         poll_interval: float = 1.0,
         progress: Optional[ProgressCallback] = None,
+        cancel_requested: Optional[CancelCallback] = None,
+        cancel_sent: Optional[Callable[[], None]] = None,
     ) -> Dict[str, Any]:
         """Poll owned history until explicit success, failure, or timeout.
 
@@ -275,6 +390,10 @@ class LocalComfyUIClient:
             total_timeout: Maximum polling duration in seconds.
             poll_interval: Delay between history reads in seconds.
             progress: Optional callback receiving each available history entry.
+            cancel_requested: Optional callback. If it returns ``True``, polling
+                fails with an unsupported-cancellation error instead of issuing
+                ComfyUI's server-wide interrupt.
+            cancel_sent: Accepted for interface compatibility but never invoked.
 
         Returns:
             The successful history entry containing output descriptors.
@@ -287,6 +406,10 @@ class LocalComfyUIClient:
             raise ValueError("total_timeout must be nonnegative and poll_interval positive.")
         if progress is not None and not callable(progress):
             raise ValueError("progress must be callable or None.")
+        if cancel_requested is not None and not callable(cancel_requested):
+            raise ValueError("cancel_requested must be callable or None.")
+        if cancel_sent is not None and not callable(cancel_sent):
+            raise ValueError("cancel_sent must be callable or None.")
         deadline = time.monotonic() + total_timeout
         while True:
             entry = self.get_history(prompt_id)
@@ -317,6 +440,8 @@ class LocalComfyUIClient:
                         "Local ComfyUI job '{}' failed or was interrupted; inspect "
                         "its history before retrying.".format(prompt_id)
                     )
+            if cancel_requested is not None and cancel_requested():
+                self.cancel_job(prompt_id)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise LocalComfyUIError(
@@ -326,6 +451,41 @@ class LocalComfyUIClient:
                     )
                 )
             time.sleep(min(poll_interval, remaining))
+
+    def download_output_bytes(
+        self,
+        filename: str,
+        subfolder: str = "",
+        output_type: str = "output",
+        max_bytes: int = MAX_OUTPUT_BYTES,
+    ) -> bytes:
+        """Retrieve one validated output descriptor into bounded memory.
+
+        Args:
+            filename: Plain output basename.
+            subfolder: Optional safe relative output subfolder.
+            output_type: Output classification, normally ``output``.
+            max_bytes: Positive byte ceiling, no greater than 100 MiB.
+
+        Returns:
+            The exact downloaded bytes.
+
+        Raises:
+            LocalComfyUIError: If metadata, transport, or response size is invalid.
+            ValueError: If ``max_bytes`` is outside the supported range.
+        """
+        self._validate_output(filename, subfolder, output_type)
+        if (
+            isinstance(max_bytes, bool)
+            or not isinstance(max_bytes, int)
+            or not 0 < max_bytes <= MAX_OUTPUT_BYTES
+        ):
+            raise ValueError(
+                "max_bytes must be a positive integer no greater than 100 MiB."
+            )
+        return self._download_one(
+            filename, subfolder, output_type, max_bytes=max_bytes
+        )
 
     def download_outputs(
         self, job: Mapping[str, Any], destination: os.PathLike[str]
@@ -460,11 +620,17 @@ class LocalComfyUIClient:
                 )
             ) from exc
 
-    def _download_one(self, filename: str, subfolder: str, output_type: str) -> bytes:
+    def _download_one(
+        self,
+        filename: str,
+        subfolder: str,
+        output_type: str,
+        max_bytes: int = MAX_OUTPUT_BYTES,
+    ) -> bytes:
         query = urllib.parse.urlencode(
             {"filename": filename, "subfolder": subfolder, "type": output_type}
         )
-        return self._request_bytes("/view?" + query, max_bytes=MAX_OUTPUT_BYTES)
+        return self._request_bytes("/view?" + query, max_bytes=max_bytes)
 
     @classmethod
     def _find_output_descriptors(cls, value: Any) -> List[Tuple[str, str, str]]:

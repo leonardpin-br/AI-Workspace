@@ -111,6 +111,45 @@ class WorkflowTests(unittest.TestCase):
             client.submit(workflow())
 
 
+class MemoryUploadTests(unittest.TestCase):
+    def test_upload_uses_input_multipart_and_returns_validated_name(self):
+        client = LocalComfyUIClient()
+        opener = Opener(Response({"name": " remote.png "}))
+        client._opener = opener
+        self.assertEqual(
+            client.upload_bytes(b"PNG-data", "my image.png", "image/png"),
+            "remote.png",
+        )
+        request = opener.requests[0]
+        self.assertEqual(request.full_url, "http://127.0.0.1:8188/upload/image")
+        self.assertEqual(request.get_method(), "POST")
+        self.assertIn(b'name="type"\r\n\r\ninput\r\n', request.data)
+        self.assertIn(b"Content-Type: image/png", request.data)
+        self.assertIn(b"PNG-data", request.data)
+        self.assertNotIn(b"my image.png", request.data)
+        self.assertNotIn("X-api-key", request.headers)
+
+    def test_upload_rejects_invalid_input_and_unsafe_response(self):
+        client = LocalComfyUIClient()
+        opener = Opener(Response({"name": "../escape.png"}))
+        client._opener = opener
+        with self.assertRaisesRegex(LocalComfyUIError, "supported"):
+            client.upload_bytes(b"GIF", "input.gif")
+        with self.assertRaisesRegex(LocalComfyUIError, "unsafe"):
+            client.upload_bytes(b"PNG", "input.png")
+        self.assertEqual(len(opener.requests), 1)
+
+    def test_upload_enforces_50_mib_cap_before_network(self):
+        client = LocalComfyUIClient()
+        opener = Opener()
+        client._opener = opener
+        with mock.patch(
+            "local_comfyui_client.MAX_UPLOAD_BYTES", 4
+        ), self.assertRaisesRegex(LocalComfyUIError, "50 MiB"):
+            client.upload_bytes(b"12345", "input.png")
+        self.assertEqual(opener.requests, [])
+
+
 class HistoryTests(unittest.TestCase):
     def test_wait_returns_only_explicit_success(self):
         entry = {
@@ -136,6 +175,31 @@ class HistoryTests(unittest.TestCase):
                 client.wait_for_job("job-id", total_timeout=1.0)
 
 
+class CancellationTests(unittest.TestCase):
+    def test_direct_cancellation_is_unsupported_without_interrupt(self):
+        client = LocalComfyUIClient()
+        opener = Opener()
+        client._opener = opener
+        with self.assertRaisesRegex(LocalComfyUIError, "unsupported"):
+            client.cancel_job("job-id")
+        self.assertEqual(opener.requests, [])
+
+    def test_requested_wait_cancellation_is_unsupported_and_not_acknowledged(self):
+        client = LocalComfyUIClient()
+        opener = Opener(Response({}))
+        client._opener = opener
+        cancel_sent = mock.Mock()
+        with self.assertRaisesRegex(LocalComfyUIError, "unsupported"):
+            client.wait_for_job(
+                "job-id",
+                cancel_requested=lambda: True,
+                cancel_sent=cancel_sent,
+            )
+        cancel_sent.assert_not_called()
+        self.assertEqual(len(opener.requests), 1)
+        self.assertNotIn("/interrupt", opener.requests[0].full_url)
+
+
 class OutputTests(unittest.TestCase):
     def test_download_uses_view_and_never_overwrites(self):
         job = {
@@ -158,6 +222,28 @@ class OutputTests(unittest.TestCase):
             self.assertEqual(paths[0].read_bytes(), b"PNG-data")
         query = client._opener.requests[0].full_url.split("?", 1)[1]
         self.assertIn("filename=result.png", query)
+
+    def test_bounded_byte_download_uses_safe_validated_view_request(self):
+        client = LocalComfyUIClient()
+        opener = Opener(Response(b"12345"))
+        client._opener = opener
+        with self.assertRaisesRegex(LocalComfyUIError, "too large"):
+            client.download_output_bytes("image.png", max_bytes=4)
+        self.assertEqual(len(opener.requests), 1)
+
+        opener = Opener(Response(b"PNG-data"))
+        client._opener = opener
+        self.assertEqual(
+            client.download_output_bytes("image.png", "nested", "output"),
+            b"PNG-data",
+        )
+        request = opener.requests[0]
+        self.assertIn("filename=image.png", request.full_url)
+        self.assertIn("subfolder=nested", request.full_url)
+
+        with self.assertRaisesRegex(LocalComfyUIError, "unsafe"):
+            client.download_output_bytes("../image.png")
+        self.assertEqual(len(opener.requests), 1)
 
     def test_empty_and_traversal_outputs_are_rejected(self):
         client = LocalComfyUIClient()

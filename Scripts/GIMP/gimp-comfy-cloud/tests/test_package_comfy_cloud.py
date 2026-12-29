@@ -22,11 +22,16 @@ from package_comfy_cloud import (  # noqa: E402
 )
 
 WORKSPACE = Path(__file__).resolve().parents[4]
+PLUGIN_DIR = Path(__file__).resolve().parents[1]
+DUAL_BACKEND_RUNTIME_FILES = (
+    "comfy_execution_client.py",
+    "comfy_local_client.py",
+)
 
 
 class PackageTests(unittest.TestCase):
     def build(self, directory: str) -> Path:
-        """Build one archive in a new test-owned destination."""
+        """Build the complete archive in a new test-owned destination."""
         destination = Path(directory) / "plugin.zip"
         digest = build_package(WORKSPACE, destination)
         self.assertTrue(destination.is_file())
@@ -41,8 +46,16 @@ class PackageTests(unittest.TestCase):
                 self.assertIsNone(archive.testzip())
                 self.assertEqual(
                     archive.namelist(),
-                    [f"{PACKAGE_DIRECTORY}/{name}" for name in PACKAGE_FILES],
+                    [
+                        f"{PACKAGE_DIRECTORY}/{name}"
+                        for name in PACKAGE_FILES
+                    ],
                 )
+                for name in DUAL_BACKEND_RUNTIME_FILES:
+                    self.assertEqual(
+                        archive.read(f"{PACKAGE_DIRECTORY}/{name}"),
+                        (PLUGIN_DIR / name).read_bytes(),
+                    )
                 for name in archive.namelist():
                     member = PurePosixPath(name)
                     self.assertFalse(member.is_absolute())
@@ -84,6 +97,9 @@ class PackageTests(unittest.TestCase):
                 f"{str(plugin_directory / SHARED_DESTINATION)!r}; "
                 "client = comfy_cloud.ComfyCloudClient('offline-test-key'); "
                 "assert client._shared.__class__.__module__ == 'comfy_cloud_shared'; "
+                "local = comfy_cloud.ComfyExecutionAdapter('local'); "
+                "assert local._execution._client.__class__.__module__ == "
+                "'comfy_local_client'; "
                 "print('isolated package import passed')"
             )
             environment = os.environ.copy()

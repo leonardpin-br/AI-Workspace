@@ -15,6 +15,8 @@ PACKAGE_DIRECTORY = "gimp-comfy-cloud"
 PLUGIN_FILES = (
     "gimp-comfy-cloud.py",
     "comfy_cloud.py",
+    "comfy_execution_client.py",
+    "comfy_local_client.py",
     "workflows.py",
     "modern_workflows.py",
     "history.py",

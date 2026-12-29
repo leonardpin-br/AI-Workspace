@@ -601,9 +601,9 @@ def load_workflow_catalog(plugin_dir: Path) -> tuple[WorkflowDefinition, ...]:
 
 
 def _workspace_definition(
-    entry: Any, directory: Path, application: str
+    entry: Any, directory: Path, application: str, backend: str = "cloud"
 ) -> WorkflowDefinition:
-    """Load one manifest entry from GIMP or Shared without escaping its directory."""
+    """Load one backend-specific manifest entry without escaping its directory."""
     if not isinstance(entry, dict) or set(entry) - {
         "id",
         "name",
@@ -687,46 +687,65 @@ def _workspace_definition(
         raise ComfyCloudError(
             f"The workspace workflow '{name}' is invalid: {error}"
         ) from None
+    if backend == "local":
+        runtime_id = f"local-{application.lower()}-{identifier}"
+        source_label = f"ComfyUI Local — {application}"
+        catalog_note = (
+            f"Local ComfyUI {source_format}-format workflow; catalog loading and "
+            "generation do not contact Comfy Cloud."
+        )
+    else:
+        runtime_id = f"workspace-{application.lower()}-{identifier}"
+        source_label = f"Workspace — {application}"
+        catalog_note = (
+            f"Local {source_format}-format workflow; no files are uploaded to the "
+            "saved Cloud library by catalog loading."
+        )
     return WorkflowDefinition(
-        f"workspace-{application.lower()}-{identifier}",
+        runtime_id,
         name,
-        f"{description} Local {source_format}-format workflow; no files are uploaded "
-        "to the saved Cloud library by catalog loading.",
+        f"{description} {catalog_note}",
         defaults,
         graph,
         _uses_image_input(graph),
         _uses_inpainting(graph),
-        source_label=f"Workspace — {application}",
+        source_label=source_label,
         version=version,
     )
 
 
 def load_workspace_workflow_catalog(
-    workspace: Path | None = None,
+    workspace: Path | None = None, backend: str = "cloud"
 ) -> tuple[WorkflowDefinition, ...]:
-    """Load optional manifest-driven workflows from the workspace GIMP/Shared folders.
+    """Load optional GIMP/Shared manifests for Cloud or local execution.
 
     Missing ``AI_WORKSPACE``, workspace directories, or manifests produce an empty
     catalog. Existing manifests are strict: malformed entries, unsafe paths, duplicate
-    identifiers, invalid defaults, and unsupported graphs reject the workspace catalog.
-    Bundled and Cloud loading are separate and remain available to callers on failure.
+    identifiers, invalid defaults, and unsupported graphs reject the selected catalog.
+    Cloud keeps its established Comfy-Cloud location and metadata; local reads only
+    ComfyUI-Local and receives distinct runtime identifiers and source labels.
 
     Args:
         workspace: Optional workspace root, primarily for isolated tests. When omitted,
             ``AI_WORKSPACE`` identifies the root in GIMP's own process environment.
+        backend: Either ``cloud`` or ``local``.
 
     Returns:
         Validated GIMP entries followed by Shared entries, in manifest order.
 
     Raises:
         ComfyCloudError: If an existing manifest or referenced workflow is invalid.
+        ValueError: If the backend is unknown.
     """
+    if backend not in {"cloud", "local"}:
+        raise ValueError("Workflow catalog backend must be 'cloud' or 'local'.")
     if workspace is None:
         workspace_value = os.environ.get("AI_WORKSPACE")
         if not workspace_value:
             return ()
         workspace = Path(workspace_value).expanduser().resolve()
-    catalog_root = workspace / "Workflows" / "Comfy-Cloud"
+    catalog_name = "Comfy-Cloud" if backend == "cloud" else "ComfyUI-Local"
+    catalog_root = workspace / "Workflows" / catalog_name
     if not catalog_root.is_dir():
         return ()
 
@@ -749,10 +768,24 @@ def load_workspace_workflow_catalog(
                 "and a workflows list."
             )
         definitions.extend(
-            _workspace_definition(entry, directory, application)
+            _workspace_definition(entry, directory, application, backend)
             for entry in catalog["workflows"]
         )
     identifiers = [definition.identifier for definition in definitions]
     if len(set(identifiers)) != len(identifiers):
         raise ComfyCloudError("Workspace workflow identifiers must be unique.")
     return tuple(definitions)
+
+
+def load_local_workflow_catalog(
+    workspace: Path | None = None,
+) -> tuple[WorkflowDefinition, ...]:
+    """Load only the local ComfyUI GIMP and Shared workflow catalogs.
+
+    Args:
+        workspace: Optional workspace root used by isolated tests.
+
+    Returns:
+        Local workflow definitions, excluding all bundled and Cloud definitions.
+    """
+    return load_workspace_workflow_catalog(workspace, backend="local")

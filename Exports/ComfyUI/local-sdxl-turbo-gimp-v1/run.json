@@ -1,0 +1,37 @@
+{
+  "adapter_canonical_workflow_sha256": "515edb9be2453585747c0a4b6e2317b1436b5b2f13cdae3289c012b18c73e07f",
+  "backend": "local",
+  "base_url": "http://127.0.0.1:8188",
+  "catalog_id": "local-gimp-sdxl-turbo-text-to-image",
+  "catalog_version": "local-v1",
+  "completed_at": "2026-12-29T19:30:29.572170Z",
+  "elapsed_seconds": 7.027,
+  "error": null,
+  "job_id": "9ea2d401-b157-46cf-b1a2-8afac4839e03",
+  "output": {
+    "bytes": 263136,
+    "path": "GimpComfyCloud_00001_.png",
+    "sha256": "10ee8d4cfd039b4bd0d1df542802382947425b2c0473b603efb2cd634a79cb3b"
+  },
+  "prepared_graph": "prepared.api.json",
+  "prepared_graph_sha256": "515edb9be2453585747c0a4b6e2317b1436b5b2f13cdae3289c012b18c73e07f",
+  "schema_version": 1,
+  "settings": {
+    "cfg": 1.0,
+    "denoise": 1.0,
+    "height": 512,
+    "input_image": null,
+    "input_mask": null,
+    "negative_prompt": "",
+    "positive_prompt": "A simple blue ceramic cup on a wooden table, soft daylight",
+    "sampler_name": "euler_ancestral",
+    "scheduler": "normal",
+    "seed": 20261229,
+    "steps": 1,
+    "width": 512
+  },
+  "source_graph": "Workflows/ComfyUI-Local/GIMP/sdxl-turbo-text-to-image.api.v1.json",
+  "source_graph_sha256": "626af95bacf2ef1904bed29b25a65d07947e479a07afdd1d614d19155b2ae6c3",
+  "started_at": "2026-12-29T19:30:22.545381Z",
+  "status": "succeeded"
+}

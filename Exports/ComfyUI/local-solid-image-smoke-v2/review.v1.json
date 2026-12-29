@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "suite_id": "local-solid-image-smoke-v1",
+  "job_id": "050523f4-285a-48b5-b433-13726ce97909",
+  "reviewed_at": "2026-12-29T19:21:00Z",
+  "independent_status_check": "runner terminal success and downloaded nonempty output",
+  "output": "solid-image/outputs/AIWorkspaceLocalSmoke_00001.png",
+  "workflow_sha256": "c808f613d4270f2eff3a4d260b3b479df8572554ecdb4ead6b0c4003f48b60cd",
+  "output_sha256": "003d06aae50780da5e94ecbb6da5e74abb5c8a8e53684cc4ee6cc457ba9edc29",
+  "technical_review": {
+    "result": "passed",
+    "format": "PNG",
+    "dimensions": [64, 64],
+    "mode": "RGB",
+    "bytes": 489
+  },
+  "visual_review": {
+    "result": "passed",
+    "observation": "Uniform dark-blue RGB image; expected color #00122D."
+  },
+  "acceptance_scope": "Local facade submission/history/retrieval/provenance plumbing only; not a diffusion-model execution, visual-quality benchmark, real GTK interaction, or production acceptance."
+}
