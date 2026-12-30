@@ -324,7 +324,7 @@ class ComfyCloudProperties(bpy.types.PropertyGroup):
         default=bridge.default_output_directory(),
     )
     use_seed: BoolProperty(name="Set mapped seed", default=False)
-    seed: IntProperty(name="Seed", default=0, min=0, max=2**63 - 1)
+    seed: IntProperty(name="Seed", default=0, min=0, max=2**31 - 1)
     status: StringProperty(name="Status", default="Ready; no job submitted.")
     job_id: StringProperty(name="Job ID", default="")
 
