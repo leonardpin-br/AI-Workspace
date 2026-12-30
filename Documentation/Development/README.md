@@ -39,7 +39,7 @@ has been performed.
 |-------------|-----------------|--------|--------|-------|
 | Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Shared (planned) | Primary focus |
 | GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Shared adapter | Migration complete; Refresh and Cloud text-to-image verified |
-| Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | TBD | Fork/adapt from existing work |
+| Blender | `Scripts/Blender/blender-comfy-cloud/` | Active | Shared client | Dual-backend complete; Cloud and local backends implemented |
 | Scribus | TBD | Planning | TBD | Needs new plugin |
 | Krita | TBD | Abandoned | N/A | Will be forked/adapted |
 
@@ -318,6 +318,12 @@ Load:
 
 ## 6. Recent Changes Log
 
+### 2026-12-30
+- **Fixed:** Blender add-on `seed` IntProperty max value from `2**63-1` to `2**31-1` to resolve registration error.
+- **Fixed:** Updated Blender add-on ZIP file and documentation with corrected IntProperty range.
+- **Verified:** Environment variable consistency (`COMFY_CLOUD_API_KEY`) across all Blender plugin files.
+- **Completed:** Blender dual-backend plugin implementation (Cloud and local backends) with comprehensive documentation.
+
 ### 2026-12-29
 - **Completed:** GIMP shared-client migration through the public compatibility adapter, including self-contained packaging.
 - **Verified:** 110 GIMP tests and 43 shared/local tests, including adapter and isolated-package coverage.
@@ -379,4 +385,4 @@ Load:
 **End of Document**
 
 **Document Version:** 1.1
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30

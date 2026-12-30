@@ -102,7 +102,7 @@ Example workflow fragments:
 2. **Select workflow JSON**: Browse to your API-format workflow file
 3. **Optional source image**: Choose PNG/JPEG/WEBP image file
 4. **Optional output directory**: Defaults to `$AI_WORKSPACE/Exports/Blender`
-5. **Optional seed**: Enable "Set seed" and enter integer (0 to 2^63-1)
+5. **Optional seed**: Enable "Set seed" and enter integer (0 to 2^31-1)
 6. **Click "Run Workflow"**: Submit once; completed GLBs import through the timer
 7. **Monitor status**: Check job ID and status in the panel
 8. **Cancel (optional)**: Cooperative cancellation (Cloud only; local reports unsupported)

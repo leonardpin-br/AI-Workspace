@@ -13,6 +13,7 @@
 Stage 1 of the Blender dual-backend plugin implementation has been completed. This document summarizes progress, current state, and next steps.
 
 **Change Log:**
+- 2026-12-30: Fixed `seed` IntProperty max value from `2**63-1` to `2**31-1` to resolve registration error
 - 2026-12-30: Updated environment variable from `COMFY_API_KEY` to `COMFY_CLOUD_API_KEY` for GNOME Keyring integration consistency with GIMP and Inkscape plugins
 
 ## Completed Work (2026-12-29)
@@ -165,6 +166,6 @@ Scripts/Blender/blender-comfy-cloud/
 
 ---
 
-**Document Version:** 1.1
+**Document Version:** 1.2
 **Last Updated:** 2026-12-30
 **Next Review:** TBD
