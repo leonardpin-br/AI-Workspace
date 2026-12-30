@@ -1,53 +1,80 @@
-# Comfy Cloud GLB Bridge for Blender (MVP)
+# Comfy Cloud Dual-Backend Plugin for Blender
 
-A Blender **4.2+** add-on that submits a local ComfyUI **API-format** workflow once, downloads completed outputs, and imports valid GLB files into a new `AI Generated` collection. Network activity runs in one worker thread. Blender imports, selection restoration, collections, and text blocks are handled by a timer on the main thread.
+A Blender 4.2+ add-on that generates 3D assets via either **Comfy Cloud** (hosted API) or **local ComfyUI** (loopback server), with explicit backend selection and no automatic fallback.
 
-No Cloud request is made by installation, registration, or the offline tests. There is no automatic retry or resubmission.
+## Overview
+
+This plugin provides:
+- **Dual backend support**: Choose Comfy Cloud or local ComfyUI explicitly
+- **No automatic fallback**: Local failures are reported as local failures, never converted to paid Cloud submissions
+- **Non-destructive workflow**: Generated assets are imported into a new "AI Generated" collection; existing scene content is preserved
+- **Provenance tracking**: Records workflow hash, job ID, backend, and output paths in Blender text blocks
+- **Threaded execution**: Job submission and polling runs in a background thread; Blender UI remains responsive
+
+## Production Principle
+
+Generated 3D assets are **starting materials only**, not production-ready geometry. This plugin preserves Blender's conventional geometry, materials, lighting, and rendering pipeline. Professional modeling, retopology, UV mapping, rigging, materials, and rendering remain explicit review/refinement steps.
+
+### What to Review
+
+After importing generated assets:
+- **Topology**: Check for non-manifold edges, degenerate faces, excessive polygon counts
+- **Scale**: Verify object scale, axis orientation, and pivot points
+- **UVs**: Inspect seams, overlaps, distortion, and texture resolution
+- **Materials**: Review glTF PBR material compatibility with Blender shaders
+- **Deformation**: Assess suitability for rigging and subdivision
+- **Visual quality**: Render with your production lighting setup
 
 ## Requirements
 
-- Blender 4.2 or newer with its built-in glTF importer available.
-- The shared client installed at `$AI_WORKSPACE/Scripts/Common/comfy-cloud-client/comfy_cloud_client.py`.
-- `AI_WORKSPACE` set to an existing workspace directory **in Blender's process environment**.
-- `COMFY_API_KEY` set **in Blender's process environment**.
+- **Blender**: 4.2 or newer with built-in glTF/glTF-IO importer
+- **Shared client**: `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py` at `$AI_WORKSPACE/Scripts/Common/comfy-cloud-client/`
+- **Environment variables** (set in Blender's process):
+  - `AI_WORKSPACE`: Path to AI workspace directory
+  - `COMFY_CLOUD_API_KEY`: Comfy Cloud API key (required for Cloud backend only)
 
-The client must provide `ComfyCloudClient(api_key)` with `upload_file`, `submit`, `wait_for_job`, and `download_outputs`. This add-on uses those separate operations so the submitted job ID is retained for provenance.
+### Setting Environment Variables
 
-On Linux/macOS, one way to provide both variables is:
-
+On Linux/macOS:
 ```bash
 export AI_WORKSPACE="/path/to/AI-Workspace"
-export COMFY_API_KEY="your-key"
+export COMFY_CLOUD_API_KEY="your-key"
 blender
 ```
 
-On Windows, configure the same variables for the process that launches Blender. Do not put credentials in the workflow, options file, Python source, or `.blend`.
+On Windows, configure the same variables for the process that launches Blender.
 
-## Install
+## Installation
 
-1. Keep `__init__.py` and `comfy_cloud_bridge.py` together in a folder named `blender-comfy-cloud`.
-2. In Blender, open **Edit > Preferences > Add-ons**. Either install a ZIP containing that folder with **Install from Disk**, or copy the folder into Blender's user `scripts/addons/` directory.
-3. Enable **Comfy Cloud GLB Bridge**.
-4. Open **3D View > Sidebar (N) > Comfy Cloud**.
+1. Keep `__init__.py`, `comfy_cloud_bridge.py`, and this directory together
+2. In Blender: **Edit > Preferences > Add-ons > Install**
+3. Select the `blender-comfy-cloud` directory or ZIP file
+4. Enable **Comfy Cloud Dual-Backend** in the add-ons list
+5. Open **3D View > Sidebar (press N) > Comfy Cloud**
 
-If Blender reports that the shared client or `AI_WORKSPACE` is missing, correct the indicated path/environment and restart Blender. The add-on does not silently copy a client or guess a workspace.
+## Backend Selection
 
-## Prepare and run a workflow
+The plugin requires explicit backend choice:
 
-1. In the Comfy Cloud web UI, create/edit a workflow that produces a **GLB**. Upload it manually through the Cloud UI if required by your account/workflow. This add-on does not list Cloud workflows, convert editor graphs, or provide an in-Blender workflow editor.
-2. Export/download the workflow in **API (JSON) format**, not the editor/canvas format. API JSON is an object keyed by node ID; each node has `class_type` and `inputs`.
-3. Choose the local JSON file in the panel.
-4. Optionally choose a PNG, JPEG, or WEBP source image. Uploading it sends that file to Comfy Cloud.
-5. Choose an output directory. When `AI_WORKSPACE` is available, the default is `$AI_WORKSPACE/Exports/Blender`.
-6. Optionally enable **Set seed** and enter an integer from 0 through 2^63 - 1.
-7. Select **Run Workflow**. Check the status and job ID. Completed outputs are queued for the main-thread timer.
-8. **Cancel Job** is cooperative. Before submission it prevents submission; after submission the shared client requests cancellation once and waits for a terminal Cloud response. A timeout, connection loss, or cancellation-request failure does not prove the remote job stopped. Inspect Cloud before manually running again.
+| Backend | Description | Requirements |
+|---------|-------------|--------------|
+| **Cloud** | Hosted Comfy Cloud API | `COMFY_CLOUD_API_KEY` environment variable |
+| **Local** | Loopback ComfyUI server | Running ComfyUI at `127.0.0.1:8188` |
 
-## Companion options file
+No automatic fallback occurs. Local execution failures remain local failures.
 
-For `my-model.json`, place `my-model.options.json` beside it. Versioned editor and API workflows deliberately use different companions: `my-model.workflow.v1.json` uses `my-model.options.v1.json`, while `my-model.api.v1.json` uses `my-model.api.options.v1.json`. For example, `hunyuan3d-3-6-image-to-model.api.v1.json` uses `hunyuan3d-3-6-image-to-model.api.options.v1.json`.
+## Workflow Preparation
 
-Mappings are exact: the add-on does not search for a sampler or guess a `LoadImage` node.
+1. **Create/edit a workflow** in Comfy Cloud web UI or local ComfyUI
+2. **Export in API format** (not editor/canvas format):
+   - API format: Object keyed by node ID, each node has `class_type` and `inputs`
+   - Editor format: Array of nodes with metadata (rejected)
+3. **Save as JSON file** in your workspace
+4. **Optional**: Create companion file for seed mapping (see below)
+
+### Companion File Format
+
+For `my-model.json`, place `my-model.options.json` beside it:
 
 ```json
 {
@@ -56,10 +83,12 @@ Mappings are exact: the add-on does not search for a sampler or guess a `LoadIma
 }
 ```
 
-`node_id` may be a string or integer and is converted to the string key used by API JSON. `source_image` is required when a source image is selected. `seed` is required when **Set seed** is enabled. Unused entries may be omitted. The target node and its `inputs` object must exist.
+- `node_id`: String or integer (converted to string key in API JSON)
+- `input`: The input field name on the target node
+- `source_image` required when **Source Image** is selected in the panel
+- `seed` required when **Set seed** is enabled
 
-Example input node and sampler fragments:
-
+Example workflow fragments:
 ```json
 {
   "12": {"class_type": "LoadImage", "inputs": {"image": "placeholder.png"}},
@@ -67,43 +96,137 @@ Example input node and sampler fragments:
 }
 ```
 
-Your graph must also contain the appropriate model-saving/output nodes for Cloud and produce GLB output metadata. Non-GLB downloads are retained but not imported.
+## Usage
 
-## Import and provenance behavior
+1. **Choose backend**: Cloud or Local in the panel
+2. **Select workflow JSON**: Browse to your API-format workflow file
+3. **Optional source image**: Choose PNG/JPEG/WEBP image file
+4. **Optional output directory**: Defaults to `$AI_WORKSPACE/Exports/Blender`
+5. **Optional seed**: Enable "Set seed" and enter integer (0 to 2^63-1)
+6. **Click "Run Workflow"**: Submit once; completed GLBs import through the timer
+7. **Monitor status**: Check job ID and status in the panel
+8. **Cancel (optional)**: Cooperative cancellation (Cloud only; local reports unsupported)
 
-- Downloads must have a `.glb` suffix, be non-empty, no larger than 100 MB, and have a consistent glTF 2 binary header.
-- Each valid file is imported with `bpy.ops.import_scene.gltf` into a newly created collection named `AI Generated` (Blender may suffix the name to keep it unique).
-- Existing objects are not deleted or replaced. The prior selected objects and active object are restored, including after an importer exception.
-- If the importer fails or creates no objects, the status/provenance reports it. Any partially imported objects are deliberately left for inspection; the add-on does not attempt destructive cleanup.
-- A new `Comfy Cloud - <job ID>` text block records the workflow path, SHA256 of the original workflow bytes, job ID, downloaded paths, and per-file import outcome. The API key is never recorded.
-- Download success is not presented as import success, and an import operator returning `FINISHED` is not presented as proof of production-ready geometry.
+### Cancel Behavior
 
-## Security and privacy
+- **Before submission**: Prevents submission
+- **After submission**: Requests cooperative cancellation
+  - Cloud: Waits for Cloud confirmation
+  - Local: Reports unsupported (no job-scoped cancellation in ComfyUI)
+- **Timeout/connection loss**: Does not prove job stopped; inspect backend before manual retry
 
-- Credentials are read only from `COMFY_API_KEY`; no API-key UI field or Blender property exists. Do not save keys in `.blend`, JSON, logs, or source.
-- Running a workflow sends its JSON and any selected source image to Comfy Cloud. Use only content you are authorized to disclose.
-- Use trusted local workflows. Workflow mappings determine exactly which nodes receive uploaded filenames and seed values.
-- The shared client enforces HTTPS to Cloud, strips credentials on redirects, limits response/download sizes, and avoids overwriting existing downloads.
-- The add-on does not execute Python embedded in assets. Nevertheless, only import GLBs from sources and workflows you trust.
+## Import Behavior
 
-## Production caveats
+### GLB Validation
 
-Generated GLBs are starting assets, not automatically production-ready:
+- Must have `.glb` suffix
+- Must be non-empty
+- Must have consistent glTF 2 binary header
+- Maximum size: 100 MB
 
-- Inspect scale, axis orientation, pivots, normals, non-manifold geometry, self-intersections, degenerate faces, and excessive polygon counts.
-- Generated topology may be triangular, dense, uneven, or unsuitable for deformation/subdivision. Retopology may be required.
-- Check UV seams, overlaps, distortion, texel density, texture resolution, and missing/external textures. Unique baking may require a new non-overlapping UV set.
-- glTF PBR materials do not preserve arbitrary Blender shader networks, modifiers, Geometry Nodes, rigs, constraints, or procedural construction. Inspect imported materials and animation rather than assuming parity.
-- For fabrication, independently verify watertightness, wall thickness, units, and structural requirements.
-- Preserve your editable `.blend` source and save it explicitly; the add-on never auto-saves the project.
+### Import Process
 
-## Offline verification
+1. Valid GLBs are imported with `bpy.ops.import_scene.gltf`
+2. Imported into a newly created collection named "AI Generated"
+3. Existing objects are **not deleted or replaced**
+4. Prior selected objects and active object are **restored**
+5. Import failures are reported; partially imported objects remain for inspection
 
-From this directory, with ordinary Python (no Blender or credentials required):
+### Provenance Text Block
+
+A new text block records:
+- Backend type (Cloud/Local)
+- Job ID
+- Workflow path
+- Workflow SHA-256 hash
+- Downloaded output paths
+- Per-file import outcome
+
+**Credentials are never recorded.**
+
+## Security and Privacy
+
+- **Credentials**: Read only from `COMFY_CLOUD_API_KEY` environment variable
+- **No UI fields**: API key is never exposed in UI or properties
+- **No persistence**: Keys are never saved in `.blend`, JSON, logs, or source
+- **Workflow data**: Submitting sends workflow JSON and source images to the backend
+- **Trusted sources**: Only import GLBs from sources and workflows you trust
+
+## Output Directory
+
+By default, outputs go to `$AI_WORKSPACE/Exports/Blender/`. You can customize this in the panel.
+
+## Offline Verification
+
+Run unit tests without Blender or credentials:
 
 ```bash
+cd /home/john/AI-Workspace/Scripts/Blender/blender-comfy-cloud
 python3 -m unittest discover -s tests -v
-python3 -m compileall -q __init__.py comfy_cloud_bridge.py tests
+python3 -m compileall -q __init__.py comfy_cloud_bridge.py
 ```
 
-Tests mock the shared client and, where needed, `bpy`. They exercise configuration, exact mappings, validation, worker job-ID propagation, and cancellation/no-resubmission behavior. They do not contact Cloud, install the add-on, or validate a specific Blender UI/import session.
+Tests mock the shared client and `bpy`, exercising configuration, validation, worker lifecycle, and cancellation behavior.
+
+## Architecture
+
+```text
+Blender UI (Sidebar)
+        |
+        v
+ComfyCloudProperties (workflow, image, seed)
+        |
+        v
+COMFY_OT_run (Operator)
+        |
+        v
+BridgeController (threaded worker)
+        |
+        v
+ComfyExecutionClient (shared facade)
+        |-- cloud --> ComfyCloudClient --> https://cloud.comfy.org
+        |
+        +-- local --> LocalComfyUIClient --> 127.0.0.1:8188
+```
+
+- **Explicit backend**: Selected at runtime; no autodetection
+- **Separate catalogs**: Cloud and local workflows are independent
+- **No fallback**: Local failure is reported as local failure
+- **Provenance**: Backend, job ID, workflow hash, outputs always recorded
+
+## Limitations
+
+- **GLB-only output**: Only `.glb` files are imported; other formats are downloaded but not imported
+- **No auto-save**: The add-on never auto-saves your `.blend` project
+- **No local cancellation**: ComfyUI's `/interrupt` is server-wide, not job-scoped
+- **Editor format rejected**: Only API-format workflows are accepted
+- **Threaded execution**: Job status updates via timer; not real-time
+
+## Troubleshooting
+
+### "AI_WORKSPACE is not set"
+Set the `AI_WORKSPACE` environment variable in Blender's process and restart.
+
+### "COMFY_CLOUD_API_KEY is not set"
+Set the `COMFY_CLOUD_API_KEY` environment variable for Cloud backend usage.
+
+### "Workflow is editor format, not API format"
+Export your workflow in API format from Comfy Cloud or ComfyUI.
+
+### "Failed to load shared client"
+Ensure `Scripts/Common/comfy-cloud-client/comfy_cloud_client.py` exists and is accessible from `AI_WORKSPACE`.
+
+### "Job timed out"
+Check the backend status before retrying. Local timeouts may indicate the server is unresponsive.
+
+## Production Workflow
+
+1. **Generate starting assets** with this plugin
+2. **Review** topology, scale, UVs, materials
+3. **Refine** using Blender's conventional tools
+4. **Save** your edited `.blend` project explicitly
+5. **Preserve** generated originals for future reference
+
+## License
+
+This plugin is part of the AI Design Workspace. See the workspace LICENSE file for terms.

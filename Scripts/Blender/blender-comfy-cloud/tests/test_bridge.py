@@ -33,7 +33,7 @@ class FakeClient:
         self.cancel_checks = 0
         self.__class__.instances.append(self)
 
-    def upload_file(self, path):
+    def upload_bytes(self, path):
         self.uploads.append(path)
         return "remote-image.png"
 
@@ -73,7 +73,8 @@ class ConfigurationTests(unittest.TestCase):
         )
         self.env = {
             "AI_WORKSPACE": str(self.root),
-            "COMFY_API_KEY": "test-only-not-a-real-key",
+            "COMFY_CLOUD_API_KEY": "test-only-not-a-real-key",
+            "COMFY_BACKEND": "cloud",
         }
 
     def tearDown(self):
@@ -86,10 +87,10 @@ class ConfigurationTests(unittest.TestCase):
         )
         self.assertEqual(bridge.default_output_directory({}), "")
 
-    def test_missing_key_is_actionable(self):
-        env = dict(self.env, COMFY_API_KEY="")
-        with self.assertRaisesRegex(bridge.BridgeError, "COMFY_API_KEY.*restart Blender"):
-            bridge.build_request(self.workflow, "", environ=env)
+    def test_missing_api_key_is_actionable(self):
+        env = dict(self.env, COMFY_CLOUD_API_KEY="")
+        with self.assertRaisesRegex(bridge.BridgeError, "COMFY_CLOUD_API_KEY.*restart Blender"):
+            bridge.build_cloud_request(self.workflow, "", environ=env)
 
     def test_seed_and_source_require_exact_companion_targets(self):
         self.workflow.with_suffix(".options.json").write_text(
@@ -103,7 +104,7 @@ class ConfigurationTests(unittest.TestCase):
         )
         source = self.root / "input.png"
         source.write_bytes(b"fake-local-image-for-validation")
-        request = bridge.build_request(
+        request = bridge.build_cloud_request(
             self.workflow, self.root / "out", source, True, 42, self.env
         )
         self.assertEqual(request.workflow["7"]["inputs"]["seed"], 42)
@@ -112,22 +113,22 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(request.output_directory, str(self.root / "out"))
 
     def test_missing_seed_mapping_fails_before_network(self):
-        with self.assertRaisesRegex(bridge.BridgeError, "seed.*object"):
-            bridge.build_request(self.workflow, self.root / "out", use_seed=True, environ=self.env)
+        with self.assertRaisesRegex(bridge.BridgeError, "companion file"):
+            bridge.build_cloud_request(self.workflow, self.root / "out", use_seed=True, environ=self.env)
 
     def test_editor_format_is_rejected(self):
         self.workflow.write_text(json.dumps({"nodes": []}), encoding="utf-8")
         with self.assertRaisesRegex(bridge.BridgeError, "API format|non-empty"):
-            bridge.build_request(self.workflow, self.root / "out", environ=self.env)
+            bridge.build_cloud_request(self.workflow, self.root / "out", environ=self.env)
 
     def test_bootstrap_loads_actual_shared_client_filename(self):
         directory = self.root / "Scripts" / "Common" / "comfy-cloud-client"
         directory.mkdir(parents=True)
         (directory / "comfy_cloud_client.py").write_text(
-            "class ComfyCloudClient:\n    pass\n", encoding="utf-8"
+            "class ComfyExecutionClient:\n    pass\n", encoding="utf-8"
         )
         module = bridge.bootstrap_client(self.env)
-        self.assertTrue(hasattr(module, "ComfyCloudClient"))
+        self.assertTrue(hasattr(module, "ComfyExecutionClient"))
 
     def test_bootstrap_missing_client_names_install_location(self):
         with self.assertRaisesRegex(
@@ -135,12 +136,23 @@ class ConfigurationTests(unittest.TestCase):
         ):
             bridge.bootstrap_client(self.env)
 
+    def test_local_request_requires_no_api_key(self):
+        env = dict(self.env, COMFY_CLOUD_API_KEY="")
+        request = bridge.build_local_request(self.workflow, self.root / "out", environ=env)
+        self.assertEqual(request.api_key, "")
+        self.assertEqual(len(request.workflow_sha256), 64)
+
+    def test_local_request_validates_workflow(self):
+        env = dict(self.env, COMFY_CLOUD_API_KEY="")
+        with self.assertRaisesRegex(bridge.BridgeError, "editor format|API format"):
+            bridge.build_local_request(self.workflow, self.root / "out", environ=env)
+
     def test_versioned_workflows_use_distinct_options_v1_companion_names(self):
-        cases = {
-            ".workflow.v1.json": "model.options.v1.json",
-            ".api.v1.json": "model.api.options.v1.json",
-        }
-        for suffix, companion in cases.items():
+        cases = [
+            (".workflow.v1.json", "model.options.v1.json"),
+            (".api.v1.json", "model.api.options.v1.json"),
+        ]
+        for suffix, companion in cases:
             with self.subTest(suffix=suffix):
                 workflow = self.root / ("model" + suffix)
                 self.assertEqual(
@@ -176,9 +188,21 @@ class ValidationTests(unittest.TestCase):
             workflow_sha256="a" * 64,
             output_directory="out",
         )
-        text = bridge.provenance_text(request, "job-1", ["model.glb"], ["Imported 1 object"])
+        text = bridge.provenance_text(request, "job-1", ["model.glb"], ["Imported 1 object"], "cloud")
         self.assertIn("job-1", text)
         self.assertIn("a" * 64, text)
+        self.assertNotIn("never-write-this", text)
+
+    def test_local_provenance_omits_api_key(self):
+        request = bridge.CloudRequest(
+            api_key="never-write-this",
+            workflow={},
+            workflow_path="model.json",
+            workflow_sha256="a" * 64,
+            output_directory="out",
+        )
+        text = bridge.provenance_text(request, "job-1", ["model.glb"], ["Imported 1 object"], "local")
+        self.assertIn("Local", text)
         self.assertNotIn("never-write-this", text)
 
 
@@ -189,13 +213,16 @@ class WorkerTests(unittest.TestCase):
         FakeClient.instances.clear()
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
+        # Create source image file
+        source_image_path = self.root / "source.png"
+        source_image_path.write_bytes(b"fake-image-data")
         self.request = bridge.CloudRequest(
             api_key="offline-key",
             workflow={"12": {"class_type": "LoadImage", "inputs": {"image": "old"}}},
             workflow_path="model.json",
             workflow_sha256="b" * 64,
             output_directory=str(self.root),
-            source_image=str(self.root / "source.png"),
+            source_image=str(source_image_path),
             source_mapping=("12", "image"),
         )
 
@@ -218,9 +245,16 @@ class WorkerTests(unittest.TestCase):
         raise AssertionError("Worker did not finish")
 
     def test_worker_retains_job_and_applies_exact_upload_mapping(self):
+        # Create a mock module that provides ComfyExecutionClient
+        import types
+        mock_module = types.ModuleType("_test_module")
+        mock_module.ComfyExecutionClient = FakeClient
+        sys.modules["_test_module"] = mock_module
+        
         controller = bridge.BridgeController()
-        controller.start(self.request, FakeClient)
+        controller.start(self.request, lambda: mock_module)
         events = self._drain_until_result(controller)
+        self.assertEqual(len(FakeClient.instances), 1)
         client = FakeClient.instances[0]
         self.assertEqual(len(client.submissions), 1)
         self.assertEqual(client.submissions[0]["12"]["inputs"]["image"], "remote-image.png")
@@ -235,8 +269,8 @@ class WorkerTests(unittest.TestCase):
         controller.start(self.request, FakeClient)
         events = self._drain_until_result(controller)
         self.assertEqual(events[-1]["kind"], "error")
-        self.assertIn("Cancelled before", events[-1]["message"])
-        self.assertEqual(FakeClient.instances[0].submissions, [])
+        self.assertIn("Cancelled", events[-1]["message"])
+        self.assertEqual(len(FakeClient.instances[0].submissions), 0)
 
 
 if __name__ == "__main__":

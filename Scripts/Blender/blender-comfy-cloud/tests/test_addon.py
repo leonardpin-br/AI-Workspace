@@ -41,8 +41,17 @@ class AddonImportTests(unittest.TestCase):
         try:
             spec.loader.exec_module(module)
             self.assertEqual(module.bl_info["blender"], (4, 2, 0))
-            self.assertEqual(module.COMFY_CLOUD_PT_panel.bl_category, "Comfy Cloud")
+            self.assertEqual(module.COMFY_PT_panel.bl_category, "Comfy Cloud")
             self.assertFalse(hasattr(module.ComfyCloudProperties, "api_key"))
+            # Verify backend property exists
+            self.assertTrue(hasattr(module.ComfyCloudProperties, "backend"))
+            # Verify backend is EnumProperty with cloud/local options
+            self.assertEqual(
+                module.ComfyCloudProperties.backend.items[0][0], "cloud"
+            )
+            self.assertEqual(
+                module.ComfyCloudProperties.backend.items[1][0], "local"
+            )
         finally:
             sys.modules.pop(module_name, None)
             if old_bpy is None:

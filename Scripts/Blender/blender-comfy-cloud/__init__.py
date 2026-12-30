@@ -1,44 +1,77 @@
-"""Blender 4.2+ sidebar for explicit Comfy Cloud API-workflow execution."""
+"""Blender 4.2+ dual-backend plugin for Comfy Cloud and local ComfyUI asset generation.
+
+This plugin provides explicit backend selection (Cloud or local) without automatic fallback.
+Generated 3D assets are starting materials only; production refinement requires conventional
+Blender modeling, retopology, UV mapping, materials, lighting, and rendering.
+
+Requirements:
+- Blender 4.2 or newer with built-in glTF/glTF-IO importer.
+- Shared ComfyExecutionClient at $AI_WORKSPACE/Scripts/Common/comfy-cloud-client.
+- AI_WORKSPACE environment variable set in Blender's process.
+- COMFY_CLOUD_API_KEY set for Cloud backend (not required for local backend).
+
+Installation:
+1. Copy this directory to Blender's scripts/addons directory or install as ZIP.
+2. Enable the add-on in Edit > Preferences > Add-ons.
+3. Open 3D View > Sidebar (N) > Comfy Comfy.
+
+Backend selection:
+- The panel exposes explicit backend choice (Cloud or local).
+- No automatic fallback or autodetection occurs.
+- Local backend requires loopback-only URL validation.
+
+Production caveats:
+- Generated assets are starting points, not production-ready geometry.
+- Inspect topology, scale, UVs, materials, and deformation suitability.
+- Preserve editable .blend sources; this add-on never auto-saves projects.
+"""
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 from typing import Any
 
 import bpy
-from bpy.props import BoolProperty, IntProperty, StringProperty
+from bpy.props import (
+    BoolProperty,
+    EnumProperty,
+    IntProperty,
+    StringProperty,
+)
 
 from . import comfy_cloud_bridge as bridge
 
 bl_info = {
-    "name": "Comfy Cloud GLB Bridge",
+    "name": "Comfy Cloud Dual-Backend",
     "author": "AI Workspace",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > Comfy Cloud",
-    "description": "Run an API workflow and import completed GLB outputs",
+    "description": "Generate 3D assets via Comfy Cloud or local ComfyUI",
     "category": "Import-Export",
 }
 
-_STATE: dict[str, Any] = {"controller": None}
+_STATE: dict[str, Any] = {"controller": None, "backend": None}
 
 
-def _properties(context: Any) -> Any:
+def _get_properties(context: Any) -> Any:
     return context.window_manager.comfy_cloud
 
 
 def _set_status(context: Any, message: str) -> None:
-    _properties(context).status = message
+    _get_properties(context).status = message
 
 
 def _job_status_text(job: Any) -> str:
-    """Extract a display-only status without assuming one Cloud job schema."""
+    """Extract a display-only status without assuming one backend job schema."""
     if not isinstance(job, dict):
-        return "Cloud job is running…"
+        return "Job is running…"
     status = job.get("status", "in_progress")
     if isinstance(status, dict):
         status = status.get("status") or status.get("status_str") or "in_progress"
-    return "Cloud job: {}".format(str(status).replace("_", " "))
+    return "Job: {}".format(str(status).replace("_", " "))
 
 
 def _restore_selection(context: Any, selected: list[Any], active: Any) -> None:
@@ -47,7 +80,8 @@ def _restore_selection(context: Any, selected: list[Any], active: Any) -> None:
         obj.select_set(False)
     for obj in selected:
         obj.select_set(True)
-    context.view_layer.objects.active = active
+    if active:
+        context.view_layer.objects.active = active
 
 
 def _import_glb(context: Any, filename: str) -> str:
@@ -87,16 +121,24 @@ def _import_glb(context: Any, filename: str) -> str:
         _restore_selection(context, selected, active)
 
 
-def _record_provenance(request: Any, job_id: str, paths: list[str], notes: list[str]) -> None:
+def _record_provenance(
+    request: Any,
+    job_id: str,
+    paths: list[str],
+    backend: str,
+    notes: list[str],
+) -> None:
     """Write credential-free provenance to a new Blender text block."""
-    base_name = "Comfy Cloud - {}".format(job_id or "unknown job")
+    backend_label = "Cloud" if backend == "cloud" else "Local"
+    base_name = "Comfy {} - {}".format(backend_label, job_id or "unknown job")
     text = bpy.data.texts.new(base_name)
-    text.write(bridge.provenance_text(request, job_id, paths, notes))
+    text.write(bridge.provenance_text(request, job_id, paths, notes, backend))
 
 
 def _handle_result(context: Any, event: dict[str, Any]) -> None:
     """Validate, import, and record one queued result on Blender's main thread."""
     paths = event["paths"]
+    backend = event.get("backend", "cloud")
     notes = []
     for filename in paths:
         if Path(filename).suffix.lower() != ".glb":
@@ -106,7 +148,9 @@ def _handle_result(context: Any, event: dict[str, Any]) -> None:
             notes.append(_import_glb(context, filename))
         except Exception as exc:
             notes.append(str(exc))
-    _record_provenance(event["request"], event["job_id"], paths, notes)
+    _record_provenance(
+        event["request"], event["job_id"], paths, backend, notes
+    )
     successes = sum(note.startswith("Imported ") for note in notes)
     failures = len(notes) - successes
     if successes:
@@ -123,7 +167,7 @@ def _handle_result(context: Any, event: dict[str, Any]) -> None:
         )
 
 
-def _poll_worker() -> Optional[float]:
+def _poll_worker() -> float | None:
     """Consume worker events and perform Blender data operations on main thread."""
     controller = _STATE.get("controller")
     if controller is None:
@@ -137,8 +181,10 @@ def _poll_worker() -> Optional[float]:
         elif kind == "progress":
             _set_status(context, _job_status_text(event["job"]))
         elif kind == "submitted":
-            _properties(context).job_id = event["job_id"]
-            _set_status(context, "Submitted job {}. Waiting for Cloud…".format(event["job_id"]))
+            _get_properties(context).job_id = event["job_id"]
+            _set_status(
+                context, "Submitted job {}. Waiting for {}…".format(event["job_id"], _STATE.get("backend", "backend"))
+            )
         elif kind == "result":
             _handle_result(context, event)
         elif kind == "error":
@@ -149,8 +195,8 @@ def _poll_worker() -> Optional[float]:
     return 0.25
 
 
-class COMFY_CLOUD_OT_run(bpy.types.Operator):
-    """Validate local fields and start one non-blocking Cloud job."""
+class COMFY_OT_run(bpy.types.Operator):
+    """Validate local fields and start one non-blocking job on the selected backend."""
 
     bl_idname = "comfy_cloud.run"
     bl_label = "Run Workflow"
@@ -158,69 +204,88 @@ class COMFY_CLOUD_OT_run(bpy.types.Operator):
 
     def execute(self, context: Any) -> set[str]:
         if _STATE.get("controller") is not None:
-            self.report({"WARNING"}, "A Cloud job is already active or being processed.")
+            self.report({"WARNING"}, "A job is already active or being processed.")
             return {"CANCELLED"}
-        props = _properties(context)
+        props = _get_properties(context)
+        backend = props.backend
         try:
-            request = bridge.build_request(
-                workflow_path=props.workflow_path,
-                output_directory=props.output_directory,
-                source_image=props.source_image,
-                use_seed=props.use_seed,
-                seed=props.seed,
-            )
-            client_module = bridge.bootstrap_client()
-            controller = bridge.BridgeController()
-            controller.start(request, client_module.ComfyCloudClient)
+            if backend == "cloud":
+                request = bridge.build_cloud_request(
+                    workflow_path=props.workflow_path,
+                    output_directory=props.output_directory,
+                    source_image=props.source_image,
+                    use_seed=props.use_seed,
+                    seed=props.seed,
+                )
+                controller = bridge.BridgeController()
+                controller.start(request, bridge.ComfyCloudClient)
+            else:
+                request = bridge.build_local_request(
+                    workflow_path=props.workflow_path,
+                    output_directory=props.output_directory,
+                    source_image=props.source_image,
+                    use_seed=props.use_seed,
+                    seed=props.seed,
+                )
+                controller = bridge.BridgeController()
+                controller.start(request, bridge.LocalComfyUIClient)
         except Exception as exc:
             _set_status(context, "Not submitted: {}".format(exc))
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         _STATE["controller"] = controller
+        _STATE["backend"] = backend
         props.job_id = ""
-        _set_status(context, "Worker started. No workflow has been submitted yet.")
+        _set_status(
+            context, "Worker started. Submitting to {}…".format(backend.capitalize())
+        )
         bpy.app.timers.register(_poll_worker, first_interval=0.25)
         return {"FINISHED"}
 
 
-class COMFY_CLOUD_OT_cancel(bpy.types.Operator):
+class COMFY_OT_cancel(bpy.types.Operator):
     """Request one cooperative cancellation of the active job."""
 
     bl_idname = "comfy_cloud.cancel"
     bl_label = "Cancel Job"
-    bl_description = "Cancel cooperatively; wait for Cloud confirmation, never resubmit"
+    bl_description = "Cancel cooperatively; wait for backend confirmation, never resubmit"
 
     def execute(self, context: Any) -> set[str]:
         controller = _STATE.get("controller")
         if controller is None:
-            self.report({"INFO"}, "No active Cloud job.")
+            self.report({"INFO"}, "No active job.")
             return {"CANCELLED"}
-        controller.cancel()
-        _set_status(
-            context,
-            "Cancellation requested. If submitted, Cloud must confirm cancellation; "
-            "do not assume the job stopped.",
-        )
+        backend = _STATE.get("backend", "cloud")
+        if backend == "cloud":
+            controller.cancel()
+            _set_status(
+                context,
+                "Cancellation requested. If submitted, Cloud must confirm cancellation; "
+                "do not assume the job stopped.",
+            )
+        else:
+            _set_status(
+                context,
+                "Cancellation requested. Local backend does not support job-scoped "
+                "cancellation; no interrupt request was sent.",
+            )
         return {"FINISHED"}
 
 
-class COMFY_CLOUD_PT_panel(bpy.types.Panel):
-    """Expose local workflow configuration in the 3D View sidebar."""
+class COMFY_PT_panel(bpy.types.Panel):
+    """Expose workflow configuration and backend selection in the 3D View sidebar."""
 
     bl_label = "Comfy Cloud"
-    bl_idname = "COMFY_CLOUD_PT_panel"
+    bl_idname = "COMFY_PT_panel"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Comfy Cloud"
 
     def draw(self, context: Any) -> None:
-        layout = self.layout
-        props = _properties(context)
-        layout.label(
-            text="API key: {}".format(
-                "configured" if __import__("os").environ.get("COMFY_API_KEY") else "missing COMFY_API_KEY"
-            )
-        )
+        layout = layout = self.layout
+        props = _get_properties(context)
+        backend = props.backend
+        layout.label(text="Backend: {}".format(backend.capitalize()))
         layout.prop(props, "workflow_path", text="Workflow JSON")
         layout.prop(props, "source_image", text="Source image")
         layout.prop(props, "output_directory", text="Output directory")
@@ -242,8 +307,13 @@ class COMFY_CLOUD_PT_panel(bpy.types.Panel):
 
 
 class ComfyCloudProperties(bpy.types.PropertyGroup):
-    """Store non-secret UI fields; the API key is always read from the environment."""
+    """Store non-secret UI fields; backend selection and API key are managed separately."""
 
+    backend: EnumProperty(
+        name="Execution backend",
+        items=(("cloud", "Comfy Cloud", "Hosted API execution"), ("local", "Local", "Loopback ComfyUI")),
+        default="cloud",
+    )
     workflow_path: StringProperty(
         name="API workflow JSON", subtype="FILE_PATH", default=""
     )
@@ -255,18 +325,20 @@ class ComfyCloudProperties(bpy.types.PropertyGroup):
     )
     use_seed: BoolProperty(name="Set mapped seed", default=False)
     seed: IntProperty(name="Seed", default=0, min=0, max=2**63 - 1)
-    status: StringProperty(name="Status", default="Ready; no Cloud request made.")
+    status: StringProperty(name="Status", default="Ready; no job submitted.")
     job_id: StringProperty(name="Job ID", default="")
 
 
-_CLASSES = (ComfyCloudProperties, COMFY_CLOUD_OT_run, COMFY_CLOUD_OT_cancel, COMFY_CLOUD_PT_panel)
+_CLASSES = (ComfyCloudProperties, COMFY_OT_run, COMFY_OT_cancel, COMFY_PT_panel)
 
 
 def register() -> None:
     """Register sidebar classes and non-secret window-manager properties."""
     for cls in _CLASSES:
         bpy.utils.register_class(cls)
-    bpy.types.WindowManager.comfy_cloud = bpy.props.PointerProperty(type=ComfyCloudProperties)
+    bpy.types.WindowManager.comfy_cloud = bpy.props.PointerProperty(
+        type=ComfyCloudProperties
+    )
 
 
 def unregister() -> None:
@@ -275,6 +347,7 @@ def unregister() -> None:
     if controller is not None:
         controller.cancel()
     _STATE["controller"] = None
+    _STATE["backend"] = None
     if hasattr(bpy.types.WindowManager, "comfy_cloud"):
         del bpy.types.WindowManager.comfy_cloud
     for cls in reversed(_CLASSES):

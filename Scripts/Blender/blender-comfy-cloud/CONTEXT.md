@@ -1,16 +1,15 @@
 # Blender Comfy Cloud Plugin Development Context
 
-This file contains the essential context for developing the Blender Comfy Cloud plugin. Use this context when loading information for Blender-related plugin development tasks.
+This file contains essential context for developing the Blender Comfy Cloud plugin.
 
 ---
 
 ## Essential Skills
 
 ### 1. Professional Code (Always Load)
-**Path:** `Shared-Skills/professional-code/SKILL.md`
 **Purpose:** Coding standards, best practices, workspace conventions
 
-**Key Sections to Load:**
+**Key Sections:**
 - Script safety and validation
 - Workspace-relative paths (AI_WORKSPACE)
 - Idempotent operations
@@ -18,10 +17,9 @@ This file contains the essential context for developing the Blender Comfy Cloud 
 - Verification procedures
 
 ### 2. Blender Design Skill (Always Load)
-**Path:** `Shared-Skills/blender-design/SKILL.md`
 **Purpose:** Blender MCP operations, bpy API usage, scene management
 
-**Key Sections to Load:**
+**Key Sections:**
 - Blender MCP tool schemas
 - bpy API best practices
 - Scene preservation rules
@@ -29,48 +27,67 @@ This file contains the essential context for developing the Blender Comfy Cloud 
 
 ---
 
-## Workspace Context
+## Plugin Architecture
 
-### Application Configuration
-**Path:** `Config/Applications/Blender/configuration.md`
-**Contains:** Installation requirements, MCP tool setup, environment variables
+### Stage 1: AI-Assisted Asset Creation (Current Focus)
 
-### File Formats
-**Path:** `Config/Applications/Blender/file-formats.md`
-**Contains:** Supported file types, 3D formats, import/export formats
+**Goal:** Build the native Blender plugin foundation with dual-backend support
 
-### Automation Rules
-**Path:** `Config/Common/automation.md`
-**Contains:** Testing rules, verification procedures, batch processing
+**Tasks:**
+- [x] Create plugin foundation with shared facade
+- [x] Implement explicit Cloud/local backend selection
+- [x] Add workflow validation (API format only)
+- [x] Add GLB import into new collection
+- [x] Add provenance tracking
+- [x] Add offline unit tests
+- [ ] Add reviewed image-to-3D and text-to-3D workflows
+- [ ] Add multi-view reconstruction with validation
+- [ ] Add texture creation and material workflows
+
+**Deliverables:**
+- Purpose-built plugin at `Scripts/Blender/blender-comfy-cloud/`
+- Shared facade integration using `ComfyExecutionClient`
+- Offline test suite
+- Stage 1 workflow validation
 
 ---
 
-## Plugin Architecture
+## Development Guidelines
 
-### Existing Plugin Structure
-**Path:** `Scripts/Blender/blender-comfy-cloud/`
-**Contains:**
-- `comfy_cloud_bridge.py` — Main plugin logic
-- `cloud_workflows.py` — Cloud workflow management
-- `tests/` — Unit and integration tests
+### Workspace Context
+- **AI_WORKSPACE**: Set in Blender's environment
+- **Exports**: `$AI_WORKSPACE/Exports/Blender/`
+- **Client**: `$AI_WORKSPACE/Scripts/Common/comfy-cloud-client/`
 
-### Blender Plugin Guidelines
-**Path:** `Documentation/Architecture/comfy-cloud-integration.md`
-**Contains:** Plugin architecture patterns, integration rules
+### Environment Variables
+- **AI_WORKSPACE**: Workspace root directory
+- **COMFY_CLOUD_API_KEY**: Required for Cloud backend only
+
+### Backend Selection
+- **Cloud**: `ComfyExecutionClient(backend="cloud", api_key=...)`
+- **Local**: `ComfyExecutionClient(backend="local")`
+- **No autodetection**: Explicit selection required
+- **No fallback**: Local failures remain local
+
+### Workflow Format
+- **API format only**: Object keyed by node ID
+- **Reject editor format**: Arrays with metadata
+- **Validate**: Node IDs, class types, inputs, links
+
+### Import Behavior
+- **New collection**: "AI Generated"
+- **Preserve scene**: No deletion of existing objects
+- **Restore selection**: Prior selection and active object
+- **GLB only**: `.glb` suffix required
 
 ---
 
 ## MCP Tools Available
 
 ### Scene Operations
-- `blender-mcp__blender_scene` — Scene inspection and manipulation
-- `blender-mcp__blender_object` — Object operations (create, modify, delete)
-- `blender-mcp__blender_material` — Material and shader operations
-- `blender-mcp__blender_animation` — Animation keyframe operations
-
-### Rendering Operations
-- `blender-mcp__blender_render` — Render operations
-- `blender-mcp__blender_export` — Export to various formats
+- `blender-design__get_scene_info` — Scene inspection
+- `blender-design__look` — Visual rendering
+- `blender-design__execute_blender_code` — Python API
 
 ### Critical Rules
 - **DO:** Preserve editable `.blend` project files
@@ -82,67 +99,61 @@ This file contains the essential context for developing the Blender Comfy Cloud 
 
 ---
 
-## Development Workflow
+## Testing
 
-### 1. Planning Phase
-- Review `Documentation/Workflows/blender-development-implementation-plan.md`
-- Identify target workflows from `Workflows/Comfy-Cloud/Blender/`
-- Check `Workflows/Comfy-Cloud/manifest.v1.json` for execution state
+### Offline Tests
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m compileall -q __init__.py comfy_cloud_bridge.py
+```
 
-### 2. Implementation Phase
-- Use compressed context templates from `Config/Common/context-compression.md`
-- Load full skill only for complex operations
-- Write tests in `Scripts/Blender/blender-comfy-cloud/tests/`
+### Test Coverage
+- Configuration validation
+- Workflow format validation
+- Source image handling
+- Companion file mapping
+- Worker lifecycle
+- Cancellation behavior
+- GLB validation
 
-### 3. Testing Phase
-- Run unit tests locally
-- Test with manual Cloud UI import first
+### Live Acceptance
+- Manual Cloud UI import first
 - Generate authorized test assets
-- Verify outputs visually (3D renders) and technically
-
-### 4. Documentation Phase
-- Record model, settings, input/output hashes
-- Document reviewer disposition
-- Update workflow manifest with execution state
+- Visual verification (3D renders)
+- Technical verification (scale, topology, UVs)
 
 ---
 
-## Quick Reference
+## Token Budget Guidelines
 
-### Token Budget Guidelines
-- **Minimal (<2K):** Simple file operations, format checking
-- **Standard (5-15K):** Plugin development, most tasks
-- **Deep (20-50K):** Complex integration, model evaluation
-
-### Cost Optimization
-- Ollama Cloud: Favor minimal/standard context
-- Comfy Cloud: Standard context; deep only for model evaluation
-
-### Document Authority
-1. Policies (mandatory)
-2. Procedures (approved)
-3. Architecture (current implementation)
-4. Plans (intended work)
-5. Proposals (candidate)
-6. Run records (evidence only)
-
-### What NOT to Load
-- GUI automation when MCP operations available
-- Multiple Blender skills simultaneously
-- Benchmark data unless testing models
-- Historical content as active guidance
+| Task Type | Tokens |
+|-----------|--------|
+| Simple file operations | <2K |
+| Plugin development | 5-15K |
+| Complex integration | 20-50K |
 
 ---
 
 ## Recent Changes
 
-### 2026-12-28
-- Updated context loading guidelines in Home.md
-- Added context-summary.md and context-compression.md
-- Updated persistent-instructions.md with web search policy
+### 2026-12-29
+- Implemented dual-backend foundation using `ComfyExecutionClient`
+- Added explicit Cloud/local backend selection
+- Added workflow validation (API format only)
+- Added GLB import into new collection
+- Added provenance text block tracking
+- Added offline unit tests
+- Added comprehensive README documentation
 
 ---
 
-## Notes
+## Next Steps
 
-This context template balances cost efficiency with development excellence. Use compressed context for familiar tasks, full skills for complex operations. Always verify results and preserve user documents. 3D operations should always be visually verified when possible.
+1. **Stage 1 Complete**: Foundation and validation implemented
+2. **Stage 2 Planning**: Depth extraction, object segmentation, environment creation
+3. **Stage 3 Planning**: Animation, video-to-3D, scene variations
+
+**Dependencies:**
+- Phase 2 shared facade complete
+- Per-workflow model, node, license, resource, and execution review
+- Real application-level acceptance in addition to offline tests

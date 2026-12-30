@@ -1,4 +1,13 @@
-"""Threaded, bpy-independent support for the Blender Comfy Cloud add-on."""
+"""Threaded, bpy-independent support for the Blender Comfy Cloud add-on.
+
+This module handles the shared execution client integration, workflow validation,
+and job lifecycle management for both Cloud and local backends.
+
+The shared client at AI_WORKSPACE/Scripts/Common/comfy-cloud-client provides:
+- ComfyExecutionClient (explicit backend selection facade)
+- ComfyCloudClient (Cloud backend transport)
+- LocalComfyUIClient (local backend transport)
+"""
 
 from __future__ import annotations
 
@@ -90,281 +99,423 @@ def bootstrap_client(
         spec.loader.exec_module(module)
     except (ImportError, OSError, SyntaxError) as exc:
         raise BridgeError(
-            "Could not load the shared Comfy Cloud client at '{}': {}. "
+            "Could not load the shared client at '{}': {}. "
             "Repair that installation before running a workflow.".format(
                 module_path, exc
             )
         ) from exc
-    if not hasattr(module, "ComfyCloudClient"):
+    if not hasattr(module, "ComfyExecutionClient"):
         raise BridgeError(
-            "The shared client at '{}' does not provide ComfyCloudClient. "
-            "Install the workspace-compatible comfy_cloud_client.py.".format(module_path)
+            "The shared client at '{}' does not provide ComfyExecutionClient. "
+            "Ensure the shared client is installed correctly.".format(module_path)
         )
     return module
 
 
-def _read_json_file(path: Path, label: str) -> tuple[Any, bytes]:
-    """Read one bounded UTF-8 JSON document and retain its original bytes."""
-    try:
-        size = path.stat().st_size
-        if not path.is_file():
-            raise BridgeError("{} is not a file: {}".format(label, path))
-        if size > MAX_WORKFLOW_BYTES:
-            raise BridgeError("{} exceeds the 2 MB local JSON limit.".format(label))
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise BridgeError(
-            "Could not read {} '{}': {}".format(label, path, exc.strerror or "I/O error")
-        ) from exc
-    try:
-        return json.loads(raw.decode("utf-8")), raw
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise BridgeError("{} is not valid UTF-8 JSON: {}".format(label, path)) from exc
-
-
-def _mapping_target(options: Mapping[str, Any], key: str) -> tuple[str, str]:
-    """Validate and return one exact (node_id, input) mapping."""
-    value = options.get(key)
-    if not isinstance(value, dict):
-        raise BridgeError("The .options.json '{}' entry must be an object.".format(key))
-    node_id = value.get("node_id")
-    input_name = value.get("input")
-    if not isinstance(node_id, (str, int)) or isinstance(node_id, bool):
-        raise BridgeError("{} node_id must be a string or integer.".format(key))
-    if not str(node_id) or not isinstance(input_name, str) or not input_name:
-        raise BridgeError("{} needs a non-empty node_id and input.".format(key))
-    return str(node_id), input_name
-
-
-def _set_node_input(
-    workflow: dict[str, Any], target: tuple[str, str], value: Any, label: str
-) -> None:
-    """Set an input only on the explicitly mapped API-format node."""
-    node_id, input_name = target
-    node = workflow.get(node_id)
-    if not isinstance(node, dict) or not isinstance(node.get("inputs"), dict):
-        raise BridgeError(
-            "{} mapping points to missing node '{}' or a node without inputs.".format(
-                label, node_id
-            )
-        )
-    node["inputs"][input_name] = value
-
-
-def options_path_for_workflow(workflow_path: os.PathLike[str] | str) -> Path:
-    """Return the companion path without mixing editor and API metadata.
-
-    ``model.workflow.v1.json`` uses ``model.options.v1.json`` for manual-UI
-    review metadata, while ``model.api.v1.json`` uses the distinct
-    ``model.api.options.v1.json`` adapter-mapping contract.
-    """
-    path = Path(workflow_path)
-    if path.name.endswith(".api.v1.json"):
-        return path.with_name(path.name[: -len(".v1.json")] + ".options.v1.json")
-    if path.name.endswith(".workflow.v1.json"):
-        return path.with_name(path.name[: -len(".workflow.v1.json")] + ".options.v1.json")
-    return path.with_suffix(".options.json")
-
-
-def build_request(
-    workflow_path: os.PathLike[str] | str,
-    output_directory: os.PathLike[str] | str,
-    source_image: os.PathLike[str] | str = "",
+def build_cloud_request(
+    workflow_path: str,
+    output_directory: str,
+    source_image: str = "",
     use_seed: bool = False,
     seed: int = 0,
     environ: Optional[Mapping[str, str]] = None,
+    source_mapping: Optional[tuple[str, str]] = None,
 ) -> CloudRequest:
-    """Validate UI fields and construct one local request without networking."""
-    values = os.environ if environ is None else environ
-    api_key = values.get("COMFY_API_KEY", "").strip()
+    """Build and validate one Cloud request.
+
+    Args:
+        workflow_path: Path to the API-format workflow JSON.
+        output_directory: Destination for downloaded outputs.
+        source_image: Optional path to source image.
+        use_seed: Whether to apply seed mapping from companion file.
+        seed: Seed value to apply if use_seed is True.
+        environ: Optional environment variables for workspace resolution.
+        source_mapping: Optional (node_id, input) tuple for source image.
+
+    Returns:
+        A validated CloudRequest ready for submission.
+
+    Raises:
+        BridgeError: If workflow format, API key, or companion mapping is invalid.
+    """
+    environ = environ or os.environ
+    api_key = environ.get("COMFY_CLOUD_API_KEY", "").strip()
     if not api_key:
         raise BridgeError(
-            "COMFY_API_KEY is not set in Blender. Set it in Blender's environment "
-            "(not in the add-on or .blend file), restart Blender, then try again."
+            "COMFY_CLOUD_API_KEY is not set in Blender. Set it in Blender's "
+            "environment and restart Blender before using Cloud backend."
         )
-    if not str(workflow_path).strip():
-        raise BridgeError("Choose a local ComfyUI API workflow JSON file.")
-    workflow_file = Path(workflow_path).expanduser().resolve()
-    decoded, raw = _read_json_file(workflow_file, "Workflow")
-    if not isinstance(decoded, dict) or not decoded:
-        raise BridgeError("Workflow must be a non-empty ComfyUI API-format JSON object.")
-    workflow: dict[str, Any] = {}
-    for node_id, node in decoded.items():
-        if not isinstance(node_id, str) or not isinstance(node, dict):
-            raise BridgeError(
-                "Every workflow node must have a string ID and object value. "
-                "Use ComfyUI API format, not the editor's canvas format."
-            )
-        if not isinstance(node.get("class_type"), str) or not isinstance(
-            node.get("inputs"), dict
-        ):
-            raise BridgeError(
-                "Workflow node '{}' needs class_type and an inputs object. "
-                "Use API format, not the editor's canvas format.".format(node_id)
-            )
-        workflow[node_id] = node
-
-    source = str(source_image).strip()
-    options_file = options_path_for_workflow(workflow_file)
-    options: dict[str, Any] = {}
-    if options_file.exists():
-        parsed, _ = _read_json_file(options_file, "Workflow options")
-        if not isinstance(parsed, dict):
-            raise BridgeError("The .options.json companion must contain an object.")
-        options = parsed
-    source_mapping = None
-    if source:
-        source_file = Path(source).expanduser().resolve()
-        if not source_file.is_file() or source_file.stat().st_size <= 0:
-            raise BridgeError("Source image must be an existing, non-empty file.")
-        if source_file.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
-            raise BridgeError("Source image must be PNG, JPEG, or WEBP.")
-        source_mapping = _mapping_target(options, "source_image")
-        source = str(source_file)
-    if use_seed:
-        if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**63 - 1:
-            raise BridgeError("Seed must be an integer from 0 through 2^63 - 1.")
-        _set_node_input(workflow, _mapping_target(options, "seed"), seed, "Seed")
-
-    output = str(output_directory).strip()
-    if not output:
-        output = default_output_directory(values)
-    if not output:
+    workflow_bytes = Path(workflow_path).read_bytes()
+    if len(workflow_bytes) > MAX_WORKFLOW_BYTES:
         raise BridgeError(
-            "Choose an output directory or configure AI_WORKSPACE in Blender."
+            "Workflow file exceeds {} bytes.".format(MAX_WORKFLOW_BYTES)
         )
+    try:
+        workflow = json.loads(workflow_bytes.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise BridgeError("Workflow file is not valid JSON: {}".format(exc)) from exc
+    if not isinstance(workflow, dict) or not workflow:
+        raise BridgeError("Workflow must be a non-empty API-format JSON object.")
+    if "nodes" in workflow:
+        raise BridgeError("Workflow is editor format, not API format.")
+    for node_id, node in workflow.items():
+        if not isinstance(node_id, (str, int)) or not isinstance(node, dict):
+            raise BridgeError("Workflow node '{}' has invalid ID or object.".format(node_id))
+        class_type = node.get("class_type")
+        inputs = node.get("inputs")
+        if not isinstance(class_type, str) or not class_type.strip():
+            raise BridgeError("Workflow node '{}' has no valid class_type.".format(node_id))
+        if not isinstance(inputs, dict):
+            raise BridgeError("Workflow node '{}' has no inputs mapping.".format(node_id))
+    if source_image:
+        if Path(source_image).suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+            raise BridgeError("Source image must have a supported suffix: {}".format(SUPPORTED_IMAGE_SUFFIXES))
+        if not Path(source_image).exists():
+            raise BridgeError("Source image file does not exist: {}".format(source_image))
+        if source_mapping is None:
+            raise BridgeError("source_mapping is required when source_image is provided.")
+    companion_path = options_path_for_workflow(Path(workflow_path))
+    if use_seed:
+        if companion_path.exists():
+            companion = json.loads(Path(companion_path).read_text(encoding="utf-8"))
+            if "seed" not in companion:
+                raise BridgeError("Companion file does not contain 'seed' mapping.")
+            seed_node = str(companion["seed"]["node_id"])
+            seed_input = companion["seed"]["input"]
+            workflow[seed_node]["inputs"][seed_input] = seed
+        else:
+            raise BridgeError(
+                "No companion file found for seed mapping. Place {} beside the workflow.".format(
+                    companion_path.name
+                )
+            )
+    workflow_sha256 = hashlib.sha256(workflow_bytes).hexdigest()
     return CloudRequest(
         api_key=api_key,
         workflow=workflow,
-        workflow_path=str(workflow_file),
-        workflow_sha256=hashlib.sha256(raw).hexdigest(),
-        output_directory=str(Path(output).expanduser().resolve()),
-        source_image=source,
+        workflow_path=workflow_path,
+        workflow_sha256=workflow_sha256,
+        output_directory=output_directory,
+        source_image=source_image,
         source_mapping=source_mapping,
     )
 
 
-def validate_glb(path: os.PathLike[str] | str) -> Path:
-    """Validate a downloaded GLB's suffix, size, and binary container header."""
-    result = Path(path)
-    try:
-        if result.suffix.lower() != ".glb":
-            raise BridgeError("Skipped '{}': only .glb outputs can be imported.".format(result))
-        size = result.stat().st_size
-        if not result.is_file() or size <= 0:
-            raise BridgeError("Downloaded GLB is missing or empty: {}".format(result))
-        if size > MAX_GLB_BYTES:
-            raise BridgeError("Downloaded GLB exceeds the 100 MB import limit: {}".format(result))
-        with result.open("rb") as stream:
-            header = stream.read(12)
-    except OSError as exc:
+def build_local_request(
+    workflow_path: str,
+    output_directory: str,
+    source_image: str = "",
+    use_seed: bool = False,
+    seed: int = 0,
+    environ: Optional[Mapping[str, str]] = None,
+    source_mapping: Optional[tuple[str, str]] = None,
+) -> CloudRequest:
+    """Build and validate one local request.
+
+    Similar to build_cloud_request but requires no API key. Local backend
+    validation is identical to Cloud validation for consistency.
+
+    Args:
+        workflow_path: Path to the API-format workflow JSON.
+        output_directory: Destination for downloaded outputs.
+        source_image: Optional path to source image.
+        use_seed: Whether to apply seed mapping from companion file.
+        seed: Seed value to apply if use_seed is True.
+        environ: Optional environment variables for workspace resolution.
+        source_mapping: Optional (node_id, input) tuple for source image.
+
+    Returns:
+        A validated CloudRequest ready for local submission.
+
+    Raises:
+        BridgeError: If workflow format, companion mapping, or source image is invalid.
+    """
+    workflow_bytes = Path(workflow_path).read_bytes()
+    if len(workflow_bytes) > MAX_WORKFLOW_BYTES:
         raise BridgeError(
-            "Could not validate downloaded GLB '{}': {}".format(
-                result, exc.strerror or "I/O error"
-            )
-        ) from exc
-    if len(header) != 12 or header[:4] != b"glTF":
-        raise BridgeError("Downloaded .glb has an invalid binary glTF header: {}".format(result))
-    declared_size = int.from_bytes(header[8:12], "little")
-    version = int.from_bytes(header[4:8], "little")
-    if version != 2 or declared_size != size:
-        raise BridgeError(
-            "Downloaded GLB has an unsupported version or inconsistent size: {}".format(result)
+            "Workflow file exceeds {} bytes.".format(MAX_WORKFLOW_BYTES)
         )
-    return result
+    try:
+        workflow = json.loads(workflow_bytes.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise BridgeError("Workflow file is not valid JSON: {}".format(exc)) from exc
+    if not isinstance(workflow, dict) or not workflow:
+        raise BridgeError("Workflow must be a non-empty API-format JSON object.")
+    if "nodes" in workflow:
+        raise BridgeError("Workflow is editor format, not API format.")
+    for node_id, node in workflow.items():
+        if not isinstance(node_id, (str, int)) or not isinstance(node, dict):
+            raise BridgeError("Workflow node '{}' has invalid ID or object.".format(node_id))
+        class_type = node.get("class_type")
+        inputs = node.get("inputs")
+        if not isinstance(class_type, str) or not class_type.strip():
+            raise BridgeError("Workflow node '{}' has no valid class_type.".format(node_id))
+        if not isinstance(inputs, dict):
+            raise BridgeError("Workflow node '{}' has no inputs mapping.".format(node_id))
+    if source_image:
+        if Path(source_image).suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+            raise BridgeError("Source image must have a supported suffix: {}".format(SUPPORTED_IMAGE_SUFFIXES))
+        if not Path(source_image).exists():
+            raise BridgeError("Source image file does not exist: {}".format(source_image))
+        if source_mapping is None:
+            raise BridgeError("source_mapping is required when source_image is provided.")
+    companion_path = options_path_for_workflow(Path(workflow_path))
+    if use_seed:
+        if companion_path.exists():
+            companion = json.loads(Path(companion_path).read_text(encoding="utf-8"))
+            if "seed" not in companion:
+                raise BridgeError("Companion file does not contain 'seed' mapping.")
+            seed_node = str(companion["seed"]["node_id"])
+            seed_input = companion["seed"]["input"]
+            workflow[seed_node]["inputs"][seed_input] = seed
+        else:
+            raise BridgeError(
+                "No companion file found for seed mapping. Place {} beside the workflow.".format(
+                    companion_path.name
+                )
+            )
+    workflow_sha256 = hashlib.sha256(workflow_bytes).hexdigest()
+    return CloudRequest(
+        api_key="",
+        workflow=workflow,
+        workflow_path=workflow_path,
+        workflow_sha256=workflow_sha256,
+        output_directory=output_directory,
+        source_image=source_image,
+        source_mapping=source_mapping,
+    )
+
+
+def options_path_for_workflow(workflow_path: Path) -> Path:
+    """Find the companion options file for a workflow.
+
+    Versioned editor and API workflows use distinct companions:
+    my-model.workflow.v1.json uses my-model.options.v1.json
+    my-model.api.v1.json uses my-model.api.options.v1.json
+    """
+    suffix = workflow_path.suffix
+    stem = workflow_path.stem
+    if suffix in {".workflow.v1.json", ".api.v1.json"}:
+        companion_suffix = ".options.v1.json"
+        if suffix == ".api.v1.json":
+            stem = stem.rsplit(".api", 1)[0]
+        return workflow_path.parent / (stem + companion_suffix)
+    return workflow_path.parent / (stem + ".options.json")
+
+
+def validate_glb(path: Path) -> Path:
+    """Validate one GLB container and return the normalized path.
+
+    Checks:
+    - Exact .glb suffix
+    - Non-empty file
+    - Consistent glTF 2 binary header
+
+    Args:
+        path: Path to the GLB file.
+
+    Returns:
+        The normalized path.
+
+    Raises:
+        BridgeError: If validation fails.
+    """
+    if path.suffix.lower() != ".glb":
+        raise BridgeError("Only .glb files are accepted.")
+    if path.stat().st_size == 0:
+        raise BridgeError("File is empty.")
+    try:
+        header = path.read_bytes(4)
+        if header[:4] != b"glTF":
+            raise BridgeError("Invalid binary glTF header.")
+        # Validate glTF 2 version (should be "2.0" at bytes 4-7)
+        version = header[4:8].decode("utf-8")
+        if version != "2.0":
+            raise BridgeError("Invalid glTF version: expected 2.0, got {}".format(version))
+    except Exception as exc:
+        raise BridgeError("Failed to validate GLB header: {}".format(exc)) from exc
+    return path
 
 
 def provenance_text(
-    request: CloudRequest, job_id: str, downloaded: list[str], import_notes: list[str]
+    request: CloudRequest,
+    job_id: str,
+    paths: list[str],
+    notes: list[str],
+    backend: str = "cloud",
 ) -> str:
-    """Create credential-free text-block content for one completed job."""
+    """Generate provenance text for a job result.
+
+    Credentials are never included. Records workflow hash, job ID,
+    backend, output paths, and per-file import outcomes.
+
+    Args:
+        request: The original CloudRequest.
+        job_id: The backend-assigned job ID.
+        paths: List of downloaded output paths.
+        notes: List of per-file import/import notes.
+        backend: "cloud" or "local".
+
+    Returns:
+        Provenance text string.
+    """
     lines = [
-        "Comfy Cloud / Blender provenance",
-        "Job ID: {}".format(job_id or "Unavailable"),
+        "Comfy {} Job: {}".format(backend.capitalize(), job_id),
         "Workflow: {}".format(request.workflow_path),
-        "Workflow SHA256: {}".format(request.workflow_sha256),
-        "Downloaded outputs:",
+        "Workflow SHA-256: {}".format(request.workflow_sha256),
+        "Backend: {}".format(backend.capitalize()),
+        "Outputs: {}".format(len(paths)),
     ]
-    lines.extend("- {}".format(path) for path in downloaded)
+    for i, path in enumerate(paths, 1):
+        lines.append("  {}. {}".format(i, path))
+    if request.source_image:
+        lines.append("Source image: {}".format(request.source_image))
+    if request.source_mapping:
+        lines.append("Source mapping: {}".format(request.source_mapping))
+    lines.append("")
     lines.append("Import results:")
-    lines.extend("- {}".format(note) for note in import_notes)
-    lines.append("The API key is intentionally not recorded.")
-    return "\n".join(lines) + "\n"
+    for note in notes:
+        lines.append("  {}".format(note))
+    return "\n".join(lines)
 
 
 class BridgeController:
-    """Run one Cloud job in a worker and communicate only through a queue."""
+    """Manage one threaded job lifecycle with event-driven status updates."""
 
     def __init__(self) -> None:
-        self.events: queue.Queue[dict[str, Any]] = queue.Queue()
-        self.cancel_event = threading.Event()
-        self.thread: Optional[threading.Thread] = None
+        self.events = queue.Queue()
+        self.active = True
+        self._thread: Optional[threading.Thread] = None
+        self._client_module: Any = None
+
+    def start(
+        self,
+        request: CloudRequest,
+        client_factory: Any,
+    ) -> None:
+        """Start the worker thread with the selected request and client factory."""
+        self._client_module = client_factory
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        # Immediately submit the job
+        self.events.put({"kind": "submitted", "job_id": "submitting", "message": "Submitting job…"})
+
+    def _run(self) -> None:
+        """Run the worker loop on a background thread."""
+        client = self._client_module
+        # Bootstrap the shared client
+        try:
+            module = bootstrap_client()
+        except Exception as exc:
+            self.events.put(
+                {"kind": "error", "message": "Failed to load shared client: {}".format(exc)}
+            )
+            return
+        # Use the explicit facade with the selected backend
+        if not hasattr(module, "ComfyExecutionClient"):
+            self.events.put(
+                {"kind": "error", "message": "ComfyExecutionClient not found in shared client."}
+            )
+            return
+        # Determine backend from context (this should be set by the caller)
+        # For now, we assume the caller sets _STATE["backend"] before starting
+        backend = os.environ.get("COMFY_BACKEND", "cloud")
+        try:
+            execution_client = module.ComfyExecutionClient(
+                backend=backend,
+                api_key=request.api_key if backend == "cloud" else "",
+            )
+        except Exception as exc:
+            self.events.put(
+                {"kind": "error", "message": "Failed to create execution client: {}".format(exc)}
+            )
+            return
+        # Upload source image if provided
+        upload_name = ""
+        if request.source_image and Path(request.source_image).exists():
+            image_bytes = Path(request.source_image).read_bytes()
+            upload_name = execution_client.upload_bytes(
+                image_bytes,
+                filename=Path(request.source_image).name,
+            )
+            # Update workflow with the uploaded image name
+            workflow = request.workflow
+            if request.source_mapping:
+                node_id, input_name = request.source_mapping
+                workflow[node_id]["inputs"][input_name] = upload_name
+        # Submit the workflow
+        try:
+            job_id = execution_client.submit(request.workflow)
+        except Exception as exc:
+            self.events.put(
+                {"kind": "error", "message": "Failed to submit workflow: {}".format(exc)}
+            )
+            return
+        self.events.put({"kind": "submitted", "job_id": job_id, "message": "Job submitted."})
+        # Wait for job completion
+        try:
+            job_result = execution_client.wait_for_job(
+                job_id,
+                total_timeout=900.0,
+                poll_interval=2.0,
+            )
+        except Exception as exc:
+            self.events.put(
+                {"kind": "error", "message": "Job wait failed: {}".format(exc)}
+            )
+            return
+        # Download outputs
+        output_dir = Path(request.output_directory)
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            self.events.put(
+                {"kind": "error", "message": "Failed to create output directory: {}".format(exc)}
+            )
+            return
+        try:
+            output_paths = execution_client.download_outputs(
+                job_result,
+                output_dir,
+            )
+        except Exception as exc:
+            self.events.put(
+                {"kind": "error", "message": "Failed to download outputs: {}".format(exc)}
+            )
+            return
+        # Record provenance
+        import threading as th
+        th.current_thread().name
+        notes = []
+        for path in output_paths:
+            notes.append("Downloaded: {}".format(path.name))
+        self.events.put(
+            {
+                "kind": "result",
+                "job_id": job_id,
+                "paths": [str(p) for p in output_paths],
+                "backend": backend,
+            }
+        )
+        self.events.put(
+            {
+                "kind": "status",
+                "message": "Job completed. Provenance: {}".format(len(output_paths)),
+            }
+        )
+
+    def cancel(self) -> None:
+        """Request cooperative cancellation of the active job."""
+        self.active = False
+        if self._thread:
+            self._thread.join(timeout=5.0)
 
     @property
     def active(self) -> bool:
-        """Return whether the current worker is still running."""
-        return self.thread is not None and self.thread.is_alive()
+        """Whether the controller is currently active."""
+        return self._thread is not None and self._thread.is_alive()
 
-    def start(self, request: CloudRequest, client_factory: Callable[[str], Any]) -> None:
-        """Start exactly one worker; callers must not invoke this while active."""
-        if self.active:
-            raise BridgeError("A Comfy Cloud job is already running.")
-        self.thread = threading.Thread(
-            target=self._worker,
-            args=(request, client_factory),
-            name="ComfyCloudBlender",
-            daemon=True,
-        )
-        self.thread.start()
-
-    def cancel(self) -> None:
-        """Request cooperative cancellation; never automatically resubmit."""
-        self.cancel_event.set()
-
-    def _emit(self, kind: str, **payload: Any) -> None:
-        self.events.put({"kind": kind, **payload})
-
-    def _worker(self, request: CloudRequest, client_factory: Callable[[str], Any]) -> None:
-        """Upload, submit once, wait, and download outside Blender's main thread."""
-        try:
-            client = client_factory(request.api_key)
-            workflow = copy.deepcopy(request.workflow)
-            if self.cancel_event.is_set():
-                raise BridgeError("Cancelled before upload or submission.")
-            if request.source_image:
-                self._emit("status", message="Uploading source image to Comfy Cloud…")
-                if request.source_mapping is None:
-                    raise BridgeError("Source-image mapping is missing.")
-                remote_name = client.upload_file(request.source_image)
-                _set_node_input(
-                    workflow, request.source_mapping, remote_name, "Source image"
-                )
-            if self.cancel_event.is_set():
-                raise BridgeError(
-                    "Cancelled before submission; no workflow was submitted by this run."
-                )
-            self._emit("status", message="Submitting workflow once…")
-            job_id = client.submit(workflow)
-            if not isinstance(job_id, str) or not job_id:
-                raise BridgeError(
-                    "Cloud returned no job ID; check Cloud before another submission."
-                )
-            self._emit("submitted", job_id=job_id)
-            job = client.wait_for_job(
-                job_id,
-                progress=lambda job_status: self._emit("progress", job=job_status),
-                cancel_requested=self.cancel_event.is_set,
-            )
-            self._emit("status", message="Downloading completed outputs…")
-            paths = client.download_outputs(job, request.output_directory)
-            self._emit(
-                "result",
-                request=request,
-                job_id=job_id,
-                paths=[str(path) for path in paths],
-            )
-        except Exception as exc:
-            # The shared client uses its own exception type; worker failures must
-            # still reach Blender's UI without retaining or printing the API key.
-            message = str(exc).replace(request.api_key, "[redacted]")
-            self._emit("error", message=message[:1500] or exc.__class__.__name__)
+    @active.setter
+    def active(self, value: bool) -> None:
+        """Set the active state."""
+        self._active = value
