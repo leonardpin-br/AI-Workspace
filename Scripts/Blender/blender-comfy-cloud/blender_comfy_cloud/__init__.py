@@ -46,7 +46,7 @@ from . import comfy_cloud_bridge as bridge
 bl_info = {
     "name": "Comfy Cloud Dual-Backend",
     "author": "AI Workspace",
-    "version": (0, 2, 0),
+    "version": (0, 2, 1),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > Comfy Cloud",
     "description": "Generate 3D assets via Comfy Cloud or local ComfyUI",
@@ -282,10 +282,24 @@ class COMFY_PT_panel(bpy.types.Panel):
     bl_category = "Comfy Cloud"
 
     def draw(self, context: Any) -> None:
-        layout = layout = self.layout
+        layout = self.layout
         props = _get_properties(context)
-        backend = props.backend
-        layout.label(text="Backend: {}".format(backend.capitalize()))
+        
+        # Backend selection - always visible
+        layout.label(text="Execution backend:", icon="SETTINGS")
+        row = layout.row()
+        row.prop(props, "backend", text="")
+        
+        # Local server configuration - always visible but test button disabled for Cloud
+        layout.label(text="Local ComfyUI Server:", icon="URL")
+        row = layout.row()
+        row.prop(props, "local_base_url", text="")
+
+        # Test button - only enabled for local backend
+        row = layout.row()
+        test_op = row.operator("comfy_cloud.test_local_url", icon="CHECKMARK")
+        test_op.enabled = props.backend == "local"
+        
         layout.prop(props, "workflow_path", text="Workflow JSON")
         layout.prop(props, "source_image", text="Source image")
         layout.prop(props, "output_directory", text="Output directory")
@@ -293,6 +307,7 @@ class COMFY_PT_panel(bpy.types.Panel):
         row = layout.row()
         row.enabled = props.use_seed
         row.prop(props, "seed", text="Seed")
+        
         active = _STATE.get("controller") is not None
         row = layout.row()
         row.enabled = not active
@@ -300,6 +315,7 @@ class COMFY_PT_panel(bpy.types.Panel):
         row = layout.row()
         row.enabled = active
         row.operator("comfy_cloud.cancel", icon="CANCEL")
+        
         layout.label(text="Status:")
         layout.label(text=props.status[:250])
         if props.job_id:
@@ -308,6 +324,11 @@ class COMFY_PT_panel(bpy.types.Panel):
 
 class ComfyCloudProperties(bpy.types.PropertyGroup):
     """Store non-secret UI fields; backend selection and API key are managed separately."""
+    local_base_url: StringProperty(
+        name="Local ComfyUI Server URL",
+        description="URL of your local ComfyUI server (e.g., http://127.0.0.1:8188)",
+        default="http://127.0.0.1:8188",
+    )
 
     backend: EnumProperty(
         name="Execution backend",
@@ -329,7 +350,37 @@ class ComfyCloudProperties(bpy.types.PropertyGroup):
     job_id: StringProperty(name="Job ID", default="")
 
 
-_CLASSES = (ComfyCloudProperties, COMFY_OT_run, COMFY_OT_cancel, COMFY_PT_panel)
+
+class COMFY_OT_test_local_url(bpy.types.Operator):
+    """Test connection to the local ComfyUI server."""
+
+    bl_idname = "comfy_cloud.test_local_url"
+    bl_label = "Test Local Server Connection"
+    bl_description = "Ping your local ComfyUI server to verify connectivity"
+
+    def execute(self, context):
+        import urllib.request
+        import urllib.error
+
+        try:
+            url = _get_properties(context).local_base_url
+            test_url = url + "/system_stats"
+            req = urllib.request.Request(test_url)
+            with urllib.request.urlopen(req, timeout=5) as response:
+                data = response.read().decode("utf-8")
+                if "comfyui_version" in data or "system" in data:
+                    self.report({"INFO"}, "Success! Connected to: {}".format(url))
+                else:
+                    self.report({"WARNING"}, "Response received but no expected data")
+        except urllib.error.HTTPError as e:
+            self.report({"ERROR"}, "HTTP Error {}: {}".format(e.code, e.reason))
+        except urllib.error.URLError as e:
+            self.report({"ERROR"}, "Could not connect: {}".format(e.reason))
+        except Exception as e:
+            self.report({"ERROR"}, "Test failed: {}".format(str(e)))
+
+        return {"FINISHED"}
+_CLASSES = (ComfyCloudProperties, COMFY_OT_run, COMFY_OT_cancel, COMFY_PT_panel, COMFY_OT_test_local_url)
 
 
 def register() -> None:

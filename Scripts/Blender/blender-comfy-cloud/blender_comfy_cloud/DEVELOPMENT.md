@@ -1,9 +1,9 @@
 # Blender Comfy Cloud Dual-Backend Plugin - Development Status
 
 **Document Type:** Plan/Status
-**Status:** Active Development
+**Status:** Backend Selection Fix Complete
 **Created:** 2026-12-29
-**Last Updated:** 2026-12-29
+**Last Updated:** 2027-01-01
 **Author:** Workspace Developer
 
 ---
@@ -12,9 +12,19 @@
 
 Stage 1 of the Blender dual-backend plugin implementation has been completed. This document summarizes progress, current state, and next steps.
 
+**Current Version:** 0.2.1 (Backend Selection Fix)
+
 **Change Log:**
+- 2027-01-01: **Fixed backend selection UI issue (v0.2.1)** - UI elements now always visible regardless of backend selection. Local server section is always visible; only test button is disabled for Cloud backend.
 - 2026-12-30: Fixed `seed` IntProperty max value from `2**63-1` to `2**31-1` to resolve registration error
 - 2026-12-30: Updated environment variable from `COMFY_API_KEY` to `COMFY_CLOUD_API_KEY` for GNOME Keyring integration consistency with GIMP and Inkscape plugins
+
+**What's Fixed (v0.2.1):**
+- Backend dropdown now functional with `row.prop()` instead of static label
+- Local ComfyUI Server section always visible (previously hidden when Cloud selected)
+- Test button conditionally enabled/disabled based on backend selection
+- All UI elements accessible regardless of backend choice
+- See [`Documentation/FIXES/backend-selection-fix.md`](./Documentation/FIXES/backend-selection-fix.md) for details
 
 ## Completed Work (2026-12-29)
 
