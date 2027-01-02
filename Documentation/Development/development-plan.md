@@ -65,7 +65,7 @@ current architecture reference.
 - ✅ `Home.md` — Updated with task-based filtering, "Do Not Load" rules
 - ✅ `Config/Common/context-summary.md` — Quick reference for all documents
 - ✅ `Config/Common/context-compression.md` — "Just enough" context templates
-- ✅ Application-specific `CONTEXT.md` files were added for GIMP, Inkscape, and Blender; the former Blender file has since been superseded by the consolidated README and central documentation described in section 5.1
+- ✅ Application-specific `CONTEXT.md` files were added for GIMP, Inkscape, and Blender; the GIMP and Blender files have since been superseded by their consolidated project README files and central documentation described in section 5.1
 - ✅ `Config/Agents/Goose/persistent-instructions.md` — Updated with skill loading rules
 
 **Benefits:**
@@ -472,10 +472,9 @@ Reports Outcomes
    - Simple inspection template
 
 4. **Application-specific CONTEXT.md files where retained**:
-   - `Scripts/GIMP/gimp-comfy-cloud/CONTEXT.md`
    - `Scripts/Inkscape/inkscape-comfy-cloud/CONTEXT.md`
 
-   Blender guidance is consolidated in the project and package README files and the central architecture, development, testing, status, and changelog documents.
+   GIMP guidance is consolidated in its project README, the plugin architecture, and the scoped development and validation documents. Blender guidance is consolidated in the project and package README files and the central architecture, development, testing, status, and changelog documents.
 
 5. **`Config/Agents/Goose/persistent-instructions.md`** — Updated rules
    - Skill loading clarification
@@ -536,7 +535,9 @@ AI-Workspace/
 │       └── History/                         ← Dated decisions and completion records
 ├── Scripts/
 │   ├── GIMP/gimp-comfy-cloud/
-│   │   └── CONTEXT.md                       ← NEW
+│   │   ├── README.md                        ← Project, installation, and validation index
+│   │   ├── package_comfy_cloud.py           ← Maintainer-only fixed-manifest packager
+│   │   └── start_gimp_comfy.sh              ← Optional GNOME Keyring launcher
 │   ├── Inkscape/inkscape-comfy-cloud/
 │   │   └── CONTEXT.md                       ← NEW
 │   ├── Blender/blender-comfy-cloud/
@@ -554,7 +555,7 @@ AI-Workspace/
 | `Home.md` | Task navigation, document filtering | All agents |
 | `Config/Common/context-summary.md` | Quick reference for all documents | All agents |
 | `Config/Common/context-compression.md` | "Just enough" context templates | Plugin developers |
-| `Scripts/*/CONTEXT.md` | Application-specific context where retained; Blender uses its README indexes and central documentation | Plugin developers |
+| `Scripts/*/CONTEXT.md` | Application-specific context where retained; GIMP and Blender use their project README files and central documentation | Plugin developers |
 | `Documentation/Development/development-plan.md` | Development roadmap and implementation priorities | All developers |
 | `Documentation/Development/History/gimp-client-migration-2026-12-29.md` | GIMP migration plan | Developers |
 | `Documentation/Development/local-comfyui-integration.md` | Local server integration | Developers |

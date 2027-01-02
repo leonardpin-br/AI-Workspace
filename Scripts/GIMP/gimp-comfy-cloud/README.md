@@ -19,8 +19,8 @@ synchronized after source changes.
   with required nodes/models already installed. No Cloud API key is needed.
 
 The plugin never persists the Cloud key. In the configured AI-Workspace Linux
-setup, `Scripts/GIMP/start_gimp_comfy.sh` retrieves it from GNOME Keyring and
-exports it only to GIMP's launch environment. Do not place keys in workflow JSON,
+setup, `Scripts/GIMP/gimp-comfy-cloud/start_gimp_comfy.sh` retrieves it from
+GNOME Keyring and exports it only to GIMP's launch environment. Do not place keys in workflow JSON,
 source, shell history, `.desktop` files, or provenance.
 
 ## Installation
@@ -32,7 +32,7 @@ Copy the complete `gimp-comfy-cloud` directory into a GIMP 3 plug-ins folder
 Maintainers can create a non-overwriting ZIP with:
 
 ```bash
-python3 "$AI_WORKSPACE/Scripts/GIMP/package_comfy_cloud.py" \
+python3 "$AI_WORKSPACE/Scripts/GIMP/gimp-comfy-cloud/package_comfy_cloud.py" \
   --output "$AI_WORKSPACE/Exports/GIMP/gimp-comfy-cloud-dual-backend.v1.zip"
 ```
 
@@ -40,7 +40,8 @@ The production packager includes `comfy_execution_client.py` and
 `comfy_local_client.py`, plus `comfy_cloud_shared.py` copied from the canonical
 Cloud client. It also includes the adapter, catalogs, graphs, history/native
 result modules, and this README. It excludes tests, caches, credentials, account
-data, and generated images. Use a new output path; existing ZIPs are not replaced.
+data, generated images, and the maintainer-only packager and launcher. Use a new
+output path; existing ZIPs are not replaced.
 
 ## Select a backend and workflow
 
@@ -170,6 +171,17 @@ resolves custom nodes, uploads files to Cloud, or submits a job.
 - A timeout or closed dialog does not prove execution stopped. Local has no safe
   job-scoped cancellation and never calls `/interrupt`.
 - Never place credentials in generated provenance or history.
+
+## Maintainer documentation
+
+Use this README for installation, operation, and the current verification
+summary. Keep implementation changes aligned with the
+[plugin architecture](../../../Documentation/Architecture/gimp-comfy-cloud-plugin.md)
+and [shared integration architecture](../../../Documentation/Architecture/comfy-cloud-integration.md).
+Application milestones and acceptance gates belong in the
+[GIMP development plan](../../../Documentation/Workflows/gimp-development-plan.md);
+completed migrations and dated evidence remain in the linked historical records
+rather than being copied into this guide.
 
 ## Verification status
 

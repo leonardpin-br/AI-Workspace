@@ -1,7 +1,7 @@
 # GIMP Comfy Cloud / ComfyUI Local plugin architecture
 
 **Status:** dual-backend execution and dialog implemented; offline/package and local SDXL Turbo adapter validation passed; real GTK interaction pending
-**Reviewed:** 2026-12-29
+**Reviewed:** 2027-01-02
 
 ## 1. Purpose and scope
 
@@ -37,11 +37,13 @@ use their package-local equivalents and require no source-tree imports or
 `AI_WORKSPACE` for runtime client loading. Catalog discovery still uses the
 GIMP process's optional `AI_WORKSPACE`.
 
-The production packager's `PLUGIN_FILES` explicitly includes
-`comfy_execution_client.py` and `comfy_local_client.py`; `SHARED_SOURCE` adds the
-canonical Cloud client as `comfy_cloud_shared.py`. Package tests verify members,
-safe paths, source identity, executable mode, non-overwriting creation, and
-isolated import without source-tree fallback.
+The maintainer-only packager is
+`Scripts/GIMP/gimp-comfy-cloud/package_comfy_cloud.py`. Its `PLUGIN_FILES`
+explicitly includes `comfy_execution_client.py` and `comfy_local_client.py`;
+`SHARED_SOURCE` adds the canonical Cloud client as `comfy_cloud_shared.py`.
+Package tests verify members, safe paths, source identity, non-overwriting
+creation, and isolated import without source-tree fallback. The packager also
+preserves source executable modes and uses fixed member timestamps.
 
 ## 3. Execution facade contract
 
