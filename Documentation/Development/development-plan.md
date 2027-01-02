@@ -65,7 +65,7 @@ current architecture reference.
 - ✅ `Home.md` — Updated with task-based filtering, "Do Not Load" rules
 - ✅ `Config/Common/context-summary.md` — Quick reference for all documents
 - ✅ `Config/Common/context-compression.md` — "Just enough" context templates
-- ✅ Application-specific `CONTEXT.md` files were added for GIMP, Inkscape, and Blender; the GIMP and Blender files have since been superseded by their consolidated project README files and central documentation described in section 5.1
+- ✅ Application-specific `CONTEXT.md` files were added for GIMP, Inkscape, and Blender; all three have since been superseded by their consolidated project README files and central documentation described in section 5.1
 - ✅ `Config/Agents/Goose/persistent-instructions.md` — Updated with skill loading rules
 
 **Benefits:**
@@ -471,10 +471,9 @@ Reports Outcomes
    - Visual design template
    - Simple inspection template
 
-4. **Application-specific CONTEXT.md files where retained**:
-   - `Scripts/Inkscape/inkscape-comfy-cloud/CONTEXT.md`
+4. **Application-specific guidance** — Consolidated in each application's project README and scoped central documentation; no application-specific `CONTEXT.md` files remain.
 
-   GIMP guidance is consolidated in its project README, the plugin architecture, and the scoped development and validation documents. Blender guidance is consolidated in the project and package README files and the central architecture, development, testing, status, and changelog documents.
+   GIMP uses its project README, plugin architecture, and scoped development and validation documents. Inkscape uses its project README, the shared execution architecture, and its development and evidence record. Blender uses its project and package README files and the central architecture, development, testing, status, and changelog documents.
 
 5. **`Config/Agents/Goose/persistent-instructions.md`** — Updated rules
    - Skill loading clarification

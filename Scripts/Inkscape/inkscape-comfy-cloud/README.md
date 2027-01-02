@@ -190,6 +190,21 @@ The no-generation review is recorded in `$AI_WORKSPACE/Documentation/Workflows/i
 
 The reviewed plugin core is **complete for its MVP scope**: the single-document persistence check passed with exactly one Inkscape window and the intended Nano working copy active. Top `textPath20` changed from `FAKE` to `TEST` with `saved:true`; independent disk inspection confirmed the edit and unchanged other labels, and rasterization verified the visible change. Explicit restoration also returned `saved:true`, with all three labels restored on disk. Native `document-revert` reloaded the saved document, and its identity, restored text, and pixel-identical render were verified. The final working copy has SHA-256 `ca80544f846dc2f73bfbdeaee08988a5a7999d90acf3077ae96ca67fc0675d96`; its baseline/restored/reloaded render has SHA-256 `4dc587bd826678f8e559d60c9ca321d02359312411e8276628201582cf8beafc`. Production readiness is still not claimed: P2 target-wide-style compatibility and P3 controlled comparison remain separate. No Cloud generation was submitted.
 
+## Development and maintenance
+
+Before reviewing or changing the extension, load `professional-code` and `inkscape-design`, then read this README and the [Comfy execution integration architecture](../../../Documentation/Architecture/comfy-cloud-integration.md). Inkscape currently supports Cloud execution only; the shared facade's local-backend support does not add a local Inkscape mode. Keep generation separate from native-document editing, and preserve explicit paid-run approval and provenance requirements.
+
+The extension directory contains its complete implementation and test suite:
+
+- `inkscape-comfy-cloud.inx` declares the Inkex effect; `inkscape-comfy-cloud.py` implements its options, validation, and Cloud execution.
+- `cloud_workflows.py` adapts reviewed workflows and validates exact companion mappings; `workflow_browser.py` implements workflow selection and saved-Cloud Refresh.
+- `native_handoff.py` prepares and verifies explicit native-document handoffs; `svg_benchmark.py` produces offline benchmark records. Neither helper is loaded by the INX effect.
+- `recraft-v4-1-text-to-vector.api.options.v1.json` defines the Recraft submission overrides; `tests/` contains offline tests and reviewed fixtures.
+
+Keep reusable Inkscape graphs under `$AI_WORKSPACE/Workflows/Comfy-Cloud/Inkscape/`, with editor/save snapshots separate from API-submission graphs. Use `$AI_WORKSPACE/Workflows/Comfy-Cloud/manifest.v1.json` for catalog state rather than treating a saved editor document as an executable API graph. The shared client remains in `$AI_WORKSPACE/Scripts/Common/comfy-cloud-client/` as a deliberate workspace dependency.
+
+The [Inkscape development and evidence record](../../../Documentation/Workflows/inkscape-development-plan.md) retains implementation history, acceptance evidence, and remaining work; do not duplicate its run chronology here. The parent-level `start_inkscape.sh` and `Start-InkscapeMCP.ps1` scripts are application/MCP launchers, not extension package files.
+
 ## Tests and syntax check
 
 No test contacts Comfy Cloud. The client is mocked and the Recraft graph/mappings are checked locally.
