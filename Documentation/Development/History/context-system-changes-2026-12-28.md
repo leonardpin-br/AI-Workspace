@@ -1,3 +1,5 @@
+> **Historical snapshot.** This records changes made on 2026-12-28. Its next steps and estimates are not current guidance; use the [development roadmap](../development-plan.md).
+
 # Context System Improvements — Summary
 
 **Date:** 2026-12-28
@@ -179,7 +181,7 @@ Layer 3: MCP Tools (Optional, if agent platform present)
 
 ## Development Documentation Created
 
-### 1. Documentation/Development/README.md
+### 1. Documentation/Development/development-plan.md
 
 **Purpose:** Development roadmap overview
 
@@ -205,7 +207,7 @@ Layer 3: MCP Tools (Optional, if agent platform present)
 - Risks and mitigations
 - Next steps
 
-### 3. Documentation/Development/gimp-client-migration.md
+### 3. Documentation/Development/History/gimp-client-migration-2026-12-29.md
 
 **Purpose:** GIMP client migration plan
 
@@ -231,7 +233,7 @@ Layer 3: MCP Tools (Optional, if agent platform present)
 - Testing strategy
 - Timeline estimate
 
-### 5. Documentation/Development/goose-local-comfyui-mcp.md
+### 5. Documentation/Development/History/goose-local-comfyui-options-2026-12-28.md
 
 **Purpose:** Goose Desktop local ComfyUI access decision
 
@@ -368,9 +370,9 @@ All questions are answered in the documentation:
 - `Home.md` — Task-based filtering
 - `Config/Common/context-summary.md` — Quick reference
 - `Config/Common/context-compression.md` — Context templates
-- `Documentation/Development/README.md` — Development overview
+- `Documentation/Development/development-plan.md` — Development overview
 - `Documentation/Development/development-plan.md` — Comprehensive plan
-- `Documentation/Development/goose-local-comfyui-mcp.md` — MCP decision
+- `Documentation/Development/History/goose-local-comfyui-options-2026-12-28.md` — MCP decision
 
 **Key takeaway:** You now have a robust, cost-effective context system that supports plugin development, multiple agent platforms, and clear documentation of all your development plans.
 

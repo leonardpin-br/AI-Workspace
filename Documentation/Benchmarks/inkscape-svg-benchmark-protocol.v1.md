@@ -50,7 +50,7 @@ Use at least these ten briefs for text-to-SVG comparison, with exact text stored
 Repeat stochastic runs under an explicitly approved batch plan. Include failures in economics and operational-fit results. Do not replace failed runs with only successful samples.
 
 **Economics unit:** use credits for owned-attempt charges and cost per accepted result. Follow
-`Documentation/Guidelines/comfy-cloud-model-selection.md` → **Benchmark economics and credit
+`Documentation/Guidelines/model-selection-and-evaluation.md` → **Benchmark economics and credit
 conversion**. Sum linked API and GPU charges, retain failed/cancelled/retried attempts, and keep
 missing charges unknown. Optional USD comparisons use the dated 211 credits/USD UI-derived
 estimate, never an invoice-exact per-job claim; invoice-backed aggregate usage remains separate.
@@ -61,7 +61,7 @@ estimate, never an invoice-exact per-job claim; invoice-backed aggregate usage r
 
 Separate rendered review must measure transparency/alpha, visible bounds, clipping, visual hierarchy, geometry, typography, and brief compliance. Inspect practical editability in Inkscape, including semantic groups/layers and actual text behavior. Layered-SVG vendor claims require direct verification.
 
-Use the common 1–5 rubric in `Documentation/Guidelines/comfy-cloud-model-selection.md`. Blind randomized review where practical; retain reviewer identities/disagreement in the evaluation record, not in anonymized presentation IDs. Report median and worst-case scores, failure counts, latency, cost per accepted result, and missing evidence.
+Use the common 1–5 rubric in `Documentation/Guidelines/model-selection-and-evaluation.md`. Blind randomized review where practical; retain reviewer identities/disagreement in the evaluation record, not in anonymized presentation IDs. Report median and worst-case scores, failure counts, latency, cost per accepted result, and missing evidence.
 
 Hard gates include no embedded raster masquerading as vector, no unapproved source overwrite, no unresolved required resources, no unacceptable confidential-data exposure, and no missing required 3D textures in applicable cross-application work. A hard-gate failure cannot be averaged away by aesthetic scores.
 

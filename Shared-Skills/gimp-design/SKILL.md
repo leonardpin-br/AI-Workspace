@@ -724,7 +724,7 @@ For work involving the workspace GIMP plugin, first read:
 - `Scripts/GIMP/gimp-comfy-cloud/README.md`.
 - `Documentation/Architecture/gimp-comfy-cloud-plugin.md`.
 - `Documentation/Architecture/comfy-cloud-integration.md` for shared infrastructure or cross-application integration.
-- `Documentation/Guidelines/comfy-cloud-model-selection.md` when selecting or benchmarking models.
+- `Documentation/Guidelines/model-selection-and-evaluation.md` when selecting or benchmarking models.
 
 Reusable local workflows belong under `Workflows/Comfy-Cloud/GIMP/` or `Workflows/Comfy-Cloud/Shared/`, with validated manifests and versioned filenames. Editor/save JSON is for manual Cloud UI import; API JSON is for plugin submission. Do not submit one format as the other.
 

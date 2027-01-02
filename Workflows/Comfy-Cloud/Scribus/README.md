@@ -6,4 +6,4 @@ Its sibling `nano-banana-3-text-to-image.api.options.v1.json` uses the Scribus S
 
 No Cloud run is authorized or implied. Scribus consumes reviewed assets rather than directly executing generated layout or scripts. Every image needs editorial, effective-DPI, crop, color, font, and preflight review before publication.
 
-See the [Scribus plan](../../../Documentation/Workflows/scribus-development-implementation-plan.md) and [shared policy](../Shared/README.md).
+See the [Scribus plan](../../../Documentation/Workflows/scribus-development-plan.md) and [shared policy](../Shared/README.md).

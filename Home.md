@@ -28,7 +28,7 @@ All paths are workspace-relative. Resolve them through `AI_WORKSPACE`; do not in
 3. [Implementation reading order](Documentation/Workflows/README.md).
 4. [Comfy Cloud workflow library](Workflows/Comfy-Cloud/README.md) and [ComfyUI Local library](Workflows/ComfyUI-Local/README.md) — separate execution backends; stored JSON alone does not establish compatibility.
 5. [Cloud workflow manifest](Workflows/Comfy-Cloud/manifest.v1.json) — authoritative per-item Cloud execution state; a stored graph alone is not evidence of generation.
-6. [Model-selection guideline](Documentation/Guidelines/comfy-cloud-model-selection.md) and [benchmark protocols](Documentation/Benchmarks/) when evaluation is required.
+6. [Model-selection guideline](Documentation/Guidelines/model-selection-and-evaluation.md) and [benchmark protocols](Documentation/Benchmarks/) when evaluation is required.
 
 ### Agent-platform integration
 

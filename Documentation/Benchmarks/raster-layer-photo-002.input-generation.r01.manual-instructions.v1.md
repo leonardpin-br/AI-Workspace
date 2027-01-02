@@ -1,3 +1,5 @@
+> **Historical instructions.** These steps record a specific proposed/manual attempt and do not authorize a new run. Confirm the outcome in the linked validation or ingestion evidence before further work.
+
 # Manual instructions — raster-layer-photo-002 / input r01
 
 **User-run proposal:** the user will perform the manual run. This document authorizes no agent submission. No current charge estimate was obtained; missing is not zero. Check current Cloud exposure before running.

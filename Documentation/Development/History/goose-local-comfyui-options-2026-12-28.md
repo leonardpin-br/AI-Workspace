@@ -1,3 +1,5 @@
+> **Superseded proposal.** The roadmap selected the existing Comfy MCP Local integration. Do not use the sample APIs or configuration in this document as current setup instructions. See [agent configuration](../../../Config/Agents/README.md) and the [shared roadmap](../../Workflows/shared-roadmap.md).
+
 # Goose Desktop Local ComfyUI Access: MCP vs Plugin
 
 **Document Type:** Plan

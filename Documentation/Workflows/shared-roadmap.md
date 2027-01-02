@@ -14,11 +14,11 @@
 
 ## Coordinated implementation workstreams
 
-The [cross-project development roadmap](../Development/README.md) adds three enabling workstreams without changing the M0–M6 evidence gates above:
+The [cross-project development roadmap](../Development/development-plan.md) adds three enabling workstreams without changing the M0–M6 evidence gates above:
 
-1. **Client consolidation:** analyze the existing GIMP and shared Cloud clients before introducing a compatibility wrapper. Preserve each plugin's supported behavior and tests; migration is not complete merely because a wrapper file exists. See [GIMP client migration](../Development/gimp-client-migration.md).
+1. **Client consolidation:** analyze the existing GIMP and shared Cloud clients before introducing a compatibility wrapper. Preserve each plugin's supported behavior and tests; migration is not complete merely because a wrapper file exists. See [GIMP client migration](../Development/History/gimp-client-migration-2026-12-29.md).
 2. **Local ComfyUI support:** design and test Cloud/local transport as separate backend contracts. Do not assume identical workflow conversion, upload, job, history, output, authentication, or error behavior. Cloud remains the supported execution path until local integration is implemented and validated. See [local client integration](../Development/local-comfyui-integration.md).
-3. **Agent access and local evaluation:** keep the hosted Cloud MCP and local ComfyUI MCP as separately named connections when both are configured; the current [dual-MCP configuration](../Development/MCP-Local-ComfyUI-Configuration.md) is a proposal until its installed configuration and tool behavior are verified. Local model testing requires compatible local graphs and models, not reuse of hosted partner-node graphs. See [local testing infrastructure](../Development/local-testing-infrastructure.md).
+3. **Agent access and local evaluation:** use the existing Comfy MCP Local integration and the authoritative [agent configuration](../../Config/Agents/README.md). The earlier [custom-MCP options](../Development/History/goose-local-comfyui-options-2026-12-28.md) are superseded decision history. Local model testing requires compatible local graphs and models, not hosted partner-node graphs. See [local testing infrastructure](../Development/local-testing-infrastructure.md).
 
 These workstreams can proceed in parallel with application P0 safety work. Client consolidation precedes shared local-client migration; agent MCP access is independent of plugin-client migration. Neither workstream waives explicit paid-run approval, source preservation, native review, or benchmark controls.
 

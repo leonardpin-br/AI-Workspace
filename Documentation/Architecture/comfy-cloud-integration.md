@@ -1,7 +1,7 @@
 # Comfy execution integration architecture
 
 **Status:** explicit Cloud/local facade implemented; GIMP dual-backend UI implemented
-**Reviewed:** 2026-12-29
+**Reviewed:** 2027-01-02
 **Scope:** execution and asset handoff; native application projects remain the creative system of record.
 
 ## Responsibilities and boundaries
@@ -39,6 +39,12 @@ validation, and errors.
 Construction performs no network access. There is no server autodetection,
 runtime mode switching, or fallback between backends. Local failure must be
 reported as local failure, never converted into an unapproved Cloud submission.
+
+The Blender add-on vendors synchronized copies of the facade and both transports
+into its installable package so its ZIP has no runtime dependency on this shared
+directory. Its facade uses package-relative imports. The shared originals remain
+canonical for other applications; Blender packaging and host-side checks do not
+extend the shared/GIMP evidence below to Blender runtime acceptance.
 
 | Contract member | Common behavior |
 | --- | --- |

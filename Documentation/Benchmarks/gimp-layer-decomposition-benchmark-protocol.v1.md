@@ -76,7 +76,7 @@ Report per candidate and brief, then pooled only with weighting/missingness disc
 - median and worst score for every rubric, per-run reviewer ranges and maximum disagreement;
 - median and worst latency, output counts, missing evidence, and deterministic rejection counts;
 - total known credits including failed/cancelled/retried runs and cost per accepted result;
-- optional approximate USD derivatives follow `Documentation/Guidelines/comfy-cloud-model-selection.md`
+- optional approximate USD derivatives follow `Documentation/Guidelines/model-selection-and-evaluation.md`
   → **Benchmark economics and credit conversion**: dated 211 credits/USD, clearly estimated,
   with invoice-backed aggregate usage and missing-charge evidence kept separate;
 - null when denominator or evidence is absent—never a misleading zero or infinite precision estimate.

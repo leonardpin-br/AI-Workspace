@@ -7,4 +7,4 @@ Both are validated locally and **not executed**. The API graph’s `placeholder.
 
 Review normal versus geometry mode, approximate face count, texture resolution, PBR maps, and baked lighting before approval. Outputs can include GLB/OBJ and texture/material images. On import, create a new Blender collection, verify bounds/scale/orientation, textures, UVs, and topology, and render inspection views. A generated GLB is not automatically production-ready.
 
-See the [Blender plan](../../../Documentation/Workflows/blender-development-implementation-plan.md) and [shared policy](../Shared/README.md).
+See the [Blender plan](../../../Documentation/Workflows/blender-development-plan.md) and [shared policy](../Shared/README.md).

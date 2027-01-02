@@ -1,36 +1,44 @@
 # Documentation guide
 
-This guide identifies the purpose and authority of workspace documentation. It is intended for both humans and agent platforms and has no Obsidian dependency.
+This directory contains workspace-level architecture, development, evaluation, and workflow documentation. Start with the root [knowledge map](../Home.md), then read only the documents relevant to the task.
 
-## Reading order
+## Directory responsibilities
 
-1. Start with the root [knowledge map](../Home.md).
-2. Read only the policies and application skills relevant to the task.
-3. Use [Development](Development/README.md) for the current cross-project roadmap and its dated implementation proposals. Check individual document dates and statuses; a newer configuration proposal may refine an earlier roadmap without proving implementation.
-4. Use [Architecture](Architecture/) for implemented or proposed system design, checking each document's stated scope.
-5. Use [Workflows](Workflows/README.md) for application milestones, implementation handoffs, and acceptance gates.
-6. Use [Guidelines](Guidelines/) for current evaluation and selection guidance.
-7. Use [Benchmarks](Benchmarks/) for protocols, proposals, run records, reviews, and evidence. Do not treat every file in this directory as an accepted result.
+| Directory | Contents |
+|---|---|
+| [Architecture](Architecture/) | System boundaries, component responsibilities, and implementation contracts |
+| [Benchmarks](Benchmarks/) | Versioned protocols, proposals, instructions, reports, and machine-readable evidence |
+| [Development](Development/) | Current development roadmap, integration procedures, status, and testing guidance |
+| [Development/History](Development/History/) | Dated decisions, migrations, and validation snapshots retained for traceability |
+| [Guidelines](Guidelines/) | Durable selection and evaluation rules |
+| [Workflows](Workflows/) | Cross-application milestones, application plans, and acceptance gates |
 
-## Authority classifications
+Only directory indexes named `README.md` may sit directly in `Documentation/` or one of its subject directories. Place every other documentation file inside a subject directory. Keep application source, native projects, exports, and workflow assets in their established workspace locations.
 
-Classify a document before relying on it. Existing filenames and content provide this information until metadata is added deliberately.
+## Naming convention
 
-| Classification | Meaning | How an agent should use it |
-|---|---|---|
-| Policy | Mandatory operating rule | Apply within its stated scope |
-| Procedure | Approved way to perform a task | Follow only when prerequisites and scope match |
-| Architecture | System structure and contracts | Distinguish current implementation from proposed design |
-| Plan | Intended future work | Never claim the work is complete |
-| Proposal | Candidate approach awaiting approval | Do not treat as adopted policy or evidence |
-| Run record | Evidence for a particular execution | Do not generalize beyond the recorded inputs and result |
-| Benchmark report | Evaluation within a defined protocol | Preserve its scope, reviewer disposition, and limitations |
-| Decision record | Rationale for an architectural choice | Use with its date and any superseding decision |
-| Historical or conversational | Retained context | Do not use as current operating guidance |
+Use descriptive, portable filenames that identify the subject and document purpose.
 
-## Optional metadata convention
+- **Current Markdown documents:** lowercase `kebab-case`, ending in `.md`; for example, `local-testing-infrastructure.md`.
+- **Directory indexes:** exactly `README.md`.
+- **Dated historical records:** append `-YYYY-MM-DD.md`; for example, `gimp-client-migration-2026-12-29.md`.
+- **Versioned benchmark and evidence documents:** retain the existing artifact-oriented name and append `.vN` before the extension; for example, `inkscape-svg-benchmark-protocol.v1.md`.
+- **Machine-readable evidence:** use the corresponding artifact name with `.json`; do not rename evidence solely for visual consistency when identifiers or manifests reference it.
+- **Replicate-specific instructions:** include the stage and replicate explicitly, such as `input-generation.r01.manual-instructions.v1.md`.
 
-New or substantially revised documents may use this YAML front matter when it reduces ambiguity:
+Do not use generic names such as `CHANGES.md`, `IMPLEMENTATION_SUMMARY.md`, or `Testing-SUMMARY.md`. Avoid spaces, mixed-case conventions, and redundant folder-qualified names in new current documents. A rename requires updating inbound links and any validation scripts that reference the old path.
+
+## Document structure
+
+Current documents should include:
+
+1. YAML metadata with `type`, `status`, and `updated` when the lifecycle is material to interpretation.
+2. One concise title and purpose statement.
+3. A clearly defined scope and, where applicable, prerequisites.
+4. Headings that proceed from concepts to procedures, validation, and limitations.
+5. Links to authoritative sources instead of copied policy, status, or evidence.
+
+Use the following metadata values:
 
 ```yaml
 ---
@@ -40,19 +48,38 @@ updated: YYYY-MM-DD
 ---
 ```
 
-Metadata is declarative navigation, not proof of correctness or completion. Do not mass-assign statuses by filename or guess the status of historical evidence. Superseded documents should identify their replacement in prose or metadata.
+Metadata aids navigation; it is not proof of correctness or completion. Do not infer status from a filename. Superseded documents must link to their replacement.
 
-Structured state remains authoritative in its own scope: for example, `Workflows/Comfy-Cloud/manifest.v1.json` records per-workflow execution, while `Config/Common/workspace.yaml` defines canonical paths. Markdown summaries must not contradict those records.
+## Authority and evidence
 
-## Benchmark selection
+Use documents according to their classification:
 
-Prefer the applicable versioned protocol and reusable methodology. Treat proposals, manual instructions, ingestion reports, blinded-review keys, individual runs, and final paired reviews as different evidence types. When several versions exist, read the version history and reviewer disposition rather than assuming that the highest filename version is accepted.
+| Classification | Use |
+|---|---|
+| Policy | Apply mandatory rules within the stated scope |
+| Procedure | Follow only when prerequisites and scope match |
+| Architecture | Use for system contracts while distinguishing implemented and proposed design |
+| Plan or proposal | Treat as intended or candidate work, never as completion evidence |
+| Run record or benchmark report | Use only for the recorded inputs, scope, and reviewer disposition |
+| Historical | Retain for chronology, not current operating guidance |
+
+Structured manifests and native documents remain authoritative within their scopes. For example, `Workflows/Comfy-Cloud/manifest.v1.json` records workflow execution state, while `Config/Common/workspace.yaml` defines canonical paths. When documents disagree, check type, status, date, scope, and structured evidence; correct or report the contradiction deliberately.
+
+Offline tests, adapter execution, interactive application acceptance, and production readiness are separate evidence levels. Never generalize a scoped result into application-wide or model-wide acceptance. Missing charges remain unknown, not zero.
+
+## Reading order
+
+1. [Development index](Development/README.md) for the current roadmap and integration procedures.
+2. [Architecture](Architecture/) for component contracts and constraints.
+3. [Workflow plans](Workflows/README.md) for application milestones and acceptance gates.
+4. [Model-selection guidelines](Guidelines/model-selection-and-evaluation.md) for evaluation rules.
+5. [Benchmarks](Benchmarks/) for the applicable versioned protocol and scoped evidence; do not load individual run records unless required.
 
 ## Maintenance
 
-- Keep summaries consistent with structured manifests.
-- Keep the [development roadmap](Development/README.md) linked from architecture, workflow, guideline, and benchmark documents when it changes their future scope. Do not mark planned client migration, local execution, or local benchmarking as implemented without code and validation evidence.
-- Link related documents instead of duplicating their content.
-- Record meaningful status changes and superseding documents.
-- Preserve run evidence and historical records; do not rewrite them into apparent current policies.
-- Report unresolved contradictions rather than allowing an automated gardener to rewrite authority or status.
+- Keep summaries consistent with structured records and verified implementation state.
+- Link related documents instead of duplicating them.
+- Keep reusable procedures separate from dated outcomes.
+- Preserve run evidence and historical chronology; add superseded banners rather than rewriting history.
+- Update links, navigation indexes, and path-checking scripts after moving or renaming a document.
+- Validate relative Markdown links and check for stale filenames after documentation changes.

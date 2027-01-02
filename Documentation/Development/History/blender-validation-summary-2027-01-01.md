@@ -1,3 +1,5 @@
+> **Historical validation snapshot.** The results are limited to the offline checks listed here. Unchecked manual tests, real backends, performance, and user acceptance remain unverified; this report does not establish production readiness.
+
 # Blender Comfy Cloud Plugin - Testing Summary
 
 **Date:** 2027-01-01  

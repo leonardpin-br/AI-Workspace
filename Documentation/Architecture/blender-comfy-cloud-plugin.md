@@ -1,405 +1,118 @@
-# Blender Comfy Cloud Dual-Backend Plugin Architecture
-
-**Status:** Stage 1 Foundation Complete  
-**Reviewed:** 2027-01-01  
-**Scope:** Dual-backend execution and 3D asset handoff
-
+---
+type: architecture
+status: active
+updated: 2027-01-02
 ---
 
-## 1. Purpose and Scope
+# Blender Comfy Cloud add-on architecture
 
-The Blender 3 plugin generates 3D assets via either Comfy Cloud (hosted API) or local ComfyUI (loopback server), with explicit backend selection. Generated GLB assets are imported into Blender's scene without replacing existing content.
+## Purpose and evidence boundary
 
-### Key Principles
+The **Comfy Cloud Dual-Backend** add-on is intended to submit reviewed API-format workflows to an explicitly selected Comfy Cloud or loopback ComfyUI backend, download outputs, and import GLB assets into a new Blender collection. Source version **0.2.1** targets Blender 4.2 or newer.
 
-1. **Explicit backend selection**: Users choose between Cloud and local execution
-2. **No automatic fallback**: Local failures remain local; never convert to Cloud
-3. **Non-destructive**: Existing scene content is preserved
-4. **Shared facade**: Uses `ComfyExecutionClient` for common execution operations
-5. **Provenance tracking**: Records job details without credentials
+This document describes the source and its intended contracts. It is not evidence of Blender installation, backend execution, GLB import, or production acceptance. The [status summary](../Development/blender-comfy-cloud-status.md) records unresolved implementation and acceptance gaps.
 
----
+## Distribution boundary
 
-## 2. Runtime Components
-
-| Component | Responsibility |
-|-----------|----------------|
-| `__init__.py` | Blender add-on registration, UI panel, property groups, operators |
-| `comfy_cloud_bridge.py` | Execution bridge, workflow validation, GLB import, provenance tracking |
-| `comfy_execution_client.py` | Shared facade for Cloud and local execution operations |
-| `comfy_cloud_client.py` | Hosted API client (packaged separately) |
-| `local_comfyui_client.py` | Local server client (packaged separately) |
-
-### Component Responsibilities
-
-- **`__init__.py`**: 
-  - Registers Blender addon classes
-  - Creates UI panel in 3D View sidebar
-  - Manages property groups for user configuration
-  - Handles operator execution
-
-- **`comfy_cloud_bridge.py`**:
-  - Builds API requests for Cloud and local backends
-  - Validates workflow format (API format only)
-  - Submits jobs via shared facade
-  - Polls job status
-  - Downloads outputs
-  - Validates GLB files
-  - Imports into new collection
-  - Creates provenance text blocks
-
-- **`comfy_execution_client.py`**:
-  - Provides unified interface for both backends
-  - Validates backend configuration
-  - Manages upload, submit, wait, download, cancel operations
-  - Enforces backend-specific limitations
-
----
-
-## 3. Execution Facade Contract
-
-The `ComfyExecutionClient` requires explicit backend selection:
-
-```python
-client = ComfyExecutionClient(backend="cloud", api_key="...")
-# OR
-client = ComfyExecutionClient(backend="local", url="http://127.0.0.1:8188")
-```
-
-### Common Surface
-
-| Method | Description | Cloud | Local |
-|--------|-------------|-------|-------|
-| `backend` | Selected backend identifier | `cloud` | `local` |
-| `supports_uploads` | PNG/JPEG/WEBP upload support | ✓ | ✓ |
-| `supports_cancellation` | Job-scoped cancellation | ✓ | ✗ |
-| `upload_bytes` | Upload image data | Yes | Yes |
-| `submit` | Submit workflow graph | Yes | Yes |
-| `wait_for_job` | Poll job status | Yes | Yes |
-| `download_output_bytes` | Retrieve output | Yes | Yes |
-| `cancel_job` | Cancel job | Yes | Raises error |
-
-### Backend-Specific Behavior
-
-**Cloud:**
-- Uses `ComfyCloudClient` for transport
-- HTTPS connection to `cloud.comfy.org`
-- Job-scoped cancellation via API
-- Requires API key from environment variable
-
-**Local:**
-- Uses `LocalComfyUIClient` for transport
-- HTTP connection to loopback URL
-- No job-scoped cancellation (server-wide `/interrupt`)
-- No API key required
-- URL configurable by user
-
----
-
-## 4. Dialog State Management
-
-### Property Groups
-
-**`ComfyCloudProperties`** stores:
-- `backend`: EnumProperty (`cloud` or `local`)
-- `local_base_url`: StringProperty (default: `http://127.0.0.1:8188`)
-- `workflow_path`: StringProperty (FILE_PATH subtype)
-- `source_image`: StringProperty (FILE_PATH subtype)
-- `output_directory`: StringProperty (DIR_PATH subtype)
-- `use_seed`: BoolProperty
-- `seed`: IntProperty (0 to 2^31-1)
-- `status`: StringProperty
-- `job_id`: StringProperty
-
-### UI Operators
-
-**`COMFY_OT_run`**:
-- Validates configuration
-- Submits job via backend-specific client
-- Starts threaded worker
-- Updates status
-
-**`COMFY_OT_cancel`**:
-- Requests cooperative cancellation
-- Cloud: Calls `client.cancel_job()`
-- Local: Reports unsupported
-
-**`COMFY_OT_test_local_url`**:
-- Tests local server connectivity
-- Sends GET request to `/system_stats` endpoint
-- Validates response contains expected data
-- Reports success/failure
-
----
-
-## 5. Workflow and Catalog Separation
-
-### Cloud Workflows
-
-Cloud workflow selection includes:
-- Saved Cloud workflows (if available)
-- Workspace catalogs (`Workflows/Comfy-Cloud/Blender/`)
-- Bundled workflows
-- Shared manifests
-
-### Local Workflows
-
-Local workflow selection includes:
-- Workspace catalogs (`Workflows/ComfyUI-Local/Blender/`)
-- Bundled workflows
-- Shared manifests
-
-**No cross-contamination**: Cloud workflows are not available for local execution and vice versa.
-
----
-
-## 6. Job Lifecycle
-
-```
-draft → authorized → submitted → queued/running → succeeded|failed → retrieved → reviewed
-```
-
-### State Transitions
-
-- **draft**: Initial state after workflow selection
-- **authorized**: Inputs validated, consent obtained
-- **submitted**: Job submitted to backend
-- **queued/running**: Job executing on backend
-- **succeeded/failed**: Job completed
-- **retrieved**: Output downloaded
-- **reviewed**: User inspected and approved
-
-### Cancellation
-
-- **Cloud**: Job-scoped cancellation supported
-- **Local**: Not supported; server-wide interrupt only
-
----
-
-## 7. Import Behavior
-
-### Collection Management
-
-1. Create new collection named "AI Generated"
-2. Link collection to current scene
-3. Import GLB into collection
-4. Preserve existing objects
-
-### Selection Restoration
-
-Before import:
-- Save selected objects
-- Save active object
-
-After import:
-- Deselect all objects
-- Restore previously selected objects
-- Set previously active object as active
-
-### GLB Validation
-
-- File suffix must be `.glb` (case-insensitive)
-- File must be non-empty
-- Must have valid glTF 2 binary header
-- Maximum size: 100 MB
-
----
-
-## 8. Provenance Tracking
-
-A new text block records:
+`Scripts/Blender/blender-comfy-cloud/` is the development project. Its `blender_comfy_cloud/` child is the complete importable Python package and the only ZIP source. The distributable archive contains exactly:
 
 ```text
-Comfy [Backend] - [Job ID]
-Workflow: [path]
-SHA-256: [hash]
-Backend: [Cloud/Local]
-Submitted: [timestamp]
-Downloaded:
-  - [path1]
-  - [path2]
-Imported:
-  - [object1]
-  - [object2]
-Notes:
-  - [any notes]
+blender_comfy_cloud/
+├── __init__.py
+├── comfy_cloud_bridge.py
+├── comfy_cloud_client.py
+├── comfy_execution_client.py
+├── local_comfyui_client.py
+└── README.md
 ```
 
-**Credentials are never recorded.**
+Development plans, status records, caches, credentials, generated assets, and validation scripts are not package payload. The outer project README is the repository and distribution index; the packaged README is the user guide.
 
----
+### Packaged execution clients
 
-## 9. Security Boundaries
+The three transport/facade modules are vendored into the add-on so a ZIP installation has no runtime dependency on `Scripts/Common`. `comfy_execution_client.py` uses package-relative imports, and `bootstrap_client()` returns that packaged facade without network access or dynamic external-file loading.
 
-### Credential Management
+The originals under `Scripts/Common/comfy-cloud-client/` remain canonical for other applications. The Cloud and local transports must remain byte-identical to those originals. The packaged facade may differ only in its two package-relative transport imports. Synchronization is a maintenance obligation, not permission to diverge silently; see the [development guide](../Development/blender-comfy-cloud-development-guide.md).
 
-- API key read only from `COMFY_CLOUD_API_KEY` environment variable
-- No UI fields for credentials
-- No persistence in `.blend`, JSON, logs, or source
-- Local backend never uses Cloud API key
+## Component responsibilities
 
-### URL Validation
+| Component | Responsibility |
+|---|---|
+| `__init__.py` | Registration, preferences, properties, operators, panel, and main-thread result handling |
+| `comfy_cloud_bridge.py` | Workflow/input validation, worker execution, output download, GLB validation/import, and provenance |
+| `comfy_execution_client.py` | Explicit backend selection and common execution operations |
+| `comfy_cloud_client.py` | Standard-library HTTPS transport for Comfy Cloud |
+| `local_comfyui_client.py` | Standard-library transport and URL validation for loopback ComfyUI |
+| `README.md` | Installation, configuration, operation, security, and troubleshooting |
 
-Local URLs must:
-- Use HTTP or HTTPS protocol
-- Be loopback addresses only (`127.0.0.1`, `localhost`, `::1`)
-- Not contain credentials
-- Not contain query parameters or fragments
+## Execution facade
 
-### File Validation
+Construct the selected facade explicitly. Construction performs no network request:
 
-- Workflow JSON: API format only (object keyed by node ID)
-- Source images: PNG/JPEG/WEBP only
-- Outputs: GLB only for import (others downloaded but not imported)
+```python
+from blender_comfy_cloud.comfy_execution_client import ComfyExecutionClient
 
-### Trusted Sources
-
-Only import GLB files from:
-- Workflows you trust
-- Verified sources
-- Reviewed workflows
-
----
-
-## 10. Threading Model
-
-### Worker Thread
-
-- Runs in background thread
-- Handles job submission and polling
-- Does not block Blender UI
-- Posts status updates to main thread
-
-### Main Thread
-
-- UI updates
-- Blender operations (import, etc.)
-- User input handling
-
-### Synchronization
-
-- `_STATE` dictionary tracks worker state
-- Events posted to worker via `queue_event()`
-- Status updates via `event_loop()` timer
-
----
-
-## 11. File Structure
-
-```
-Scripts/Blender/blender-comfy-cloud/
-├── __init__.py                    # Plugin UI and operators
-├── comfy_cloud_bridge.py         # Shared facade integration
-├── README.md                      # User documentation
-├── CONTEXT.md                     # Developer context
-├── DEVELOPMENT_PLAN.md            # Development roadmap
-├── DEVELOPMENT.md                 # Status documentation
-└── tests/
-    ├── __init__.py               # Test suite loader
-    ├── test_addon.py             # Add-on registration tests
-    └── test_bridge.py            # Bridge validation tests
-
-Scripts/Common/comfy-cloud-client/
-├── comfy_cloud_client.py         # Cloud API client
-├── comfy_execution_client.py     # Shared execution facade
-└── local_comfyui_client.py       # Local server client
+cloud = ComfyExecutionClient(backend="cloud", api_key="...")
+local = ComfyExecutionClient(
+    backend="local",
+    local_base_url="http://127.0.0.1:8188",
+)
 ```
 
----
+| Member | Common contract |
+|---|---|
+| `backend` | Stable `cloud` or `local` identifier |
+| `supports_uploads` | PNG, JPEG, and WEBP input upload |
+| `supports_cancellation` | Cloud only |
+| `upload_bytes` | Upload bounded in-memory image data |
+| `submit` | Submit one API graph and return its owned job/prompt ID |
+| `wait_for_job` | Bounded status/history polling |
+| `download_output_bytes` | Retrieve one validated output descriptor |
+| `cancel_job` | Cloud job cancellation; explicit unsupported error for local |
 
-## 12. Environment Variables
+There is no autodetection, automatic fallback, runtime backend switching, or blind retry. Cloud and local workflow responsibilities remain separate. Local cancellation must not silently call server-wide `/interrupt`.
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `AI_WORKSPACE` | Yes | Path to AI workspace directory |
-| `COMFY_CLOUD_API_KEY` | No (Cloud only) | Comfy Cloud API key |
+## UI and worker boundaries
 
-### Setting Environment Variables
+`ComfyCloudProperties` holds backend, loopback URL, workflow and source paths, output directory, seed settings, status, and job ID. The backend selector and local-server controls remain visible for both backends in version 0.2.1; only the local connection-test control is disabled for Cloud.
 
-**Linux/macOS:**
-```bash
-export AI_WORKSPACE="/path/to/AI-Workspace"
-export COMFY_CLOUD_API_KEY="your-key"
-blender
-```
+The worker owns submission, polling, and download. UI changes and Blender data operations belong on Blender's main thread through queued events and the timer. A timeout, dialog closure, or cancellation request does not prove remote execution stopped.
 
-**Windows:** Set in system environment variables or batch file before launching Blender.
+The current source review found unresolved mismatches between the operator, bridge worker, and facade interfaces. In particular, backend construction, selected-backend state, local URL propagation, output-download method naming, and result-event payload must be reconciled and tested before an end-to-end execution claim. GLB header parsing and the direct local connection-test path also require correction and security review. See the status summary rather than treating the threading design as accepted behavior.
 
----
+## Workflow and input contracts
 
-## 13. Output Directories
+- Accept API-format JSON only; reject editor-format JSON.
+- API-shaped JSON is not proof of a connected, runnable, backend-compatible, or GLB-producing graph.
+- Review exact node/input mappings before enabling optional seed or source-image mapping.
+- Use backend-specific workflows and catalogs. No accepted Blender workflow catalog is currently established, and no bundled workflow is promised by the package.
+- Restrict source images to supported PNG, JPEG, or WEBP inputs and enforce size limits.
+- Submit only after the required consent. Paid Cloud execution requires separate authorization.
 
-| Directory | Purpose | Default |
-|-----------|---------|---------|
-| `Exports/Blender/` | Downloaded outputs | `$AI_WORKSPACE/Exports/Blender/` |
-| `Scripts/Blender/` | Add-on scripts | `$AI_WORKSPACE/Scripts/Blender/` |
-| `Workflows/Comfy-Cloud/Blender/` | Cloud workflow catalogs | `$AI_WORKSPACE/Workflows/Comfy-Cloud/Blender/` |
-| `Workflows/ComfyUI-Local/Blender/` | Local workflow catalogs | `$AI_WORKSPACE/Workflows/ComfyUI-Local/Blender/` |
+Cloud workflow candidates belong under `Workflows/Comfy-Cloud/Blender/` when maintained. Local candidates belong under `Workflows/ComfyUI-Local/Blender/`; that catalog is planned, not established. Neither location supplies an implicit fallback.
 
----
+## Security and provenance
 
-## 14. Limitations
+- Read the Cloud key from `COMFY_CLOUD_API_KEY` only for Cloud execution. Never place it in UI state, source, workflow JSON, logs, or provenance.
+- `AI_WORKSPACE` supplies default output locations; it is not needed to import the packaged clients.
+- Local URLs must use HTTP or HTTPS with a loopback host and no credentials, query string, or fragment. HTTPS can be valid for a trusted, correctly configured loopback server.
+- Treat workflows, responses, output descriptors, and generated assets as untrusted input.
+- Record backend, job ID, workflow SHA-256, output paths, and import outcome without credentials.
 
-1. **GLB-only output**: Only `.glb` files are imported
-2. **No auto-save**: Add-on never auto-saves `.blend` projects
-3. **No local cancellation**: ComfyUI's `/interrupt` is server-wide
-4. **Editor format rejected**: Only API-format workflows accepted
-5. **Threaded execution**: Status updates via timer, not real-time
-6. **No model selection**: Workflows must include model selection
+## Native Blender handoff
 
----
+Only `.glb` outputs are imported; other downloaded formats require separate handling. Import into a new **AI Generated** collection without deliberately replacing existing scene objects. Restore pre-import selection and active object, and do not auto-save the `.blend` project.
 
-## 15. Testing Strategy
+A successful download or importer call is not production acceptance. Inspect geometry, scale, orientation, topology, UVs, materials, textures, and intended deformation. Preserve the editable native project and save changes explicitly.
 
-### Offline Tests
+## Validation responsibilities
 
-```bash
-python3 -m unittest discover -s tests -v
-python3 -m compileall -q __init__.py comfy_cloud_bridge.py
-```
+Run the host-side static/package checks in the [testing guide](../Development/blender-comfy-cloud-testing-guide.md). There is no maintained `tests/` suite at present. Interactive Blender installation, UI behavior, real Cloud/local execution, real GLB import, security, performance, and user acceptance remain separate evidence levels.
 
-### Test Coverage
+## Related documents
 
-- Configuration validation
-- Workflow format validation
-- Source image handling
-- Companion file mapping
-- Worker lifecycle
-- Cancellation behavior
-- GLB validation
-- Provenance tracking
-
-### Live Acceptance
-
-1. Manual Cloud UI import first
-2. Generate authorized test assets
-3. Visual verification (3D renders)
-4. Technical verification (scale, topology, UVs)
-
----
-
-## 16. Future Enhancements
-
-1. **Workflow presets**: Pre-configured workflows for common tasks
-2. **Model library**: Browser for available models
-3. **Batch processing**: Generate multiple variations
-4. **Texture generation**: Create surface textures
-5. **Material generation**: Develop PBR materials
-6. **Multi-view reconstruction**: Reconstruct from multiple images
-7. **Depth extraction**: Extract depth maps for 3D generation
-8. **Object segmentation**: Generate segmented masks
-
----
-
-## 17. References
-
-- [Comfy Cloud Integration Architecture](comfy-cloud-integration.md)
-- [GIMP Plugin Architecture](gimp-comfy-cloud-plugin.md)
-- [Local Integration Status](../Development/local-comfyui-integration.md)
-- [Local Server Configuration](../Development/COMFY_LOCAL_SERVER_FIX.md)
-
----
-
-**Document Version:** 1.0  
-**Last Updated:** 2027-01-01  
-**Next Review:** TBD
+- [Shared integration architecture](comfy-cloud-integration.md)
+- [Add-on user guide](../../Scripts/Blender/blender-comfy-cloud/blender_comfy_cloud/README.md)
+- [Development guide](../Development/blender-comfy-cloud-development-guide.md)
+- [Current status](../Development/blender-comfy-cloud-status.md)
+- [Application plan](../Workflows/blender-development-plan.md)

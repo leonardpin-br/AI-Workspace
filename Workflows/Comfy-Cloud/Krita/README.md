@@ -6,4 +6,4 @@ Begin with manual Cloud UI execution only after approval, followed by file-based
 
 Use the shared candidates for GIMP/Krita benchmarks while testing Krita color management, canvas registration, alpha, and paint-over editability. Add future Krita-specific official editor/save JSON with source/options sidecars and a manifest entry.
 
-See the [Krita plan](../../../Documentation/Workflows/krita-development-implementation-plan.md) and [shared policy](../Shared/README.md).
+See the [Krita plan](../../../Documentation/Workflows/krita-development-plan.md) and [shared policy](../Shared/README.md).

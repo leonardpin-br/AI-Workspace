@@ -3,7 +3,7 @@
 **Document Type:** Plan
 **Status:** Active
 **Created:** 2026-12-28
-**Last Updated:** 2026-12-29
+**Last Updated:** 2027-01-02
 **Author:** Workspace Developer
 
 ---
@@ -22,7 +22,7 @@ This document outlines the development roadmap for the AI Design Workspace, focu
 
 ---
 
-## 1. Current State (2026-12-29)
+## 1. Current State (2027-01-02)
 
 ### 1.1 Active Plugins
 
@@ -30,7 +30,7 @@ This document outlines the development roadmap for the AI Design Workspace, focu
 |-------------|-----------------|--------|--------|-------|
 | Inkscape | `Scripts/Inkscape/inkscape-comfy-cloud/` | Active | Cloud workflows; shared facade not integrated | Development focus |
 | GIMP | `Scripts/GIMP/gimp-comfy-cloud/` | Active | Explicit Cloud/local facade | Dual backend implemented; Cloud UI acceptance and local adapter execution verified; real local GTK acceptance remains open |
-| Blender | `Scripts/Blender/blender-comfy-cloud/` | Planning | Shared explicit Cloud/local facade required | Build our own plugin; three-stage asset/scene/production roadmap |
+| Blender | `Scripts/Blender/blender-comfy-cloud/` | Source foundation; unaccepted | Packaged explicit Cloud/local facade with synchronized shared-client copies | Version 0.2.1 source exists; runtime integration, Blender UI, backends, and GLB acceptance remain open |
 | Scribus | TBD | Planning | TBD | Needs new plugin |
 | Krita | TBD | Abandoned | N/A | Will be forked/adapted |
 
@@ -65,7 +65,7 @@ current architecture reference.
 - ✅ `Home.md` — Updated with task-based filtering, "Do Not Load" rules
 - ✅ `Config/Common/context-summary.md` — Quick reference for all documents
 - ✅ `Config/Common/context-compression.md` — "Just enough" context templates
-- ✅ Application-specific `CONTEXT.md` files (GIMP, Inkscape, Blender)
+- ✅ Application-specific `CONTEXT.md` files were added for GIMP, Inkscape, and Blender; the former Blender file has since been superseded by the consolidated README and central documentation described in section 5.1
 - ✅ `Config/Agents/Goose/persistent-instructions.md` — Updated with skill loading rules
 
 **Benefits:**
@@ -86,7 +86,7 @@ current architecture reference.
 - [x] Implement context system improvements (DONE)
 - [x] Create context summary and compression documents (DONE)
 - [x] Document skill loading patterns (DONE)
-- [x] Review and analyze shared client vs. GIMP client (2026-12-29; see `gimp-client-migration.md`)
+- [x] Review and analyze shared client vs. GIMP client (2026-12-29; see [migration record](History/gimp-client-migration-2026-12-29.md))
 - [x] Plan GIMP migration to shared client (2026-12-29; implementation remains in Phase 2)
 - [x] Set up local ComfyUI server for testing (existing server retained and verified at `http://127.0.0.1:8188`)
 - [x] Create local testing infrastructure (loopback client, declarative suite runner, offline tests, and successful model-free live smoke test)
@@ -275,7 +275,7 @@ Keep backend, catalog, version, and execution target explicit beneath these user
 
 **Completed:** 2026-12-29
 
-**Remaining related work:** Additional model suites and real application-dialog acceptance belong to Phase 5, not a new custom-server implementation. The earlier `goose-local-comfyui-mcp.md` option analysis is retained as a draft design record; this section records the implemented decision.
+**Remaining related work:** Additional model suites and real application-dialog acceptance belong to Phase 5, not a new custom-server implementation. The earlier [Goose local ComfyUI option analysis](History/goose-local-comfyui-options-2026-12-28.md) is retained as superseded decision history; this section records the implemented decision.
 
 ### 2.5 Phase 5: Testing & Validation (2-4 weeks)
 
@@ -390,7 +390,7 @@ benchmark.
 Application adapters                         Agent control path
 GIMP (implemented dual backend)              Goose Desktop
 Inkscape (Cloud; facade integration open)          |
-Blender (own dual-backend plugin planned)    Comfy MCP Local (existing)
+Blender (unaccepted dual-backend source) Comfy MCP Local (existing)
 Scribus (planned)
         |                                            |
         | explicit backend selection                 | local tools/control
@@ -471,10 +471,11 @@ Reports Outcomes
    - Visual design template
    - Simple inspection template
 
-4. **Application-specific CONTEXT.md files**:
+4. **Application-specific CONTEXT.md files where retained**:
    - `Scripts/GIMP/gimp-comfy-cloud/CONTEXT.md`
    - `Scripts/Inkscape/inkscape-comfy-cloud/CONTEXT.md`
-   - `Scripts/Blender/blender-comfy-cloud/CONTEXT.md`
+
+   Blender guidance is consolidated in the project and package README files and the central architecture, development, testing, status, and changelog documents.
 
 5. **`Config/Agents/Goose/persistent-instructions.md`** — Updated rules
    - Skill loading clarification
@@ -523,20 +524,25 @@ AI-Workspace/
 │   ├── Benchmarks/
 │   ├── Guidelines/
 │   ├── Workflows/
-│   └── Development/                         ← NEW
-│       ├── README.md                        ← NEW
-│       ├── development-plan.md             ← NEW
-│       ├── gimp-client-migration.md        ← NEW
-│       ├── local-comfyui-integration.md    ← NEW
-│       ├── goose-local-comfyui-mcp.md      ← NEW
-│       └── local-testing-infrastructure.md ← NEW
+│   └── Development/
+│       ├── README.md
+│       ├── development-plan.md
+│       ├── local-comfyui-integration.md
+│       ├── local-testing-infrastructure.md
+│       ├── blender-comfy-cloud-status.md
+│       ├── blender-comfy-cloud-development-guide.md
+│       ├── blender-comfy-cloud-testing-guide.md
+│       ├── blender-comfy-cloud-changelog.md
+│       └── History/                         ← Dated decisions and completion records
 ├── Scripts/
 │   ├── GIMP/gimp-comfy-cloud/
 │   │   └── CONTEXT.md                       ← NEW
 │   ├── Inkscape/inkscape-comfy-cloud/
 │   │   └── CONTEXT.md                       ← NEW
 │   ├── Blender/blender-comfy-cloud/
-│   │   └── CONTEXT.md                       ← NEW
+│   │   ├── README.md                        ← Project and distribution index
+│   │   ├── test_addon.sh                    ← Host-side static/package checker
+│   │   └── blender_comfy_cloud/             ← Complete six-file ZIP source
 │   └── Common/comfy-cloud-client/
 └── Home.md                                   ← Updated
 ```
@@ -548,12 +554,11 @@ AI-Workspace/
 | `Home.md` | Task navigation, document filtering | All agents |
 | `Config/Common/context-summary.md` | Quick reference for all documents | All agents |
 | `Config/Common/context-compression.md` | "Just enough" context templates | Plugin developers |
-| `Scripts/*/CONTEXT.md` | Application-specific context | Plugin developers |
-| `Documentation/Development/README.md` | Development roadmap overview | All developers |
-| `Documentation/Development/development-plan.md` | Comprehensive development plan | Project managers |
-| `Documentation/Development/gimp-client-migration.md` | GIMP migration plan | Developers |
+| `Scripts/*/CONTEXT.md` | Application-specific context where retained; Blender uses its README indexes and central documentation | Plugin developers |
+| `Documentation/Development/development-plan.md` | Development roadmap and implementation priorities | All developers |
+| `Documentation/Development/History/gimp-client-migration-2026-12-29.md` | GIMP migration plan | Developers |
 | `Documentation/Development/local-comfyui-integration.md` | Local server integration | Developers |
-| `Documentation/Development/goose-local-comfyui-mcp.md` | Original Goose MCP options analysis; implemented decision recorded in Phase 4 | Architects |
+| `Documentation/Development/History/goose-local-comfyui-options-2026-12-28.md` | Original Goose MCP options analysis; implemented decision recorded in Phase 4 | Architects |
 | `Documentation/Development/local-testing-infrastructure.md` | Local testing setup | Test engineers |
 
 ---
@@ -683,7 +688,7 @@ AI-Workspace/
 2. **Schedule real GIMP GTK acceptance** — Exercise backend controls, local Generate, insertion, provenance, and disabled local Refresh/Cancel in the installed dialog
 3. **Plan the next reviewed local test** — Select an authorized candidate and check license, model files/hashes, nodes, and resources before execution
 4. **Measure actual usage and cost** — Establish Cloud, agent/API, and local operating baselines without assuming savings
-5. **Start Blender Stage 1 planning** — Define the purpose-built shared-facade foundation and select reviewed initial asset workflows; keep Stages 2 and 3 gated
+5. **Advance Blender Stage 1 deliberately** — Resolve documented source-integration concerns, establish focused regression coverage, and select reviewed initial asset workflows; keep acceptance and Stages 2 and 3 gated
 6. **Prioritize other plugin work** — Confirm Inkscape and Scribus scope and ownership; Krita remains abandoned unless separately reopened
 
 ### 11.2 Short-Term Actions (Next Month)
@@ -735,6 +740,6 @@ For questions about this development plan, contact:
 
 **End of Document**
 
-**Document Version:** 1.3
-**Last Updated:** 2026-12-29
-**Next Review:** 2027-01-28
+**Document Version:** 1.4
+**Last Updated:** 2027-01-02
+**Next Review:** 2027-02-01

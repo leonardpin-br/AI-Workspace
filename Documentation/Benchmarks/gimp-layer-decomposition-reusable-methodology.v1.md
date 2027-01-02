@@ -55,4 +55,4 @@ A rerun or changed prompt/settings receives a new replicate or proposal version;
 
 ## Current proposal
 
-See `raster-layer-photo-002.input-generation.proposal.v1.json` and `raster-layer-photo-002.step-2-manual-instructions.v1.md`. No current charge was estimated and no run was submitted.
+See `raster-layer-photo-002.input-generation.proposal.v1.json` and `raster-layer-photo-002.input-generation.r00.manual-instructions.v1.md`. No current charge was estimated and no run was submitted.

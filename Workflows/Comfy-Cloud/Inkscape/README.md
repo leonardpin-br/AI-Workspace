@@ -21,4 +21,4 @@ Nano Banana 3 layered SVG is vendored separately with byte SHA-256 `9bb0232dca82
 
 Inspect SVG for actual paths, embedded raster, external references, IDs, text/fonts, filters, viewBox, and practical node counts. Verify the rendered result before merging into user artwork.
 
-See the [Inkscape plan](../../../Documentation/Workflows/inkscape-development-implementation-plan.md), [model-selection guide](../../../Documentation/Guidelines/comfy-cloud-model-selection.md), and [shared policy](../Shared/README.md).
+See the [Inkscape plan](../../../Documentation/Workflows/inkscape-development-plan.md), [model-selection guide](../../../Documentation/Guidelines/model-selection-and-evaluation.md), and [shared policy](../Shared/README.md).

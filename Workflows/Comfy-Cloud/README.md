@@ -22,7 +22,7 @@ Execution state is **per workflow**, not global. The manifest currently records 
 
 Official editor downloads have `.source.v1.json` provenance sidecars. Every graph has a format-matched `.options.v1.json` or `.api.options.v1.json` companion, and the manifest records workflow SHA-256 digests. API companions use adapter-specific top-level mappings: `node_id`/`input` for Inkscape/Blender and `node`/`input` plus optional metadata for Scribus. Independently authored API graphs do not inherit the editor snapshot’s source sidecar.
 
-See the [integration architecture](../../Documentation/Architecture/comfy-cloud-integration.md), [model-selection guideline](../../Documentation/Guidelines/comfy-cloud-model-selection.md), and [implementation plans](../../Documentation/Workflows/README.md).
+See the [integration architecture](../../Documentation/Architecture/comfy-cloud-integration.md), [model-selection guideline](../../Documentation/Guidelines/model-selection-and-evaluation.md), and [implementation plans](../../Documentation/Workflows/README.md).
 
 ## Safe use
 

@@ -1,3 +1,5 @@
+> **Historical instructions.** These steps record a specific proposed/manual attempt and do not authorize a new run. Confirm the outcome in the linked validation or ingestion evidence before further work.
+
 # Manual instructions — raster-layer-photo-002 / decomposition r00
 
 **No run has been submitted.** These instructions prepare two possible user-run jobs but do not themselves constitute approval. Confirm the exact proposal and current output-dependent exposure before each run. Do not automatically retry an ambiguous or failed submission.

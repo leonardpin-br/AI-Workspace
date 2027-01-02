@@ -63,7 +63,7 @@ The [local testing plan](../Development/local-testing-infrastructure.md) is an i
 4. Preserve the hosted protocol and existing run records unchanged. Report local/open-weight and hosted/API candidates in separate tracks unless a new versioned protocol explicitly defines a valid cross-track comparison.
 5. Reuse deterministic offline structural, rendered, native-editability, blind-review, and acceptance procedures where applicable. Local execution removes neither spending controls for any paid fallback nor the requirement for human review.
 
-For Goose, use the separately named local MCP connection proposed in [the dual-MCP configuration](../Development/MCP-Local-ComfyUI-Configuration.md) only after verifying its installed tool surface. Agent access through MCP and plugin access through the shared application client are independent implementation paths.
+For Goose, use the separately named local MCP connection proposed in [the dual-MCP configuration](../Development/History/goose-local-comfyui-options-2026-12-28.md) only after verifying its installed tool surface. Agent access through MCP and plugin access through the shared application client are independent implementation paths.
 
 ## Benchmark economics and credit conversion
 

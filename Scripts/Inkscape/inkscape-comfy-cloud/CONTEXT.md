@@ -91,7 +91,7 @@ This file contains the essential context for developing the Inkscape Comfy Cloud
 ## Development Workflow
 
 ### 1. Planning Phase
-- Review `Documentation/Workflows/inkscape-development-implementation-plan.md`
+- Review `Documentation/Workflows/inkscape-development-plan.md`
 - Identify target workflows from `Workflows/Comfy-Cloud/Inkscape/`
 - Check `Workflows/Comfy-Cloud/manifest.v1.json` for execution state
 

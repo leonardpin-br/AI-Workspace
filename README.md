@@ -13,7 +13,7 @@ Start with the [workspace knowledge map](Home.md) for task-oriented navigation a
 - [Workflow schemas and manifest](Workflows/Comfy-Cloud/Schema/README.md) — versioned filenames, companion options, provenance, validation, and no-secrets contract.
 - [Library manifest](Workflows/Comfy-Cloud/manifest.v1.json) — workflow inventory, SHA-256 digests, and execution state.
 - [Comfy Cloud integration architecture](Documentation/Architecture/comfy-cloud-integration.md) — orchestration, adapters, security, async jobs, provenance, and local-first handoffs.
-- [Model-selection guideline](Documentation/Guidelines/comfy-cloud-model-selection.md) — catalog checkpoint, critical recommendations, task matrix, and benchmark criteria.
+- [Model-selection guideline](Documentation/Guidelines/model-selection-and-evaluation.md) — catalog checkpoint, critical recommendations, task matrix, and benchmark criteria.
 - [Cross-application development plans](Documentation/Workflows/README.md) — phased priorities, milestones, and acceptance tests for GIMP, Krita, Inkscape, Blender, and Scribus.
 - [Workspace configuration](Config/Common/workspace.yaml) — canonical project/export/script and workflow paths.
 

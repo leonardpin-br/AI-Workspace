@@ -83,7 +83,7 @@ This file contains the essential context for developing the GIMP Comfy Cloud plu
 ## Development Workflow
 
 ### 1. Planning Phase
-- Review `Documentation/Workflows/gimp-development-implementation-plan.md`
+- Review `Documentation/Workflows/gimp-development-plan.md`
 - Identify target workflows from `Workflows/Comfy-Cloud/GIMP/`
 - Check `Workflows/Comfy-Cloud/manifest.v1.json` for execution state
 

@@ -2,7 +2,7 @@
 
 **Goal:** turn approved generated rasters/layer sets into editable XCF work without weakening the existing [GIMP plugin architecture](../Architecture/gimp-comfy-cloud-plugin.md), which remains separately owned.
 
-The implemented plugin currently uses its own `comfy_cloud.py` client and supports Cloud execution only. The [client-migration plan](../Development/gimp-client-migration.md) requires analysis, a compatibility wrapper, regression tests, and validation before that client is replaced. [Local ComfyUI support](../Development/local-comfyui-integration.md) is a later, separately validated backend capability. Neither plan changes the completed P1/P2 evidence or active P3 acceptance scope below.
+The implemented plugin currently uses its own `comfy_cloud.py` client and supports Cloud execution only. The [client-migration plan](../Development/History/gimp-client-migration-2026-12-29.md) requires analysis, a compatibility wrapper, regression tests, and validation before that client is replaced. [Local ComfyUI support](../Development/local-comfyui-integration.md) is a later, separately validated backend capability. Neither plan changes the completed P1/P2 evidence or active P3 acceptance scope below.
 
 ## Development priorities
 

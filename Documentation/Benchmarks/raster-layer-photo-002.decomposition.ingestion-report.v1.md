@@ -1,3 +1,5 @@
+> **Superseded evidence.** Retain this report for chronology; use [ingestion report v3](raster-layer-photo-002.decomposition.ingestion-report.v3.md) for the current scoped outcome.
+
 # raster-layer-photo-002 — decomposition r00 ingestion report
 
 Created: 2026-12-25T19:11:51.775644-03:00
@@ -6,7 +8,7 @@ Frozen input SHA-256: `f0b56b721ae74bbd26d451c15dd162efb5c6551553a46938b501a43ab
 
 | Candidate | Valid PNGs | Dimensions | Initial result | Accepted |
 |---|---:|---|---|---|
-| Nano Banana 3 | 4 | 1152×864 | **Gate 1 failed:** wrong canvas | No |
+| Nano Banana 3 | 4 | 1152×864 | **Gate 5 failed:** wrong canvas | No |
 | Seedream 5.0 Pro | 5 | 1600×1200 | Initial structural/visual checks passed; extra grass/background stratum; native/blind/human review pending | No |
 
 Both original ZIPs passed CRC/path-safety checks. All nine extracted files match their ZIP entries byte-for-byte and passed bounded PNG/CRC/pixel analysis. Original archives, extracted exports, frozen source, and saved workflows were preserved.

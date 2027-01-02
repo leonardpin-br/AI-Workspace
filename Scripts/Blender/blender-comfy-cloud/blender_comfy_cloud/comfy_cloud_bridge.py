@@ -1,12 +1,8 @@
 """Threaded, bpy-independent support for the Blender Comfy Cloud add-on.
 
-This module handles the shared execution client integration, workflow validation,
-and job lifecycle management for both Cloud and local backends.
-
-The shared client at AI_WORKSPACE/Scripts/Common/comfy-cloud-client provides:
-- ComfyExecutionClient (explicit backend selection facade)
-- ComfyCloudClient (Cloud backend transport)
-- LocalComfyUIClient (local backend transport)
+This module handles packaged execution-client integration, workflow validation,
+and job lifecycle management for both Cloud and local backends. All runtime
+clients are shipped in this package so the installed add-on is self-contained.
 """
 
 from __future__ import annotations
@@ -14,7 +10,6 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -22,10 +17,11 @@ import queue
 import threading
 from typing import Any, Callable, Mapping, Optional
 
+from . import comfy_execution_client
+
 MAX_WORKFLOW_BYTES = 2 * 1024 * 1024
 MAX_GLB_BYTES = 100 * 1024 * 1024
 SUPPORTED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
-CLIENT_MODULE_NAME = "comfy_cloud_client.py"
 
 
 class BridgeError(RuntimeError):
@@ -76,40 +72,16 @@ def default_output_directory(
 def bootstrap_client(
     environ: Optional[Mapping[str, str]] = None,
 ) -> Any:
-    """Load the shared client without installing dependencies or networking.
+    """Return the packaged execution facade without network access.
 
-    The workspace distributes this dependency as comfy_cloud_client.py.
+    Args:
+        environ: Retained for call compatibility; client loading is package-local.
+
+    Returns:
+        The packaged module providing ``ComfyExecutionClient``.
     """
-    directory = workspace_root(environ) / "Scripts" / "Common" / "comfy-cloud-client"
-    module_path = directory / CLIENT_MODULE_NAME
-    if not module_path.is_file():
-        raise BridgeError(
-            "The shared Comfy Cloud client is missing. Install {} in '{}', "
-            "ensure Blender receives AI_WORKSPACE, and restart Blender.".format(
-                CLIENT_MODULE_NAME, directory
-            )
-        )
-    try:
-        spec = importlib.util.spec_from_file_location(
-            "_ai_workspace_comfy_cloud_client", module_path
-        )
-        if spec is None or spec.loader is None:
-            raise ImportError("Python could not create a module loader.")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    except (ImportError, OSError, SyntaxError) as exc:
-        raise BridgeError(
-            "Could not load the shared client at '{}': {}. "
-            "Repair that installation before running a workflow.".format(
-                module_path, exc
-            )
-        ) from exc
-    if not hasattr(module, "ComfyExecutionClient"):
-        raise BridgeError(
-            "The shared client at '{}' does not provide ComfyExecutionClient. "
-            "Ensure the shared client is installed correctly.".format(module_path)
-        )
-    return module
+    del environ
+    return comfy_execution_client
 
 
 def build_cloud_request(
@@ -403,18 +375,18 @@ class BridgeController:
     def _run(self) -> None:
         """Run the worker loop on a background thread."""
         client = self._client_module
-        # Bootstrap the shared client
+        # Bootstrap the packaged client
         try:
             module = bootstrap_client()
         except Exception as exc:
             self.events.put(
-                {"kind": "error", "message": "Failed to load shared client: {}".format(exc)}
+                {"kind": "error", "message": "Failed to load packaged client: {}".format(exc)}
             )
             return
         # Use the explicit facade with the selected backend
         if not hasattr(module, "ComfyExecutionClient"):
             self.events.put(
-                {"kind": "error", "message": "ComfyExecutionClient not found in shared client."}
+                {"kind": "error", "message": "ComfyExecutionClient not found in packaged client."}
             )
             return
         # Determine backend from context (this should be set by the caller)

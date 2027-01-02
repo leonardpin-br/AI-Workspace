@@ -1,3 +1,5 @@
+> **Historical instructions.** These steps record a specific proposed/manual attempt and do not authorize a new run. Confirm the outcome in the linked validation or ingestion evidence before further work.
+
 # Step 2 manual instructions — raster-layer-photo-002 / input r00
 
 **Proposal only:** this document does not authorize an agent submission or represent a charge estimate. Confirm current Cloud exposure before manually generating.

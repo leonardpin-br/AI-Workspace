@@ -1,3 +1,5 @@
+> **Scoped historical completion record.** Acceptance covers only the checks recorded here; it does not establish live img2img, inpainting, cancellation, local runtime, or existing-XCF preservation.
+
 # GIMP Client Migration Plan
 
 **Document Type:** Plan

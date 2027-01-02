@@ -1,3 +1,5 @@
+> **Superseded evidence.** Retain this report for chronology; use [ingestion report v3](raster-layer-photo-002.decomposition.ingestion-report.v3.md) for the current scoped outcome.
+
 # Photographic decomposition r00 — native/review report v2
 
 **Brief:** `raster-layer-photo-002`  
@@ -6,7 +8,7 @@
 
 | Candidate | Output | Canvas gate | Fresh XCF reload | Tree 100→40→100% | Accepted |
 |---|---:|---|---|---|---|
-| Nano Banana 3 | 4 × 1152x864 | **Fail (Gate 1)** | Pass | Pass | **No** |
+| Nano Banana 3 | 4 × 1152x864 | **Fail (Gate 5)** | Pass | Pass | **No** |
 | Seedream 5.0 Pro | 5 × 1600x1200 | Pass | Pass | Pass | **No** |
 
 ## Native documents

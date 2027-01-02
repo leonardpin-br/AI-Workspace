@@ -6,8 +6,8 @@ Blender modeling, retopology, UV mapping, materials, lighting, and rendering.
 
 Requirements:
 - Blender 4.2 or newer with built-in glTF/glTF-IO importer.
-- Shared ComfyExecutionClient at $AI_WORKSPACE/Scripts/Common/comfy-cloud-client.
-- AI_WORKSPACE environment variable set in Blender's process.
+- All execution clients are included in this add-on package.
+- AI_WORKSPACE environment variable set in Blender's process for default output paths.
 - COMFY_CLOUD_API_KEY set for Cloud backend (not required for local backend).
 
 Installation:

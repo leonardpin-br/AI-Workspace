@@ -1892,6 +1892,6 @@ Never sacrifice document integrity or publication quality merely to complete an 
 
 ## 28. Comfy Cloud Integration
 
-For script development or use, read `Scripts/Scribus/scribus-comfy-cloud/README.md` and `Documentation/Architecture/comfy-cloud-integration.md`. Read `Documentation/Guidelines/comfy-cloud-model-selection.md` when selecting or benchmarking models. Scribus consumes generated assets; generative models do not replace editable typography, grids, master pages, preflight, color management, or PDF export.
+For script development or use, read `Scripts/Scribus/scribus-comfy-cloud/README.md` and `Documentation/Architecture/comfy-cloud-integration.md`. Read `Documentation/Guidelines/model-selection-and-evaluation.md` when selecting or benchmarking models. Scribus consumes generated assets; generative models do not replace editable typography, grids, master pages, preflight, color management, or PDF export.
 
 Store reusable graphs under `Workflows/Comfy-Cloud/Scribus/` or use shared asset-production workflows. Place a returned image only in an explicitly identified image frame or a separately confirmed new frame. Never rasterize a publication or automatically save/overwrite its SLA. Require paid-run approval, retain prompt/job and workflow provenance, and verify effective resolution, cropping, ICC/CMYK requirements, bleed, fonts, and final PDF output independently.
